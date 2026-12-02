@@ -28,7 +28,6 @@ import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.Rectangle;
-import java.awt.event.ActionListener;
 import java.awt.geom.RoundRectangle2D;
 
 import javax.swing.BorderFactory;
@@ -98,14 +97,11 @@ public class XemLichGUI extends JPanel {
     private TheBoGoc theDanhSach;
 
     private JPanel panelThanhCongCu;
-    private TheBoGoc oChonNgay;
-    private JLabel nhanNgayLoc;
     private ComboHienDai cboBacSi;
     private ComboHienDai cboTrangThai;
     private TheBoGoc panelCheDoXem;
     private NutBo nutThang;
-    private NutBo nutTuan;
-    private NutBo nutDanhSach;
+    private NutBo nutNgay;
     private NutBo nutXemChiTiet;
     private NutBo nutSuaLich;
     private NutBo nutHuyLich;
@@ -120,6 +116,7 @@ public class XemLichGUI extends JPanel {
     public XemLichGUI() {
         khoiTaoGiaoDien();
         caiDatSuKien();
+        apDungThangHienTai();
         loadDataToTable();
     }
 
@@ -211,35 +208,12 @@ public class XemLichGUI extends JPanel {
         panelThanhCongCu.setOpaque(false);
         panelThanhCongCu.setBorder(BorderFactory.createEmptyBorder(16, 18, 16, 18));
 
-        oChonNgay = new TheBoGoc(BAN_KINH_O, RangBuocGiaoDien.MAU_NEN_THE, RangBuocGiaoDien.MAU_DUONG_VIEN);
-        oChonNgay.setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 12));
-        oChonNgay.setPreferredSize(new Dimension(255, CHIEU_CAO_O));
-        nhanNgayLoc = new JLabel("Ngày: Tất cả");
-        nhanNgayLoc.setFont(RangBuocGiaoDien.fontThuong(13));
-        nhanNgayLoc.setForeground(RangBuocGiaoDien.MAU_TRUNG_TINH_CHU);
-        oChonNgay.add(nhanNgayLoc, BorderLayout.CENTER);
-
-        JLabel lblIconLich = new JLabel("(Lịch)");
-        lblIconLich.setFont(RangBuocGiaoDien.fontThuong(11));
-        lblIconLich.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
-        oChonNgay.add(lblIconLich, BorderLayout.EAST);
-
-        oChonNgay.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        oChonNgay.addMouseListener(new java.awt.event.MouseAdapter() {
-            @Override
-            public void mouseClicked(java.awt.event.MouseEvent e) {
-                chonKhoangNgay();
-            }
-        });
-
         cboBacSi = new ComboHienDai(DANH_SACH_NHAN_VIEN, 240, CHIEU_CAO_O);
         cboTrangThai = new ComboHienDai(DANH_SACH_TRANG_THAI, 230, CHIEU_CAO_O);
 
         JPanel nhomBoLoc = new JPanel();
         nhomBoLoc.setOpaque(false);
         nhomBoLoc.setLayout(new BoxLayout(nhomBoLoc, BoxLayout.X_AXIS));
-        nhomBoLoc.add(oChonNgay);
-        nhomBoLoc.add(Box.createHorizontalStrut(12));
         nhomBoLoc.add(cboBacSi);
         nhomBoLoc.add(Box.createHorizontalStrut(12));
         nhomBoLoc.add(cboTrangThai);
@@ -248,26 +222,15 @@ public class XemLichGUI extends JPanel {
         panelCheDoXem.setLayout(new FlowLayout(FlowLayout.LEFT, 0, 0));
         panelCheDoXem.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
 
-        nutThang = new NutBo("Tháng", NutBo.KIEU_PHANG);
-        nutTuan = new NutBo("Tuần", NutBo.KIEU_PHANG);
-        nutDanhSach = new NutBo("Danh sách", NutBo.KIEU_PHANG);
-        nutThang.setPreferredSize(new Dimension(72, 30));
-        nutTuan.setPreferredSize(new Dimension(58, 30));
-        nutDanhSach.setPreferredSize(new Dimension(92, 30));
-        nutDanhSach.datChon(true);
-
-        ActionListener chonCheDoXem = e -> {
-            nutThang.datChon(e.getSource() == nutThang);
-            nutTuan.datChon(e.getSource() == nutTuan);
-            nutDanhSach.datChon(e.getSource() == nutDanhSach);
-        };
-        nutThang.addActionListener(chonCheDoXem);
-        nutTuan.addActionListener(chonCheDoXem);
-        nutDanhSach.addActionListener(chonCheDoXem);
-
+        nutThang = new NutBo("Tháng này", NutBo.KIEU_PHANG);
+        nutNgay = new NutBo("Chọn ngày", NutBo.KIEU_PHANG);
+        nutThang.setPreferredSize(new Dimension(92, 30));
+        nutNgay.setPreferredSize(new Dimension(88, 30));
+        nutThang.datChon(true);
+        nutThang.addActionListener(e -> apDungThangHienTai());
+        nutNgay.addActionListener(e -> chonNgayTuyChon());
         panelCheDoXem.add(nutThang);
-        panelCheDoXem.add(nutTuan);
-        panelCheDoXem.add(nutDanhSach);
+        panelCheDoXem.add(nutNgay);
 
         nutXemChiTiet = new NutBo("Xem chi tiết", NutBo.KIEU_VIEN);
         nutSuaLich = new NutBo("Sửa lịch", NutBo.KIEU_VIEN);
@@ -281,13 +244,18 @@ public class XemLichGUI extends JPanel {
         nutXemChiTiet.addActionListener(e -> xemChiTietLich());
         nutSuaLich.addActionListener(e -> suaLich());
         nutHuyLich.addActionListener(e -> huyLich());
-        nutDanhSach.addActionListener(e -> xuatDanhSach());
+
+        NutBo nutXuatDanhSach = new NutBo("Xuất CSV", NutBo.KIEU_PHANG);
+        nutXuatDanhSach.setPreferredSize(new Dimension(78, 34));
+        nutXuatDanhSach.setToolTipText("Xuất danh sách lịch khám đang hiển thị");
+        nutXuatDanhSach.addActionListener(e -> xuatDanhSach());
 
         JPanel nhomThaoTac = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
         nhomThaoTac.setOpaque(false);
         nhomThaoTac.add(nutXemChiTiet);
         nhomThaoTac.add(nutSuaLich);
         nhomThaoTac.add(nutHuyLich);
+        nhomThaoTac.add(nutXuatDanhSach);
 
         JPanel khoiPhai = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         khoiPhai.setOpaque(false);
@@ -438,28 +406,34 @@ public class XemLichGUI extends JPanel {
                 thongKe.dangKham, thongKe.daKham, thongKe.daHuy);
     }
 
-    //Mở hộp thoại popup cho phép người dùng nhập từ ngày - đến ngày để lọc lịch.
-    private void chonKhoangNgay() {
-        JTextField tu = new JTextField(tuNgay == null ? "" : DINH_DANG_NGAY.format(tuNgay));
-        JTextField den = new JTextField(denNgay == null ? "" : DINH_DANG_NGAY.format(denNgay));
-        JPanel form = new JPanel(new GridLayout(2, 2, 8, 8));
-        form.add(new JLabel("Từ ngày (dd/MM/yyyy):"));
-        form.add(tu);
-        form.add(new JLabel("Đến ngày (dd/MM/yyyy):"));
-        form.add(den);
-        if (JOptionPane.showConfirmDialog(this, form, "Lọc lịch theo ngày",
-                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION)
+    private void apDungThangHienTai() {
+        LocalDate homNay = LocalDate.now();
+        tuNgay = homNay.withDayOfMonth(1);
+        denNgay = homNay.withDayOfMonth(homNay.lengthOfMonth());
+        nutThang.datChon(true);
+        nutNgay.datChon(false);
+        locDuLieu();
+    }
+
+    //Chọn một ngày cụ thể để chỉ xem các lịch khám trong ngày đó.
+    private void chonNgayTuyChon() {
+        LocalDate ngayMacDinh = tuNgay != null && tuNgay.equals(denNgay) ? tuNgay : LocalDate.now();
+        JTextField ngay = new JTextField(DINH_DANG_NGAY.format(ngayMacDinh), 12);
+        JPanel form = new JPanel(new GridLayout(1, 2, 8, 8));
+        form.add(new JLabel("Ngày khám (dd/MM/yyyy):"));
+        form.add(ngay);
+        if (JOptionPane.showConfirmDialog(this, form, "Chọn ngày khám",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) {
             return;
+        }
         try {
-            XemLichService.KhoangNgay khoang = service.khoangNgay(tu.getText(), den.getText());
-            tuNgay = khoang.tuNgay;
-            denNgay = khoang.denNgay;
-            nhanNgayLoc.setText(tuNgay == null && denNgay == null ? "Ngày: Tất cả"
-                    : "Ngày: " + (tuNgay == null ? "…" : DINH_DANG_NGAY.format(tuNgay))
-                            + " – " + (denNgay == null ? "…" : DINH_DANG_NGAY.format(denNgay)));
+            tuNgay = service.ngayTuyChon(ngay.getText());
+            denNgay = tuNgay;
+            nutThang.datChon(false);
+            nutNgay.datChon(true);
             locDuLieu();
         } catch (IllegalArgumentException e) {
-            JOptionPane.showMessageDialog(this, "Khoảng ngày không hợp lệ: " + e.getMessage(),
+            JOptionPane.showMessageDialog(this, "Ngày không hợp lệ: " + e.getMessage(),
                     "Sai định dạng ngày", JOptionPane.WARNING_MESSAGE);
         }
     }

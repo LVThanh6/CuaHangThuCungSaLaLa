@@ -1,7 +1,8 @@
 ﻿/* =========================================================
    DATABASE: SALALA
    HỆ THỐNG QUẢN LÝ CỬA HÀNG THÚ CƯNG / PHÒNG KHÁM THÚ Y
-   (Cập nhật: Xóa bỏ bảng LuongChucVu, gán lương cơ bản trực tiếp, cập nhật khóa chính ChiTietHoaDon, xóa bảng ThanhToan và thêm phuongThucThanhToan vào HoaDon)
+   (Cập nhật: Xóa bảng QuanLyCuaHang, gộp quản lý vào NhanVien, gán lương cơ bản trực tiếp,
+   cập nhật khóa chính ChiTietHoaDon và thay bảng ThanhToan bằng phuongThucThanhToan trong HoaDon)
    ========================================================= */
 
 USE master;
@@ -34,34 +35,10 @@ CREATE TABLE TaiKhoan
     matKhau      VARCHAR(255) NOT NULL,
     vaiTro       NVARCHAR(50) NOT NULL,
     trangThai    BIT          NOT NULL DEFAULT 1,
-    maQuanLy     VARCHAR(20)  NULL, 
 
     CONSTRAINT PK_TaiKhoan PRIMARY KEY (maTK),
     CONSTRAINT UQ_TaiKhoan_TenDangNhap UNIQUE (tenDangNhap)
 );
-GO
-
--- 2. QUẢN LÝ CỬA HÀNG
-CREATE TABLE QuanLyCuaHang
-(
-    maQuanLy     VARCHAR(20)   NOT NULL,
-    maTK         VARCHAR(20)   NOT NULL,
-    hoTenQuanLy  NVARCHAR(100) NOT NULL,
-    sdt          VARCHAR(20)   NOT NULL,
-    diaChi       NVARCHAR(255),
-    ngaySinh     DATE,
-    gioiTinh     NVARCHAR(20),
-    luongCoBan   DECIMAL(18,2) NOT NULL, -- Lương tháng cố định
-
-    CONSTRAINT PK_QuanLyCuaHang PRIMARY KEY (maQuanLy),
-    CONSTRAINT UQ_QuanLyCuaHang_TaiKhoan UNIQUE (maTK),
-    CONSTRAINT FK_QuanLyCuaHang_TaiKhoan FOREIGN KEY (maTK) REFERENCES TaiKhoan(maTK),
-    CONSTRAINT CK_QuanLyCuaHang_Luong CHECK (luongCoBan >= 0)
-);
-GO
-
-ALTER TABLE TaiKhoan
-ADD CONSTRAINT FK_TaiKhoan_QuanLy FOREIGN KEY (maQuanLy) REFERENCES QuanLyCuaHang(maQuanLy);
 GO
 
 -- 3. NHÂN VIÊN
@@ -744,7 +721,7 @@ SELECT n FROM x OPTION (MAXRECURSION 0);
 GO
 
 -- 1. TÀI KHOẢN (46 tài khoản: 1 Admin, 15 Quản lý, 15 Nhân viên, 15 Bác sĩ)
-INSERT INTO TaiKhoan (maTK, tenDangNhap, matKhau, vaiTro, trangThai, maQuanLy)
+INSERT INTO TaiKhoan (maTK, tenDangNhap, matKhau, vaiTro, trangThai)
 SELECT
     'TK' + dbo.fn_C3(n),
     CASE
@@ -762,13 +739,13 @@ SELECT
         WHEN n <= 31 THEN N'Nhân viên quản lý kho'
         ELSE N'Bác sĩ'
     END,
-    1, NULL
+    1
 FROM #N WHERE n <= 46;
 GO
 
--- 2. QUẢN LÝ CỬA HÀNG (15 quản lý)
-INSERT INTO QuanLyCuaHang (maQuanLy, maTK, hoTenQuanLy, sdt, diaChi, ngaySinh, gioiTinh, luongCoBan)
-SELECT 'QL' + dbo.fn_C3(nums.n), 'TK' + dbo.fn_C3(nums.n + 1), v.hoTen,
+-- 2. QUẢN LÝ (lưu chung trong bảng NhânVien, chức vụ phân biệt theo vai trò)
+INSERT INTO NhanVien (maNhanVien, maTK, hoTen, chucVu, sdt, diaChi, ngaySinh, gioiTinh, luongCoBan)
+SELECT 'NV' + dbo.fn_C3(nums.n + 15), 'TK' + dbo.fn_C3(nums.n + 1), v.hoTen, N'Quản lý',
        '0901000' + dbo.fn_C3(nums.n), N'Quận Gò Vấp, TP.HCM',
        DATEADD(DAY, nums.n * 150, '19850510'),
        CASE WHEN nums.n % 2 = 1 THEN N'Nam' ELSE N'Nữ' END,
@@ -782,12 +759,6 @@ JOIN (VALUES
  (13,N'Hoàng Thu Phương'),(14,N'Đỗ Văn Quân'),(15,N'Vũ Thị Trang')
 ) v(n, hoTen) ON v.n = nums.n
 WHERE nums.n <= 15;
-GO
-
--- Gán người quản lý phụ trách cho Admin và các tài khoản nhân viên/bác sĩ
-UPDATE TaiKhoan
-SET maQuanLy = 'QL001'
-WHERE maTK = 'TK001' OR vaiTro LIKE N'Nhân viên%' OR vaiTro = N'Bác sĩ';
 GO
 
 -- 3. NHÂN VIÊN (15 nhân viên: 5 bán hàng, 5 dịch vụ, 5 quản lý kho)
