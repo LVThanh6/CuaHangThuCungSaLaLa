@@ -57,77 +57,6 @@ public class PhieuXuatKho_entity {
         }
     }
 
-    // ===== Chi tiết phiếu (1 dòng vật tư) =====
-    public static class ChiTiet {
-        private VatTu_entity maVT;
-        private String tenVT, donVi;
-        private int soLuong;
-        private long donGia; // giá nhập hiện tại của VatTu (KHÔNG lưu trong ChiTietPhieuXuatKho)
-
-        public ChiTiet() {
-        }
-
-        public ChiTiet(VatTu_entity maVT, String tenVT, String donVi, int soLuong, long donGia) {
-            this.maVT = maVT;
-            this.tenVT = tenVT;
-            this.donVi = donVi;
-            this.soLuong = soLuong;
-            this.donGia = donGia;
-        }
-
-        public ChiTiet(String maVT, String tenVT, String donVi, int soLuong, long donGia) {
-            this(maVT != null ? new VatTu_entity(maVT) : null, tenVT, donVi, soLuong, donGia);
-        }
-
-        public VatTu_entity getMaVT() {
-            return maVT;
-        }
-
-        public void setMaVT(VatTu_entity maVT) {
-            this.maVT = maVT;
-        }
-
-        public void setMaVT(String maVT) {
-            this.maVT = maVT != null ? new VatTu_entity(maVT) : null;
-        }
-
-        public String getTenVT() {
-            return tenVT;
-        }
-
-        public void setTenVT(String tenVT) {
-            this.tenVT = tenVT;
-        }
-
-        public String getDonVi() {
-            return donVi;
-        }
-
-        public void setDonVi(String donVi) {
-            this.donVi = donVi;
-        }
-
-        public int getSoLuong() {
-            return soLuong;
-        }
-
-        public void setSoLuong(int soLuong) {
-            this.soLuong = soLuong;
-        }
-
-        public long getDonGia() {
-            return donGia;
-        }
-
-        public void setDonGia(long donGia) {
-            this.donGia = donGia;
-        }
-
-        public long getThanhTien() {
-            return (long) soLuong * donGia;
-        }
-    }
-
     // ===== Thuộc tính =====
     private String maPhieu; // PXK001
     private LocalDate ngayXuat;
@@ -136,7 +65,7 @@ public class PhieuXuatKho_entity {
     private String lyDo;
     private String ghiChu = "";
     private TrangThai trangThai = TrangThai.NHAP;
-    private List<ChiTiet> chiTiet = new ArrayList<>();
+    private List<ChiTietPhieuXuatKho_entity> chiTiet = new ArrayList<>();
 
     public PhieuXuatKho_entity() {
     }
@@ -222,11 +151,12 @@ public class PhieuXuatKho_entity {
         this.trangThai = trangThai;
     }
 
-    public List<ChiTiet> getChiTiet() {
+    // ===== Liên kết tới chi tiết phiếu =====
+    public List<ChiTietPhieuXuatKho_entity> getChiTiet() {
         return chiTiet;
     }
 
-    public void setChiTiet(List<ChiTiet> chiTiet) {
+    public void setChiTiet(List<ChiTietPhieuXuatKho_entity> chiTiet) {
         this.chiTiet = chiTiet;
     }
 
@@ -262,14 +192,14 @@ public class PhieuXuatKho_entity {
 
     public int tongSL() {
         int t = 0;
-        for (ChiTiet d : chiTiet)
+        for (ChiTietPhieuXuatKho_entity d : chiTiet)
             t += d.getSoLuong();
         return t;
     }
 
     public long tongTien() {
         long t = 0;
-        for (ChiTiet d : chiTiet)
+        for (ChiTietPhieuXuatKho_entity d : chiTiet)
             t += d.getThanhTien();
         return t;
     }

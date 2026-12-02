@@ -135,22 +135,6 @@ public class ChiTietPhieuNhapKho_entity {
         return (long) soLuong * donGia;
     }
 
-    // ===== Chuyển đổi với lớp ChiTiet lồng trong PhieuNhapKho_entity =====
-    public PhieuNhapKho_entity.ChiTiet toChiTiet() {
-        return new PhieuNhapKho_entity.ChiTiet(maVT, tenVT, donVi, soLuong, donGia);
-    }
-
-    public static ChiTietPhieuNhapKho_entity fromChiTiet(String maPNK, PhieuNhapKho_entity.ChiTiet d) {
-        ChiTietPhieuNhapKho_entity e = new ChiTietPhieuNhapKho_entity();
-        e.setMaPNK(maPNK);
-        e.maVT = d.getMaVT();
-        e.tenVT = d.getTenVT();
-        e.donVi = d.getDonVi();
-        e.soLuong = d.getSoLuong();
-        e.donGia = d.getDonGia();
-        return e;
-    }
-
     // ===== equals / hashCode theo khóa chính (maPNK, maVT) =====
     @Override
     public boolean equals(Object o) {

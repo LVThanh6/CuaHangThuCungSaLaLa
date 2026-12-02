@@ -2,8 +2,8 @@ package Service;
 
 import connectDB.ConnectDB;
 import dao.PhieuNhapKho_DAO;
+import entity.ChiTietPhieuNhapKho_entity;
 import entity.PhieuNhapKho_entity;
-import entity.PhieuNhapKho_entity.ChiTiet;
 
 import java.text.DecimalFormat;
 import java.time.LocalDate;
@@ -32,7 +32,7 @@ public class PhieuNhapKhoService {
         DA_HUY("Đã hủy", PhieuNhapKho_entity.TrangThai.DA_HUY);
 
         public final String text;
-        private final PhieuNhapKho_entity.TrangThai entity;
+        final PhieuNhapKho_entity.TrangThai entity;
 
         TrangThai(String text, PhieuNhapKho_entity.TrangThai entity) {
             this.text = text;
@@ -191,7 +191,13 @@ public class PhieuNhapKhoService {
     // Ghi dữ liệu (đều trả về false khi CSDL từ chối / lỗi)
     // =====================================================================
     public boolean add(Phieu p) {
-        boolean ok = dao.insert(toEntity(p));
+        PhieuNhapKho_entity e;
+        try {
+            e = toEntity(p);
+        } catch (IllegalArgumentException ex) {   // dòng có số lượng <= 0 hoặc đơn giá âm
+            return false;
+        }
+        boolean ok = dao.insert(e);
         refresh();
         return ok;
     }
@@ -199,7 +205,13 @@ public class PhieuNhapKhoService {
     /** Sửa phiếu đang Chờ xác nhận (np mang số phiếu cần sửa). */
     public boolean update(Phieu old, Phieu np) {
         np.so = old.so;
-        boolean ok = dao.update(toEntity(np));
+        PhieuNhapKho_entity e;
+        try {
+            e = toEntity(np);
+        } catch (IllegalArgumentException ex) {
+            return false;
+        }
+        boolean ok = dao.update(e);
         refresh();
         return ok;
     }
@@ -230,7 +242,7 @@ public class PhieuNhapKhoService {
         p.nhaCungCap = tenNCC.getOrDefault(p.maNCC, p.maNCC == null ? "" : p.maNCC);
         p.ghiChu = e.getGhiChu() == null ? "" : e.getGhiChu();
         p.tt = TrangThai.of(e.getTrangThai());
-        for (ChiTiet d : e.getChiTiet()) {
+        for (ChiTietPhieuNhapKho_entity d : e.getChiTiet()) {
             p.dong.add(new Dong(d.getMaVT() != null ? d.getMaVT().getMaVT() : null,
                     d.getTenVT(), d.getDonVi(), d.getSoLuong(), d.getDonGia()));
         }
@@ -239,9 +251,15 @@ public class PhieuNhapKhoService {
 
     private PhieuNhapKho_entity toEntity(Phieu p) {
         PhieuNhapKho_entity e = new PhieuNhapKho_entity(p.so, p.ngay, p.maNV, p.maNCC, p.ghiChu,
-                PhieuNhapKho_entity.TrangThai.fromText(p.tt.text));
-        List<ChiTiet> ds = new ArrayList<>();
-        for (Dong d : p.dong) ds.add(new ChiTiet(d.ma, d.ten, d.donVi, d.sl, d.donGia));
+                p.tt.entity);
+        List<ChiTietPhieuNhapKho_entity> ds = new ArrayList<>();
+        int soDong = 1;
+        for (Dong d : p.dong) {
+            // Constructor kiểm tra sl > 0, donGia >= 0 (ném IllegalArgumentException nếu sai)
+            ChiTietPhieuNhapKho_entity ct = new ChiTietPhieuNhapKho_entity(p.so, d.ma, d.ten, d.donVi, d.sl, d.donGia);
+            ct.setSoDong(soDong++);   // khóa chính (maPNK, soDong)
+            ds.add(ct);
+        }
         e.setChiTiet(ds);
         return e;
     }
