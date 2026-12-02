@@ -13,7 +13,7 @@ public class ChiTietHoaDon_entity {
 	private HoaDon_entity maHD;
 	private DichVu_entity maDV;
 	private VatTu_entity maVT;
-	private ChiTietDonThuoc_entity maCTDT;
+	private ChiTietDonThuoc_entity chiTietDonThuoc;
 	private NhanVien_entity nhanVienThucHien;
 	private BacSi_entity bacSiThucHien;
 	private int soLuong;
@@ -48,14 +48,14 @@ public class ChiTietHoaDon_entity {
 	}
 
 	public ChiTietHoaDon_entity(int soDong, HoaDon_entity maHD, DichVu_entity maDV, VatTu_entity maVT,
-			ChiTietDonThuoc_entity maCTDT, NhanVien_entity nhanVienThucHien, BacSi_entity bacSiThucHien,
+			ChiTietDonThuoc_entity chiTietDonThuoc, NhanVien_entity nhanVienThucHien, BacSi_entity bacSiThucHien,
 			int soLuong, double donGia) {
 		super();
 		this.soDong = soDong;
 		this.maHD = maHD;
 		this.maDV = maDV;
 		this.maVT = maVT;
-		this.maCTDT = maCTDT;
+		this.chiTietDonThuoc = chiTietDonThuoc;
 		this.nhanVienThucHien = nhanVienThucHien;
 		this.bacSiThucHien = bacSiThucHien;
 		this.soLuong = soLuong;
@@ -110,16 +110,12 @@ public class ChiTietHoaDon_entity {
 		this.maVT = maVT != null ? new VatTu_entity(maVT) : null;
 	}
 
-	public ChiTietDonThuoc_entity getMaCTDT() {
-		return maCTDT;
+	public ChiTietDonThuoc_entity getChiTietDonThuoc() {
+		return chiTietDonThuoc;
 	}
 
-	public void setMaCTDT(ChiTietDonThuoc_entity maCTDT) {
-		this.maCTDT = maCTDT;
-	}
-
-	public void setMaCTDT(String maCTDT) {
-		this.maCTDT = maCTDT != null ? new ChiTietDonThuoc_entity(maCTDT) : null;
+	public void setChiTietDonThuoc(ChiTietDonThuoc_entity chiTietDonThuoc) {
+		this.chiTietDonThuoc = chiTietDonThuoc;
 	}
 
 	public NhanVien_entity getNhanVienThucHien() {

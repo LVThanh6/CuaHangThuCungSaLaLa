@@ -11,7 +11,7 @@ import java.util.Objects;
  * Entity "Phiếu xuất kho" - SALALA Pet Shop.
  * Bảng thật trong CSDL SALALA:
  * PhieuXuatKho(maPXK, ngayXuat DATETIME2, ghiChu, trangThai, maNhanVien)
- * ChiTietPhieuXuatKho(maCTPXK, maPXK, maVT, soLuong)
+ * ChiTietPhieuXuatKho(maPXK, soDong, maVT, soLuong)
  * Lưu ý: CSDL KHÔNG có cột lý do xuất và đơn giá.
  * - Lý do xuất được lưu chung trong cột ghiChu theo dạng "Lý do: ... | Ghi chú:
  * ..."

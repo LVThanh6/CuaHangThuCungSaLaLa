@@ -855,7 +855,7 @@ public class LapHoaDon_gui extends JPanel {
 
                 ChiTietDonThuoc_entity chiTiet = option.getChiTiet();
 
-                luaChon.add(chiTiet.getMaDonThuoc() + " / " + chiTiet.getMaCTDT()
+                luaChon.add(chiTiet.getMaDonThuoc().getMaDonThuoc() + " / dòng " + chiTiet.getSoDong()
                         + " - " + chiTiet.getTenThuoc() + " (còn "
                         + option.getSoLuongConLai().stripTrailingZeros().toPlainString()
                         + ")");

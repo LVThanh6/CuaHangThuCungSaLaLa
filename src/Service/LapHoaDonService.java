@@ -257,11 +257,13 @@ public class LapHoaDonService {
         for (DonThuoc_entity donThuoc : donThuocDao.getDonThuocTheoMaTC(maThuCung)) {
             for (ChiTietDonThuoc_entity chiTiet : chiTietDonThuocDao
                     .getChiTietTheoMaDon(donThuoc.getMaDonThuoc())) {
-                if (!Objects.equals(maThuoc, chiTiet.getMaThuoc())) {
+                if (chiTiet.getMaThuoc() == null
+                        || !Objects.equals(maThuoc, chiTiet.getMaThuoc().getMaThuoc())) {
                     continue;
                 }
                 BigDecimal conLai = chiTiet.getSoLuong()
-                        .subtract(chiTietHoaDonDao.getSoLuongThuocDaCap(chiTiet.getMaCTDT()));
+                        .subtract(chiTietHoaDonDao.getSoLuongThuocDaCap(
+                                chiTiet.getMaDonThuoc().getMaDonThuoc(), chiTiet.getSoDong()));
                 if (conLai.signum() > 0) {
                     khaDung.add(new PrescriptionOption(chiTiet, conLai));
                 }
@@ -274,14 +276,15 @@ public class LapHoaDonService {
             ChiTietDonThuoc_entity chiTiet,
             BigDecimal daThemTrongHoaDon) throws SQLException {
         return chiTiet.getSoLuong()
-                .subtract(chiTietHoaDonDao.getSoLuongThuocDaCap(chiTiet.getMaCTDT()))
+                .subtract(chiTietHoaDonDao.getSoLuongThuocDaCap(
+                        chiTiet.getMaDonThuoc().getMaDonThuoc(), chiTiet.getSoDong()))
                 .subtract(daThemTrongHoaDon);
     }
 
-    public BigDecimal soLuongDaThem(List<InvoiceLine> lines, String maCTDT) {
+    public BigDecimal soLuongDaThem(List<InvoiceLine> lines, ChiTietDonThuoc_entity chiTietDonThuoc) {
         BigDecimal soLuong = BigDecimal.ZERO;
         for (InvoiceLine line : lines) {
-            if (Objects.equals(maCTDT, line.getMaCTDT())) {
+            if (Objects.equals(chiTietDonThuoc, line.getChiTietDonThuoc())) {
                 soLuong = soLuong.add(BigDecimal.valueOf(line.getSoLuong()));
             }
         }
@@ -345,7 +348,7 @@ public class LapHoaDonService {
             return tonKho;
         }
         if (line.getLoai() == LoaiMatHang.THUOC) {
-            BigDecimal daThem = soLuongDaThem(lines, line.getMaCTDT());
+            BigDecimal daThem = soLuongDaThem(lines, line.getChiTietDonThuoc());
             BigDecimal conLai = laySoLuongConLaiDonThuoc(line.getChiTietDonThuoc(), daThem);
             if (BigDecimal.valueOf(line.getSoLuong()).compareTo(conLai) > 0) {
                 return ValidationError.VUOT_SO_LUONG_DON_THUOC;
@@ -434,7 +437,7 @@ public class LapHoaDonService {
                         i + 1, hoaDon, dichVuDuocChon, vatTuDuocChon,
                         line.getNhanVienThucHien(), line.getBacSiThucHien(),
                         line.getSoLuong(), line.getDonGia());
-                chiTiet.setMaCTDT(line.getMaCTDT());
+                chiTiet.setChiTietDonThuoc(line.getChiTietDonThuoc());
                 if (!chiTietHoaDonDao.createChiTietHoaDon(connection, chiTiet)) {
                     throw new SQLException("Không thể lưu dòng chi tiết hóa đơn " + (i + 1) + ".");
                 }
@@ -541,9 +544,6 @@ public class LapHoaDonService {
         public double getDonGia() { return donGia; }
         public VatTu_entity getVatTu() { return vatTu; }
         public ChiTietDonThuoc_entity getChiTietDonThuoc() { return chiTietDonThuoc; }
-        public String getMaCTDT() {
-            return chiTietDonThuoc == null ? null : chiTietDonThuoc.getMaCTDT();
-        }
         public NhanVien_entity getNhanVienThucHien() { return nhanVienThucHien; }
         public BacSi_entity getBacSiThucHien() { return bacSiThucHien; }
         public boolean canThuCung() {
@@ -555,7 +555,7 @@ public class LapHoaDonService {
         }
         public boolean cungMatHang(InvoiceLine other) {
             return maHang.equals(other.maHang) && loai == other.loai
-                    && Objects.equals(getMaCTDT(), other.getMaCTDT())
+                    && Objects.equals(chiTietDonThuoc, other.chiTietDonThuoc)
                     && Objects.equals(nhanVienThucHien, other.nhanVienThucHien)
                     && Objects.equals(bacSiThucHien, other.bacSiThucHien);
         }

@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.util.Objects;
 
 public class ChiTietDonThuoc_entity {
-    private String maCTDT;
+    private int soDong;
     private DonThuoc_entity maDonThuoc;
     private Thuoc_entity maThuoc;
     private String tenThuoc;
@@ -15,33 +15,29 @@ public class ChiTietDonThuoc_entity {
     public ChiTietDonThuoc_entity() {
     }
 
-    public ChiTietDonThuoc_entity(String maCTDT) {
-        this.maCTDT = maCTDT;
-    }
-
-    public ChiTietDonThuoc_entity(String maCTDT, DonThuoc_entity maDonThuoc, Thuoc_entity maThuoc,
+    public ChiTietDonThuoc_entity(int soDong, DonThuoc_entity maDonThuoc, Thuoc_entity maThuoc,
             BigDecimal soLuong, BigDecimal lieuLuong) {
-        this.maCTDT = maCTDT;
+        this.soDong = soDong;
         this.maDonThuoc = maDonThuoc;
         this.maThuoc = maThuoc;
         this.soLuong = soLuong;
         this.lieuLuong = lieuLuong;
     }
 
-    public ChiTietDonThuoc_entity(String maCTDT, String maDonThuoc, String maThuoc,
+    public ChiTietDonThuoc_entity(int soDong, String maDonThuoc, String maThuoc,
             BigDecimal soLuong, BigDecimal lieuLuong) {
-        this(maCTDT,
+        this(soDong,
                 maDonThuoc != null ? new DonThuoc_entity(maDonThuoc) : null,
                 maThuoc != null ? new Thuoc_entity(maThuoc) : null,
                 soLuong, lieuLuong);
     }
 
-    public String getMaCTDT() {
-        return maCTDT;
+    public int getSoDong() {
+        return soDong;
     }
 
-    public void setMaCTDT(String maCTDT) {
-        this.maCTDT = maCTDT;
+    public void setSoDong(int soDong) {
+        this.soDong = soDong;
     }
 
     public DonThuoc_entity getMaDonThuoc() {
@@ -102,23 +98,30 @@ public class ChiTietDonThuoc_entity {
 
     @Override
     public boolean equals(Object o) {
-        if (this == o)
+        if (this == o) {
             return true;
-        if (o == null || getClass() != o.getClass())
+        }
+        if (o == null || getClass() != o.getClass()) {
             return false;
+        }
         ChiTietDonThuoc_entity that = (ChiTietDonThuoc_entity) o;
-        return Objects.equals(maCTDT, that.maCTDT);
+        if (soDong <= 0 || that.soDong <= 0 || maDonThuoc == null || that.maDonThuoc == null) {
+            return false;
+        }
+        return soDong == that.soDong
+                && Objects.equals(maDonThuoc.getMaDonThuoc(), that.maDonThuoc.getMaDonThuoc());
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(maCTDT);
+        return Objects.hash(maDonThuoc == null ? null : maDonThuoc.getMaDonThuoc(), soDong);
     }
 
     @Override
     public String toString() {
         return "ChiTietDonThuoc{" +
-                "maCTDT='" + maCTDT + '\'' +
+                "maDonThuoc='" + (maDonThuoc == null ? null : maDonThuoc.getMaDonThuoc()) + '\'' +
+                ", soDong=" + soDong +
                 ", soLuong=" + soLuong +
                 '}';
     }

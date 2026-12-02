@@ -21,21 +21,20 @@ import java.util.Map;
  * DAO "Phiếu nhập kho" - khớp với SALALA_Database.sql:
  *
  *   PhieuNhapKho(maPNK, ngayNhap DATETIME2, ghiChu, trangThai, maNhanVien, maNCC)
- *   ChiTietPhieuNhapKho(maCTPNK, maPNK, maVT, donGia, soLuong)
+ *   ChiTietPhieuNhapKho(maPNK, soDong, maVT, donGia, soLuong)
  *   VatTu(maVT, maNCC, tenVT, soLuongTon, trangThai, giaBanCoBan, giaNhap, maThuoc)
  *   Thuoc(maThuoc, tenThuoc, donViTinh, ...)   -- đơn vị của vật tư lấy từ đây (nếu vật tư là thuốc)
  *   NhaCungCap(maNCC, tenNCC, ...), NhanVien(maNhanVien, hoTen, ...)
  *
- * Mã phiếu: PNK001, PNK002, ... ; mã dòng chi tiết: CTPNK01, CTPNK02, ... (giống dữ liệu mẫu).
+ * Mỗi phiếu đánh số dòng chi tiết từ 1.
  */
 public class PhieuNhapKho_DAO {
 
     private static final String PREFIX_PNK = "PNK";
-    private static final String PREFIX_CT = "CTPNK";
 
     /** Truy vấn chi tiết dùng chung: tên vật tư + đơn vị (Thuoc.donViTinh, rỗng nếu không phải thuốc). */
     private static final String SELECT_CHI_TIET =
-            "SELECT c.maPNK, c.maVT, v.tenVT, COALESCE(t.donViTinh, N'') AS donVi, c.soLuong, c.donGia "
+            "SELECT c.maPNK, c.soDong, c.maVT, v.tenVT, COALESCE(t.donViTinh, N'') AS donVi, c.soLuong, c.donGia "
             + "FROM ChiTietPhieuNhapKho c "
             + "JOIN VatTu v ON c.maVT = v.maVT "
             + "LEFT JOIN Thuoc t ON v.maThuoc = t.maThuoc ";
@@ -61,7 +60,7 @@ public class PhieuNhapKho_DAO {
                 while (rs.next()) ds.add(mapPhieu(rs));
             }
             Map<String, List<ChiTiet>> theoPhieu = new HashMap<>();
-            try (PreparedStatement ps = c.prepareStatement(SELECT_CHI_TIET + "ORDER BY c.maCTPNK");
+            try (PreparedStatement ps = c.prepareStatement(SELECT_CHI_TIET + "ORDER BY c.maPNK, c.soDong");
                  ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     theoPhieu.computeIfAbsent(rs.getString("maPNK"), k -> new ArrayList<>())
@@ -101,7 +100,7 @@ public class PhieuNhapKho_DAO {
     public List<ChiTiet> getChiTiet(String maPNK) throws SQLException {
         List<ChiTiet> ds = new ArrayList<>();
         try (PreparedStatement ps = conn().prepareStatement(
-                SELECT_CHI_TIET + "WHERE c.maPNK = ? ORDER BY c.maCTPNK")) {
+                SELECT_CHI_TIET + "WHERE c.maPNK = ? ORDER BY c.soDong")) {
             ps.setString(1, maPNK);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) ds.add(mapChiTiet(rs));
@@ -292,15 +291,15 @@ public class PhieuNhapKho_DAO {
     // Hàm hỗ trợ
     // ===================================================================
 
-    /** Chèn các dòng chi tiết của phiếu; sinh maCTPNK liên tục từ số lớn nhất hiện có. */
+    /** Chèn các dòng chi tiết với số dòng tăng dần trong từng phiếu. */
     private void insertChiTiet(Connection c, PhieuNhapKho_entity p) throws SQLException {
         if (p.getChiTiet() == null || p.getChiTiet().isEmpty()) return;
-        int next = nextChiTietSeq(c);
-        String sql = "INSERT INTO ChiTietPhieuNhapKho(maCTPNK, maPNK, maVT, donGia, soLuong) VALUES (?,?,?,?,?)";
+        int nextSoDong = nextSoDong(c, p.getMaPNK());
+        String sql = "INSERT INTO ChiTietPhieuNhapKho(maPNK, soDong, maVT, donGia, soLuong) VALUES (?,?,?,?,?)";
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             for (ChiTiet d : p.getChiTiet()) {
-                ps.setString(1, String.format("%s%02d", PREFIX_CT, next++));
-                ps.setString(2, p.getMaPNK());
+                ps.setString(1, p.getMaPNK());
+                ps.setInt(2, nextSoDong++);
                 ps.setString(3, d.getMaVT() != null ? d.getMaVT().getMaVT() : null);
                 ps.setLong(4, d.getDonGia());
                 ps.setInt(5, d.getSoLuong());
@@ -310,12 +309,14 @@ public class PhieuNhapKho_DAO {
         }
     }
 
-    /** Số thứ tự kế tiếp cho maCTPNK (toàn bảng, vì maCTPNK là khóa chính). */
-    static int nextChiTietSeq(Connection c) throws SQLException {
-        String sql = "SELECT MAX(TRY_CAST(SUBSTRING(maCTPNK, " + (PREFIX_CT.length() + 1) + ", 15) AS INT)) "
-                + "FROM ChiTietPhieuNhapKho WHERE maCTPNK LIKE '" + PREFIX_CT + "%'";
-        try (PreparedStatement ps = c.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
-            return rs.next() ? rs.getInt(1) + 1 : 1;
+    /** Số dòng kế tiếp trong một phiếu nhập. */
+    static int nextSoDong(Connection c, String maPNK) throws SQLException {
+        String sql = "SELECT COALESCE(MAX(soDong), 0) + 1 FROM ChiTietPhieuNhapKho WHERE maPNK = ?";
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, maPNK);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 1;
+            }
         }
     }
 
