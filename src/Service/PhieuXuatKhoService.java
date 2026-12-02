@@ -1,8 +1,8 @@
 package Service;
 
 import dao.PhieuXuatKho_DAO;
+import entity.ChiTietPhieuXuatKho_entity;
 import entity.PhieuXuatKho_entity;
-import entity.PhieuXuatKho_entity.ChiTiet;
 
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -225,10 +225,18 @@ public class PhieuXuatKhoService {
         p.ngay = e.getNgayXuat();
         p.maNhanVien = e.getNhanVien() != null ? e.getNhanVien().getMaNhanVien() : null;
         p.nhanVien = e.getTenNhanVien() != null && !e.getTenNhanVien().isEmpty() ? e.getTenNhanVien() : p.maNhanVien;
-        p.lyDo = e.getLyDo();
-        p.ghiChu = e.getGhiChu() == null ? "" : e.getGhiChu();
-        p.tt = TrangThai.valueOf(e.getTrangThai().name());
-        for (ChiTiet d : e.getChiTiet()) {
+        // Cột ghiChu trong CSDL lưu chung "Lý do: ... | Ghi chú: ..." -> tách lại nếu DAO chưa tách
+        String lyDo = e.getLyDo();
+        String ghiChu = e.getGhiChu() == null ? "" : e.getGhiChu();
+        if (lyDo == null || lyDo.isEmpty()) {
+            String[] parts = PhieuXuatKho_entity.tachGhiChu(ghiChu);
+            lyDo = parts[0];
+            ghiChu = parts[1];
+        }
+        p.lyDo = lyDo;
+        p.ghiChu = ghiChu;
+        p.tt = TrangThai.of(e.getTrangThai());
+        for (ChiTietPhieuXuatKho_entity d : e.getChiTiet()) {
             p.dong.add(new Dong(d.getMaVT() != null ? d.getMaVT().getMaVT() : null,
                     d.getTenVT(), d.getDonVi(), d.getSoLuong(), d.getDonGia()));
         }
@@ -243,9 +251,14 @@ public class PhieuXuatKhoService {
         e.setTenNhanVien(p.nhanVien);
         e.setLyDo(p.lyDo);
         e.setGhiChu(p.ghiChu);
-        e.setTrangThai(PhieuXuatKho_entity.TrangThai.valueOf(p.tt.name()));
-        List<ChiTiet> lines = new ArrayList<>();
-        for (Dong d : p.dong) lines.add(new ChiTiet(d.ma, d.ten, d.donVi, d.sl, d.donGia));
+        e.setTrangThai(p.tt.entity);
+        List<ChiTietPhieuXuatKho_entity> lines = new ArrayList<>();
+        int soDong = 1;
+        for (Dong d : p.dong) {
+            ChiTietPhieuXuatKho_entity ct = new ChiTietPhieuXuatKho_entity(p.so, d.ma, d.ten, d.donVi, d.sl, d.donGia);
+            ct.setSoDong(soDong++);   // khóa chính (maPXK, soDong)
+            lines.add(ct);
+        }
         e.setChiTiet(lines);
         return e;
     }
@@ -336,9 +349,22 @@ public class PhieuXuatKhoService {
     }
 
     public enum TrangThai {
-        NHAP("Nháp"), DA_XUAT("Đã xuất"), DA_HUY("Đã hủy");
+        NHAP("Nháp", PhieuXuatKho_entity.TrangThai.NHAP),
+        DA_XUAT("Đã xuất", PhieuXuatKho_entity.TrangThai.DA_XUAT),
+        DA_HUY("Đã hủy", PhieuXuatKho_entity.TrangThai.DA_HUY);
+
         public final String text;
-        TrangThai(String text) { this.text = text; }
+        final PhieuXuatKho_entity.TrangThai entity;
+
+        TrangThai(String text, PhieuXuatKho_entity.TrangThai entity) {
+            this.text = text;
+            this.entity = entity;
+        }
+
+        static TrangThai of(PhieuXuatKho_entity.TrangThai e) {
+            for (TrangThai t : values()) if (t.entity == e) return t;
+            return NHAP;
+        }
     }
 
     public static final class Dong {

@@ -3,7 +3,6 @@ package dao;
 import connectDB.ConnectDB;
 import entity.ChiTietPhieuXuatKho_entity;
 import entity.PhieuXuatKho_entity;
-import entity.PhieuXuatKho_entity.ChiTiet;
 import entity.PhieuXuatKho_entity.TrangThai;
 
 import java.math.BigDecimal;
@@ -69,15 +68,10 @@ public class PhieuXuatKho_DAO {
             }
         }
 
-        String ct = "SELECT c.maPXK, c.maVT, v.tenVT, COALESCE(t.donViTinh, N'"
-                + ChiTietPhieuXuatKho_DAO.DON_VI_MAC_DINH + "') AS donVi, c.soLuong, v.giaNhap "
-                + "FROM ChiTietPhieuXuatKho c JOIN VatTu v ON v.maVT = c.maVT "
-                + "LEFT JOIN Thuoc t ON t.maThuoc = v.maThuoc ORDER BY c.maPXK, c.soDong";
-        try (PreparedStatement ps = c.prepareStatement(ct); ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                PhieuXuatKho_entity p = map.get(rs.getString("maPXK"));
-                if (p != null) p.getChiTiet().add(mapChiTiet(rs));
-            }
+        Map<String, List<ChiTietPhieuXuatKho_entity>> theoPhieu = chiTietDAO.getAllGroupByPhieu();
+        for (PhieuXuatKho_entity p : map.values()) {
+            List<ChiTietPhieuXuatKho_entity> l = theoPhieu.get(p.getMaPhieu());
+            p.setChiTiet(l != null ? l : new ArrayList<>());
         }
         return new ArrayList<>(map.values());
     }
@@ -103,10 +97,8 @@ public class PhieuXuatKho_DAO {
     }
 
     /** Các dòng vật tư của phiếu (JOIN VatTu, Thuoc để lấy tên, đơn vị, giá nhập). */
-    public List<ChiTiet> getChiTiet(String maPXK) throws SQLException {
-        List<ChiTiet> ds = new ArrayList<>();
-        for (ChiTietPhieuXuatKho_entity e : chiTietDAO.getByMaPhieu(maPXK)) ds.add(e.toChiTiet());
-        return ds;
+    public List<ChiTietPhieuXuatKho_entity> getChiTiet(String maPXK) throws SQLException {
+        return chiTietDAO.getByMaPhieu(maPXK);
     }
 
     /** Tồn kho hiện tại của một vật tư, làm tròn xuống số nguyên (không có -> 0). */
@@ -354,10 +346,8 @@ public class PhieuXuatKho_DAO {
     }
 
     /** Ghi chi tiết bằng ChiTietPhieuXuatKho_DAO (tự sinh số dòng trong phiếu). */
-    private void insertChiTiet(Connection c, String maPXK, List<ChiTiet> lines) throws SQLException {
-        List<ChiTietPhieuXuatKho_entity> ds = new ArrayList<>();
-        for (ChiTiet d : lines) ds.add(ChiTietPhieuXuatKho_entity.fromChiTiet(maPXK, d));
-        chiTietDAO.insertAll(c, maPXK, ds);
+    private void insertChiTiet(Connection c, String maPXK, List<ChiTietPhieuXuatKho_entity> lines) throws SQLException {
+        chiTietDAO.insertAll(c, maPXK, lines);
     }
 
     /** Đọc chi tiết bằng đúng connection đang trong transaction. */
@@ -380,9 +370,10 @@ public class PhieuXuatKho_DAO {
 
     private PhieuXuatKho_entity mapPhieu(ResultSet rs) throws SQLException {
         String[] tach = PhieuXuatKho_entity.tachGhiChu(rs.getString("ghiChu"));
+        Timestamp ngay = rs.getTimestamp("ngayXuat");
         PhieuXuatKho_entity p = new PhieuXuatKho_entity(
                 rs.getString("maPXK"),
-                rs.getTimestamp("ngayXuat").toLocalDateTime().toLocalDate(),
+                ngay != null ? ngay.toLocalDateTime().toLocalDate() : LocalDate.now(),
                 rs.getString("maNhanVien"),
                 tach[0],
                 tach[1],
@@ -390,12 +381,6 @@ public class PhieuXuatKho_DAO {
         String ten = rs.getString("hoTen");
         p.setTenNhanVien(ten != null ? ten : rs.getString("maNhanVien"));
         return p;
-    }
-
-    private ChiTiet mapChiTiet(ResultSet rs) throws SQLException {
-        return new ChiTiet(rs.getString("maVT"), rs.getString("tenVT"), rs.getString("donVi"),
-                ChiTietPhieuXuatKho_DAO.toInt(rs.getBigDecimal("soLuong")),
-                ChiTietPhieuXuatKho_DAO.toLong(rs.getBigDecimal("giaNhap")));
     }
 
     /** Ngày hôm nay -> giờ hiện tại; ngày khác -> 00:00 của ngày đó. */
