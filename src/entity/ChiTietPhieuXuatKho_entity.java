@@ -4,19 +4,19 @@ import java.util.Objects;
 
 /**
  * Entity "Chi tiết phiếu xuất kho" - SALALA Pet Shop.
- * Bảng thật: ChiTietPhieuXuatKho(maCTPXK, maPXK, maVT, soLuong) -- khóa chính
- * maCTPXK.
+ * Bảng thật: ChiTietPhieuXuatKho(maPXK, soDong, maVT, soLuong) -- khóa chính
+ * (maPXK, soDong).
  * donGia, tenVT, donVi KHÔNG nằm trong bảng; lấy bằng JOIN với VatTu (giaNhap,
  * tenVT)
  * và Thuoc (donViTinh) để hiển thị. donGia = VatTu.giaNhap hiện tại.
  */
 public class ChiTietPhieuXuatKho_entity {
 
-    private String maCTPXK; // khóa chính; DAO tự sinh khi thêm mới
     private PhieuXuatKho_entity maPhieu;
     private VatTu_entity maVT;
     private String tenVT = ""; // chỉ để hiển thị (JOIN VatTu)
     private String donVi = ""; // chỉ để hiển thị (JOIN Thuoc.donViTinh)
+    private int soDong;
     private int soLuong;
     private long donGia; // chỉ để hiển thị (VatTu.giaNhap)
 
@@ -61,12 +61,12 @@ public class ChiTietPhieuXuatKho_entity {
     }
 
     // ===== Getter / Setter =====
-    public String getMaCTPXK() {
-        return maCTPXK;
+    public int getSoDong() {
+        return soDong;
     }
 
-    public void setMaCTPXK(String maCTPXK) {
-        this.maCTPXK = maCTPXK;
+    public void setSoDong(int soDong) {
+        this.soDong = soDong;
     }
 
     public PhieuXuatKho_entity getMaPhieu() {

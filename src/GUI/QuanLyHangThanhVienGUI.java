@@ -149,7 +149,7 @@ public class QuanLyHangThanhVienGUI extends JPanel {
 
         // Nút "Thêm hạng" - Nút phẳng tiêu chuẩn, nền màu chủ đạo, chữ trắng, không
         // icon, không animation
-        btnThemHang = new JButton("Thêm hạng");
+        btnThemHang = new JButton("Cập nhật hạng");
         btnThemHang.setFont(RangBuocGiaoDien.fontDam(13));
         btnThemHang.setBackground(RangBuocGiaoDien.MAU_CHU_DAO);
         btnThemHang.setForeground(Color.WHITE);

@@ -632,12 +632,12 @@ GO
 -- 22. CHI TIẾT PHIẾU XUẤT KHO
 CREATE TABLE ChiTietPhieuXuatKho
 (
-    maCTPXK  VARCHAR(20)   NOT NULL,
     maPXK    VARCHAR(20)   NOT NULL,
+    soDong   INT           NOT NULL,
     maVT     VARCHAR(20)   NOT NULL,
     soLuong  DECIMAL(18,2) NOT NULL,
 
-    CONSTRAINT PK_ChiTietPhieuXuatKho PRIMARY KEY (maCTPXK),
+    CONSTRAINT PK_ChiTietPhieuXuatKho PRIMARY KEY (maPXK, soDong),
     CONSTRAINT FK_ChiTietPXK_PhieuXuatKho FOREIGN KEY (maPXK) REFERENCES PhieuXuatKho(maPXK),
     CONSTRAINT FK_ChiTietPXK_VatTu FOREIGN KEY (maVT) REFERENCES VatTu(maVT),
     CONSTRAINT CK_ChiTietPXK_SoLuong CHECK (soLuong > 0)
@@ -663,13 +663,13 @@ GO
 -- 24. CHI TIẾT PHIẾU NHẬP KHO
 CREATE TABLE ChiTietPhieuNhapKho
 (
-    maCTPNK  VARCHAR(20)   NOT NULL,
     maPNK    VARCHAR(20)   NOT NULL,
+    soDong   INT           NOT NULL,
     maVT     VARCHAR(20)   NOT NULL,
     donGia   DECIMAL(18,2) NOT NULL,
     soLuong  DECIMAL(18,2) NOT NULL,
 
-    CONSTRAINT PK_ChiTietPhieuNhapKho PRIMARY KEY (maCTPNK),
+    CONSTRAINT PK_ChiTietPhieuNhapKho PRIMARY KEY (maPNK, soDong),
     CONSTRAINT FK_ChiTietPNK_PhieuNhapKho FOREIGN KEY (maPNK) REFERENCES PhieuNhapKho(maPNK),
     CONSTRAINT FK_ChiTietPNK_VatTu FOREIGN KEY (maVT) REFERENCES VatTu(maVT),
     CONSTRAINT CK_ChiTietPNK_DonGia CHECK (donGia >= 0),
@@ -1061,9 +1061,9 @@ SELECT 'PXK' + dbo.fn_C3(n), DATEADD(DAY,n,'2026-10-01'),
        'NV' + dbo.fn_C3(n)
 FROM #N WHERE n <= 15;
 
-INSERT INTO ChiTietPhieuXuatKho (maCTPXK, maPXK, maVT, soLuong)
-SELECT 'CTPXK' + dbo.fn_C3((p.n - 1) * 2 + d.stt),
-       'PXK' + dbo.fn_C3(p.n),
+INSERT INTO ChiTietPhieuXuatKho (maPXK, soDong, maVT, soLuong)
+SELECT 'PXK' + dbo.fn_C3(p.n),
+       d.stt,
        'VT' + dbo.fn_C3(((p.n + d.stt - 2) % 30) + 1), 1 + d.stt
 FROM #N p CROSS JOIN (VALUES (1),(2)) d(stt)
 WHERE p.n <= 15;
@@ -1076,9 +1076,9 @@ SELECT 'PNK' + dbo.fn_C3(n), DATEADD(DAY,n,'2026-10-01'),
        'NV' + dbo.fn_C3(n), 'NCC' + dbo.fn_C3(n)
 FROM #N WHERE n <= 15;
 
-INSERT INTO ChiTietPhieuNhapKho (maCTPNK, maPNK, maVT, donGia, soLuong)
-SELECT 'CTPNK' + dbo.fn_C3((p.n - 1) * 2 + d.stt),
-       'PNK' + dbo.fn_C3(p.n),
+INSERT INTO ChiTietPhieuNhapKho (maPNK, soDong, maVT, donGia, soLuong)
+SELECT 'PNK' + dbo.fn_C3(p.n),
+       d.stt,
        'VT' + dbo.fn_C3(((p.n + d.stt - 2) % 30) + 1),
        30000 + p.n * 5000, 10 + d.stt
 FROM #N p CROSS JOIN (VALUES (1),(2)) d(stt)

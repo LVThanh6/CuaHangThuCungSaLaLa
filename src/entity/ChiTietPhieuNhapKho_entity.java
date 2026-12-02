@@ -4,20 +4,20 @@ import java.util.Objects;
 
 /**
  * Entity "Chi tiết phiếu nhập kho" - SALALA Pet Shop.
- * Bảng: ChiTietPhieuNhapKho(maCTPNK, maPNK, maVT, donGia, soLuong)
+ * Bảng: ChiTietPhieuNhapKho(maPNK, soDong, maVT, donGia, soLuong)
  * (tenVT lấy từ VatTu, donVi lấy từ Thuoc.donViTinh để hiển thị).
  *
- * Khóa chính: maCTPNK (do DAO sinh: CTPNK01, CTPNK02, ...).
+ * Khóa chính: (maPNK, soDong).
  * equals/hashCode theo (maPNK, maVT) vì một phiếu không nên có 2 dòng cùng vật
  * tư.
  */
 public class ChiTietPhieuNhapKho_entity {
 
-    private String maCTPNK; // khóa chính của dòng chi tiết
     private PhieuNhapKho_entity maPNK;
     private VatTu_entity maVT;
     private String tenVT; // từ VatTu (chỉ để hiển thị)
     private String donVi; // từ VatTu (chỉ để hiển thị)
+    private int soDong;
     private int soLuong;
     private long donGia;
 
@@ -62,12 +62,12 @@ public class ChiTietPhieuNhapKho_entity {
     }
 
     // ===== Getter / Setter =====
-    public String getMaCTPNK() {
-        return maCTPNK;
+    public int getSoDong() {
+        return soDong;
     }
 
-    public void setMaCTPNK(String maCTPNK) {
-        this.maCTPNK = maCTPNK;
+    public void setSoDong(int soDong) {
+        this.soDong = soDong;
     }
 
     public PhieuNhapKho_entity getMaPNK() {
