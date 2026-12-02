@@ -13,7 +13,7 @@ import java.util.List;
 /**
  * DAO "Chi tiết phiếu nhập kho" - khớp với SALALA_Database.sql:
  *
- *   ChiTietPhieuNhapKho(maCTPNK PK, maPNK FK, maVT FK, donGia, soLuong)
+ *   ChiTietPhieuNhapKho(maPNK, soDong PK, maVT FK, donGia, soLuong)
  *   PhieuNhapKho(maPNK, ngayNhap, ghiChu, trangThai, maNhanVien, maNCC)
  *   VatTu(maVT, ..., tenVT, ..., maThuoc)  +  Thuoc(maThuoc, ..., donViTinh)
  *
@@ -23,7 +23,7 @@ import java.util.List;
 public class ChiTietPhieuNhapKho_DAO {
 
     private static final String SELECT_BASE =
-            "SELECT c.maCTPNK, c.maPNK, c.maVT, v.tenVT, COALESCE(t.donViTinh, N'') AS donVi, c.soLuong, c.donGia "
+            "SELECT c.maPNK, c.soDong, c.maVT, v.tenVT, COALESCE(t.donViTinh, N'') AS donVi, c.soLuong, c.donGia "
             + "FROM ChiTietPhieuNhapKho c "
             + "JOIN VatTu v ON c.maVT = v.maVT "
             + "LEFT JOIN Thuoc t ON v.maThuoc = t.maThuoc ";
@@ -45,7 +45,7 @@ public class ChiTietPhieuNhapKho_DAO {
     /** Tất cả dòng chi tiết của một phiếu. */
     public List<ChiTietPhieuNhapKho_entity> getByMaPNK(String maPNK) {
         List<ChiTietPhieuNhapKho_entity> ds = new ArrayList<>();
-        String sql = SELECT_BASE + "WHERE c.maPNK = ? ORDER BY c.maCTPNK";
+        String sql = SELECT_BASE + "WHERE c.maPNK = ? ORDER BY c.soDong";
         try (PreparedStatement ps = conn().prepareStatement(sql)) {
             ps.setString(1, maPNK);
             try (ResultSet rs = ps.executeQuery()) {
@@ -121,28 +121,28 @@ public class ChiTietPhieuNhapKho_DAO {
 
     /**
      * Thêm một dòng vật tư vào phiếu (chỉ khi phiếu Chờ xác nhận và vật tư chưa có trong phiếu).
-     * Mã dòng (maCTPNK) được sinh tự động và gán lại vào entity.
+     * Số dòng được tăng tiếp theo trong phiếu và gán lại vào entity.
      */
     public boolean insert(ChiTietPhieuNhapKho_entity ct) {
         String maPNK = ct.getMaPNK() != null ? ct.getMaPNK().getMaPNK() : null;
         String maVT = ct.getMaVT() != null ? ct.getMaVT().getMaVT() : null;
         if (exists(maPNK, maVT)) return false;   // một vật tư chỉ xuất hiện 1 lần trong phiếu
 
-        String sql = "INSERT INTO ChiTietPhieuNhapKho(maCTPNK, maPNK, maVT, donGia, soLuong) "
+        String sql = "INSERT INTO ChiTietPhieuNhapKho(maPNK, soDong, maVT, donGia, soLuong) "
                 + "SELECT ?, ?, ?, ?, ? WHERE " + PHIEU_CHO_XAC_NHAN;
         try {
             Connection c = conn();
-            String maCT = String.format("CTPNK%02d", PhieuNhapKho_DAO.nextChiTietSeq(c));
+            int soDong = PhieuNhapKho_DAO.nextSoDong(c, maPNK);
             try (PreparedStatement ps = c.prepareStatement(sql)) {
-                ps.setString(1, maCT);
-                ps.setString(2, maPNK);
+                ps.setString(1, maPNK);
+                ps.setInt(2, soDong);
                 ps.setString(3, maVT);
                 ps.setLong(4, ct.getDonGia());
                 ps.setInt(5, ct.getSoLuong());
                 ps.setString(6, maPNK);
                 ps.setString(7, TrangThai.CHO_XAC_NHAN.getText());
                 boolean ok = ps.executeUpdate() > 0;
-                if (ok) ct.setMaCTPNK(maCT);
+                if (ok) ct.setSoDong(soDong);
                 return ok;
             }
         } catch (SQLException e) {
@@ -162,12 +162,13 @@ public class ChiTietPhieuNhapKho_DAO {
                 c.rollback();
                 return false;
             }
-            int next = PhieuNhapKho_DAO.nextChiTietSeq(c);
-            String sql = "INSERT INTO ChiTietPhieuNhapKho(maCTPNK, maPNK, maVT, donGia, soLuong) VALUES (?,?,?,?,?)";
+            int firstSoDong = PhieuNhapKho_DAO.nextSoDong(c, maPNK);
+            int nextSoDong = firstSoDong;
+            String sql = "INSERT INTO ChiTietPhieuNhapKho(maPNK, soDong, maVT, donGia, soLuong) VALUES (?,?,?,?,?)";
             try (PreparedStatement ps = c.prepareStatement(sql)) {
                 for (ChiTietPhieuNhapKho_entity d : ds) {
-                    ps.setString(1, String.format("CTPNK%02d", next++));
-                    ps.setString(2, maPNK);
+                    ps.setString(1, maPNK);
+                    ps.setInt(2, nextSoDong++);
                     ps.setString(3, d.getMaVT() != null ? d.getMaVT().getMaVT() : null);
                     ps.setLong(4, d.getDonGia());
                     ps.setInt(5, d.getSoLuong());
@@ -175,6 +176,7 @@ public class ChiTietPhieuNhapKho_DAO {
                 }
                 ps.executeBatch();
             }
+            for (ChiTietPhieuNhapKho_entity d : ds) d.setSoDong(firstSoDong++);
             c.commit();
             return true;
         } catch (SQLException e) {
@@ -251,7 +253,7 @@ public class ChiTietPhieuNhapKho_DAO {
                 rs.getString("donVi"),
                 rs.getInt("soLuong"),
                 rs.getLong("donGia"));
-        e.setMaCTPNK(rs.getString("maCTPNK"));
+        e.setSoDong(rs.getInt("soDong"));
         return e;
     }
 

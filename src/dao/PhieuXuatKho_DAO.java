@@ -25,7 +25,7 @@ import java.util.Map;
  *
  * Bảng được GHI:
  *   PhieuXuatKho(maPXK, ngayXuat DATETIME2, ghiChu, trangThai, maNhanVien)
- *   ChiTietPhieuXuatKho(maCTPXK, maPXK, maVT, soLuong)       (qua ChiTietPhieuXuatKho_DAO)
+ *   ChiTietPhieuXuatKho(maPXK, soDong, maVT, soLuong)       (qua ChiTietPhieuXuatKho_DAO)
  *   VatTu(soLuongTon, trangThai)  -- DUY NHẤT ở hàm xacNhan(): trừ tồn kho khi phiếu chuyển sang "Đã xuất"
  * Bảng chỉ ĐỌC (JOIN / danh mục): NhanVien, VatTu, Thuoc.
  *
@@ -72,7 +72,7 @@ public class PhieuXuatKho_DAO {
         String ct = "SELECT c.maPXK, c.maVT, v.tenVT, COALESCE(t.donViTinh, N'"
                 + ChiTietPhieuXuatKho_DAO.DON_VI_MAC_DINH + "') AS donVi, c.soLuong, v.giaNhap "
                 + "FROM ChiTietPhieuXuatKho c JOIN VatTu v ON v.maVT = c.maVT "
-                + "LEFT JOIN Thuoc t ON t.maThuoc = v.maThuoc ORDER BY c.maPXK, c.maCTPXK";
+                + "LEFT JOIN Thuoc t ON t.maThuoc = v.maThuoc ORDER BY c.maPXK, c.soDong";
         try (PreparedStatement ps = c.prepareStatement(ct); ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 PhieuXuatKho_entity p = map.get(rs.getString("maPXK"));
@@ -353,7 +353,7 @@ public class PhieuXuatKho_DAO {
         }
     }
 
-    /** Ghi chi tiết bằng ChiTietPhieuXuatKho_DAO (tự sinh maCTPXK). */
+    /** Ghi chi tiết bằng ChiTietPhieuXuatKho_DAO (tự sinh số dòng trong phiếu). */
     private void insertChiTiet(Connection c, String maPXK, List<ChiTiet> lines) throws SQLException {
         List<ChiTietPhieuXuatKho_entity> ds = new ArrayList<>();
         for (ChiTiet d : lines) ds.add(ChiTietPhieuXuatKho_entity.fromChiTiet(maPXK, d));

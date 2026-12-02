@@ -174,17 +174,18 @@ public class DonThuoc_DAO {
         if (chiTiet == null || chiTiet.isEmpty()) {
             return;
         }
-        String sql = "INSERT INTO ChiTietDonThuoc (maCTDT, maDonThuoc, maThuoc, soLuong, lieuLuong) "
+        String sql = "INSERT INTO ChiTietDonThuoc (maDonThuoc, soDong, maThuoc, soLuong, lieuLuong) "
                 + "VALUES (?, ?, ?, ?, ?)";
-        int nextId = Integer.parseInt(chiTietDAO.getMaChiTietTiepTheo(con).substring(4));
+        int soDong = 1;
         try (PreparedStatement ps = con.prepareStatement(sql)) {
             for (ChiTietDonThuoc_entity item : chiTiet) {
-                ps.setString(1, String.format("CTDT%03d", nextId++));
-                ps.setString(2, maDonThuoc);
+                ps.setString(1, maDonThuoc);
+                ps.setInt(2, soDong);
                 ps.setString(3, item.getMaThuoc() != null ? item.getMaThuoc().getMaThuoc() : null);
                 ps.setBigDecimal(4, item.getSoLuong());
                 ps.setBigDecimal(5, item.getLieuLuong());
                 ps.addBatch();
+                item.setSoDong(soDong++);
             }
             ps.executeBatch();
         }

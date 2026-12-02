@@ -14,14 +14,14 @@ public class ChiTietDonThuoc_DAO {
 
     public List<ChiTietDonThuoc_entity> getChiTietTheoMaDon(String maDonThuoc) throws SQLException {
         List<ChiTietDonThuoc_entity> danhSach = new ArrayList<>();
-        String sql = "SELECT c.maCTDT, c.maDonThuoc, c.maThuoc, t.tenThuoc, t.donViTinh, c.soLuong, c.lieuLuong "
+        String sql = "SELECT c.maDonThuoc, c.soDong, c.maThuoc, t.tenThuoc, t.donViTinh, c.soLuong, c.lieuLuong "
                 + "FROM ChiTietDonThuoc c JOIN Thuoc t ON t.maThuoc = c.maThuoc "
-                + "WHERE c.maDonThuoc = ? ORDER BY c.maCTDT";
+                + "WHERE c.maDonThuoc = ? ORDER BY c.soDong";
         try (Connection con = ketNoi(); PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, maDonThuoc);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    ChiTietDonThuoc_entity chiTiet = new ChiTietDonThuoc_entity(rs.getString("maCTDT"),
+                    ChiTietDonThuoc_entity chiTiet = new ChiTietDonThuoc_entity(rs.getInt("soDong"),
                             rs.getString("maDonThuoc"), rs.getString("maThuoc"),
                             rs.getBigDecimal("soLuong"), rs.getBigDecimal("lieuLuong"));
                     chiTiet.setTenThuoc(rs.getString("tenThuoc"));
@@ -46,17 +46,6 @@ public class ChiTietDonThuoc_DAO {
             }
         }
         return danhSach;
-    }
-
-    String getMaChiTietTiepTheo(Connection con) throws SQLException {
-        String sql = "SELECT ISNULL(MAX(TRY_CAST(SUBSTRING(maCTDT, 5, 18) AS INT)), 0) "
-                + "FROM ChiTietDonThuoc WHERE maCTDT LIKE 'CTDT%'";
-        try (PreparedStatement ps = con.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
-            if (rs.next()) {
-                return String.format("CTDT%03d", rs.getInt(1) + 1);
-            }
-        }
-        throw new SQLException("Không thể phát sinh mã chi tiết đơn thuốc.");
     }
 
     private Connection ketNoi() throws SQLException {

@@ -163,7 +163,7 @@ public class KhachHangService {
             duLieu[i][2] = kh.getSdt();
             duLieu[i][3] = kh.getEmail();
             duLieu[i][4] = kh.getDiaChi() == null ? "" : kh.getDiaChi();
-            duLieu[i][5] = kh.getHangThanhVien() == null ? "Đồng" : kh.getHangThanhVien();
+            duLieu[i][5] = kh.getHangThanhVien() == null ? "Đồng" : kh.getHangThanhVien().getTenHang();
         }
         return duLieu;
     }

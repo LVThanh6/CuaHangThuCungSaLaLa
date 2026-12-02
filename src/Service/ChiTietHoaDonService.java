@@ -190,7 +190,7 @@ public class ChiTietHoaDonService {
         }
 
         if (khachHang.getHangThanhVien() != null) {
-            return khachHang.getHangThanhVien();
+            return khachHang.getHangThanhVien().getTenHang();
         }
 
         HangThanhVien hang =

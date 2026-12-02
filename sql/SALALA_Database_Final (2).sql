@@ -221,15 +221,16 @@ GO
 -- 11. CHI TIẾT ĐƠN THUỐC
 CREATE TABLE ChiTietDonThuoc
 (
-    maCTDT      VARCHAR(20)   NOT NULL,
     maDonThuoc  VARCHAR(20)   NOT NULL,
+    soDong      INT           NOT NULL,
     maThuoc     VARCHAR(20)   NOT NULL,
     soLuong     DECIMAL(18,2) NOT NULL,
     lieuLuong   DECIMAL(18,2) NOT NULL,
 
-    CONSTRAINT PK_ChiTietDonThuoc PRIMARY KEY (maCTDT),
+    CONSTRAINT PK_ChiTietDonThuoc PRIMARY KEY (maDonThuoc, soDong),
     CONSTRAINT FK_ChiTietDonThuoc_DonThuoc FOREIGN KEY (maDonThuoc) REFERENCES DonThuoc(maDonThuoc),
     CONSTRAINT FK_ChiTietDonThuoc_Thuoc FOREIGN KEY (maThuoc) REFERENCES Thuoc(maThuoc),
+    CONSTRAINT CK_ChiTietDonThuoc_SoDong CHECK (soDong > 0),
     CONSTRAINT CK_ChiTietDonThuoc_SoLuong CHECK (soLuong > 0),
     CONSTRAINT CK_ChiTietDonThuoc_LieuLuong CHECK (lieuLuong > 0)
 );
@@ -387,7 +388,8 @@ CREATE TABLE ChiTietHoaDon
     soDong     INT           NOT NULL,
     maDV       VARCHAR(20)   NULL,
     maVT       VARCHAR(20)   NULL,
-    maCTDT     VARCHAR(20)   NULL,
+    maDonThuoc VARCHAR(20)   NULL, -- Cùng soDongDonThuoc tham chiếu tới ChiTietDonThuoc(maDonThuoc, soDong)
+    soDongDonThuoc INT       NULL,
     maNhanVien VARCHAR(20)   NULL,
     maBacSi    VARCHAR(20)   NULL,
     soLuong    DECIMAL(18,2) NOT NULL,
@@ -398,11 +400,13 @@ CREATE TABLE ChiTietHoaDon
     CONSTRAINT FK_ChiTietHoaDon_HoaDon_KhachHang FOREIGN KEY (maHD, maKH) REFERENCES HoaDon(maHD, maKH),
     CONSTRAINT FK_ChiTietHoaDon_DichVu FOREIGN KEY (maDV) REFERENCES DichVu(maDV),
     CONSTRAINT FK_ChiTietHoaDon_VatTu FOREIGN KEY (maVT) REFERENCES VatTu(maVT),
-    CONSTRAINT FK_ChiTietHoaDon_ChiTietDonThuoc FOREIGN KEY (maCTDT) REFERENCES ChiTietDonThuoc(maCTDT),
+    CONSTRAINT FK_ChiTietHoaDon_ChiTietDonThuoc FOREIGN KEY (maDonThuoc, soDongDonThuoc) REFERENCES ChiTietDonThuoc(maDonThuoc, soDong),
     CONSTRAINT FK_ChiTietHoaDon_NhanVien FOREIGN KEY (maNhanVien) REFERENCES NhanVien(maNhanVien),
     CONSTRAINT FK_ChiTietHoaDon_BacSy FOREIGN KEY (maBacSi) REFERENCES BacSyThuY(maBacSi),
     CONSTRAINT CK_ChiTietHoaDon_SoLuong CHECK (soLuong > 0),
     CONSTRAINT CK_ChiTietHoaDon_SoDong CHECK (soDong > 0),
+    CONSTRAINT CK_ChiTietHoaDon_DonThuoc
+        CHECK ((maDonThuoc IS NULL AND soDongDonThuoc IS NULL) OR (maDonThuoc IS NOT NULL AND soDongDonThuoc IS NOT NULL)),
     CONSTRAINT CK_ChiTietHoaDon_DonGia CHECK (donGia >= 0),
     CONSTRAINT CK_ChiTietHoaDon_DV_hoac_VT
         CHECK ((CASE WHEN maDV IS NULL THEN 0 ELSE 1 END) + (CASE WHEN maVT IS NULL THEN 0 ELSE 1 END) = 1)
@@ -419,7 +423,7 @@ BEGIN
     IF EXISTS (
         SELECT 1
         FROM inserted ctdt
-        JOIN ChiTietHoaDon cthd ON cthd.maCTDT = ctdt.maCTDT
+        JOIN ChiTietHoaDon cthd ON cthd.maDonThuoc = ctdt.maDonThuoc AND cthd.soDongDonThuoc = ctdt.soDong
         JOIN VatTu vt ON vt.maVT = cthd.maVT
         WHERE vt.maThuoc <> ctdt.maThuoc
     )
@@ -431,11 +435,11 @@ BEGIN
         SELECT 1
         FROM inserted ctdt
         JOIN (
-            SELECT maCTDT, SUM(soLuong) AS soLuongDaCap
+            SELECT maDonThuoc, soDongDonThuoc, SUM(soLuong) AS soLuongDaCap
             FROM ChiTietHoaDon
-            WHERE maCTDT IS NOT NULL
-            GROUP BY maCTDT
-        ) daCap ON daCap.maCTDT = ctdt.maCTDT
+            WHERE maDonThuoc IS NOT NULL
+            GROUP BY maDonThuoc, soDongDonThuoc
+        ) daCap ON daCap.maDonThuoc = ctdt.maDonThuoc AND daCap.soDongDonThuoc = ctdt.soDong
         WHERE daCap.soLuongDaCap > ctdt.soLuong
     )
     BEGIN
@@ -455,7 +459,7 @@ BEGIN
         SELECT 1
         FROM inserted dt
         JOIN ChiTietDonThuoc ctdt ON ctdt.maDonThuoc = dt.maDonThuoc
-        JOIN ChiTietHoaDon cthd ON cthd.maCTDT = ctdt.maCTDT
+        JOIN ChiTietHoaDon cthd ON cthd.maDonThuoc = ctdt.maDonThuoc AND cthd.soDongDonThuoc = ctdt.soDong
         JOIN HoaDon h ON h.maHD = cthd.maHD
         WHERE dt.maTC <> h.maTC
     )
@@ -509,15 +513,15 @@ BEGIN
         SELECT 1
         FROM inserted i
         LEFT JOIN VatTu vt ON vt.maVT = i.maVT
-        LEFT JOIN ChiTietDonThuoc ctdt ON ctdt.maCTDT = i.maCTDT
+        LEFT JOIN ChiTietDonThuoc ctdt ON ctdt.maDonThuoc = i.maDonThuoc AND ctdt.soDong = i.soDongDonThuoc
         LEFT JOIN DonThuoc dt ON dt.maDonThuoc = ctdt.maDonThuoc
         JOIN HoaDon h ON h.maHD = i.maHD
         WHERE (vt.maThuoc IS NOT NULL AND (
-                    i.maCTDT IS NULL
+                    i.maDonThuoc IS NULL
                     OR ctdt.maThuoc <> vt.maThuoc
                     OR dt.maTC <> h.maTC
                 ))
-           OR (vt.maThuoc IS NULL AND i.maCTDT IS NOT NULL)
+           OR (vt.maThuoc IS NULL AND i.maDonThuoc IS NOT NULL)
     )
     BEGIN
         ;THROW 51002, N'Thuốc trên hóa đơn phải khớp với đơn thuốc của thú cưng trên hóa đơn.', 1;
@@ -527,11 +531,11 @@ BEGIN
         SELECT 1
         FROM ChiTietDonThuoc ctdt
         JOIN (
-            SELECT maCTDT, SUM(soLuong) AS soLuongDaCap
+            SELECT maDonThuoc, soDongDonThuoc, SUM(soLuong) AS soLuongDaCap
             FROM ChiTietHoaDon
-            WHERE maCTDT IS NOT NULL
-            GROUP BY maCTDT
-        ) daCap ON daCap.maCTDT = ctdt.maCTDT
+            WHERE maDonThuoc IS NOT NULL
+            GROUP BY maDonThuoc, soDongDonThuoc
+        ) daCap ON daCap.maDonThuoc = ctdt.maDonThuoc AND daCap.soDongDonThuoc = ctdt.soDong
         WHERE daCap.soLuongDaCap > ctdt.soLuong
     )
     BEGIN
@@ -600,7 +604,7 @@ BEGIN
         FROM inserted h
         JOIN ChiTietHoaDon cthd ON cthd.maHD = h.maHD
         JOIN VatTu vt ON vt.maVT = cthd.maVT
-        JOIN ChiTietDonThuoc ctdt ON ctdt.maCTDT = cthd.maCTDT
+        JOIN ChiTietDonThuoc ctdt ON ctdt.maDonThuoc = cthd.maDonThuoc AND ctdt.soDong = cthd.soDongDonThuoc
         JOIN DonThuoc dt ON dt.maDonThuoc = ctdt.maDonThuoc
         WHERE vt.maThuoc IS NOT NULL
           AND (ctdt.maThuoc <> vt.maThuoc OR dt.maTC <> h.maTC)
@@ -628,12 +632,12 @@ GO
 -- 22. CHI TIẾT PHIẾU XUẤT KHO
 CREATE TABLE ChiTietPhieuXuatKho
 (
-    maCTPXK  VARCHAR(20)   NOT NULL,
     maPXK    VARCHAR(20)   NOT NULL,
+    soDong   INT           NOT NULL,
     maVT     VARCHAR(20)   NOT NULL,
     soLuong  DECIMAL(18,2) NOT NULL,
 
-    CONSTRAINT PK_ChiTietPhieuXuatKho PRIMARY KEY (maCTPXK),
+    CONSTRAINT PK_ChiTietPhieuXuatKho PRIMARY KEY (maPXK, soDong),
     CONSTRAINT FK_ChiTietPXK_PhieuXuatKho FOREIGN KEY (maPXK) REFERENCES PhieuXuatKho(maPXK),
     CONSTRAINT FK_ChiTietPXK_VatTu FOREIGN KEY (maVT) REFERENCES VatTu(maVT),
     CONSTRAINT CK_ChiTietPXK_SoLuong CHECK (soLuong > 0)
@@ -659,13 +663,13 @@ GO
 -- 24. CHI TIẾT PHIẾU NHẬP KHO
 CREATE TABLE ChiTietPhieuNhapKho
 (
-    maCTPNK  VARCHAR(20)   NOT NULL,
     maPNK    VARCHAR(20)   NOT NULL,
+    soDong   INT           NOT NULL,
     maVT     VARCHAR(20)   NOT NULL,
     donGia   DECIMAL(18,2) NOT NULL,
     soLuong  DECIMAL(18,2) NOT NULL,
 
-    CONSTRAINT PK_ChiTietPhieuNhapKho PRIMARY KEY (maCTPNK),
+    CONSTRAINT PK_ChiTietPhieuNhapKho PRIMARY KEY (maPNK, soDong),
     CONSTRAINT FK_ChiTietPNK_PhieuNhapKho FOREIGN KEY (maPNK) REFERENCES PhieuNhapKho(maPNK),
     CONSTRAINT FK_ChiTietPNK_VatTu FOREIGN KEY (maVT) REFERENCES VatTu(maVT),
     CONSTRAINT CK_ChiTietPNK_DonGia CHECK (donGia >= 0),
@@ -977,8 +981,8 @@ SELECT 'DT' + dbo.fn_C3(n), 'TC' + dbo.fn_C3(n), 'BS' + dbo.fn_C3(n),
        'HS' + dbo.fn_C3(n), DATEADD(DAY, n, '2026-10-02'), N'Uống đủ liều theo chỉ định', N'Hoàn thành'
 FROM #N WHERE n <= 15;
 
-INSERT INTO ChiTietDonThuoc (maCTDT, maDonThuoc, maThuoc, soLuong, lieuLuong)
-SELECT 'CTDT' + dbo.fn_C3(n), 'DT' + dbo.fn_C3(n), 'TH' + dbo.fn_C3(n), 10, 2
+INSERT INTO ChiTietDonThuoc (maDonThuoc, soDong, maThuoc, soLuong, lieuLuong)
+SELECT 'DT' + dbo.fn_C3(n), 1, 'TH' + dbo.fn_C3(n), 10, 2
 FROM #N WHERE n <= 15;
 GO
 
@@ -1057,9 +1061,9 @@ SELECT 'PXK' + dbo.fn_C3(n), DATEADD(DAY,n,'2026-10-01'),
        'NV' + dbo.fn_C3(n)
 FROM #N WHERE n <= 15;
 
-INSERT INTO ChiTietPhieuXuatKho (maCTPXK, maPXK, maVT, soLuong)
-SELECT 'CTPXK' + dbo.fn_C3((p.n - 1) * 2 + d.stt),
-       'PXK' + dbo.fn_C3(p.n),
+INSERT INTO ChiTietPhieuXuatKho (maPXK, soDong, maVT, soLuong)
+SELECT 'PXK' + dbo.fn_C3(p.n),
+       d.stt,
        'VT' + dbo.fn_C3(((p.n + d.stt - 2) % 30) + 1), 1 + d.stt
 FROM #N p CROSS JOIN (VALUES (1),(2)) d(stt)
 WHERE p.n <= 15;
@@ -1072,9 +1076,9 @@ SELECT 'PNK' + dbo.fn_C3(n), DATEADD(DAY,n,'2026-10-01'),
        'NV' + dbo.fn_C3(n), 'NCC' + dbo.fn_C3(n)
 FROM #N WHERE n <= 15;
 
-INSERT INTO ChiTietPhieuNhapKho (maCTPNK, maPNK, maVT, donGia, soLuong)
-SELECT 'CTPNK' + dbo.fn_C3((p.n - 1) * 2 + d.stt),
-       'PNK' + dbo.fn_C3(p.n),
+INSERT INTO ChiTietPhieuNhapKho (maPNK, soDong, maVT, donGia, soLuong)
+SELECT 'PNK' + dbo.fn_C3(p.n),
+       d.stt,
        'VT' + dbo.fn_C3(((p.n + d.stt - 2) % 30) + 1),
        30000 + p.n * 5000, 10 + d.stt
 FROM #N p CROSS JOIN (VALUES (1),(2)) d(stt)

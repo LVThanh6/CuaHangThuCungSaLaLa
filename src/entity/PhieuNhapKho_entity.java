@@ -10,7 +10,7 @@ import java.util.Objects;
 /**
  * Entity "Phiếu nhập kho" - SALALA Pet Shop.
  * Bảng: PhieuNhapKho(maPNK, ngayNhap, ghiChu, trangThai, maNhanVien, maNCC)
- * + ChiTietPhieuNhapKho(maCTPNK, maPNK, maVT, donGia, soLuong).
+ * + ChiTietPhieuNhapKho(maPNK, soDong, maVT, donGia, soLuong).
  */
 public class PhieuNhapKho_entity {
 

@@ -15,7 +15,7 @@ import java.util.List;
  * DAO "Chi tiết phiếu xuất kho".
  *
  * Bảng thật trong CSDL SALALA (chỉ đọc/ghi các bảng của phiếu xuất kho):
- *   ChiTietPhieuXuatKho(maCTPXK, maPXK, maVT, soLuong)   -- khóa chính maCTPXK
+ *   ChiTietPhieuXuatKho(maPXK, soDong, maVT, soLuong)   -- khóa chính (maPXK, soDong)
  * Bảng chỉ đọc để hiển thị:
  *   VatTu(maVT, tenVT, giaNhap, maThuoc, ...)   -> tên vật tư, đơn giá (= giaNhap hiện tại)
  *   Thuoc(maThuoc, donViTinh)                   -> đơn vị (vật tư không phải thuốc: "-")
@@ -29,7 +29,7 @@ public class ChiTietPhieuXuatKho_DAO {
     static final String DON_VI_MAC_DINH = "-";
 
     private static final String SELECT_CHI_TIET =
-            "SELECT c.maCTPXK, c.maPXK, c.maVT, v.tenVT, "
+            "SELECT c.maPXK, c.soDong, c.maVT, v.tenVT, "
                     + "COALESCE(t.donViTinh, N'" + DON_VI_MAC_DINH + "') AS donVi, c.soLuong, v.giaNhap "
                     + "FROM ChiTietPhieuXuatKho c "
                     + "JOIN VatTu v ON v.maVT = c.maVT "
@@ -47,7 +47,7 @@ public class ChiTietPhieuXuatKho_DAO {
     /** Các dòng vật tư của một phiếu (JOIN VatTu, Thuoc để lấy tên, đơn vị, giá nhập). */
     public List<ChiTietPhieuXuatKho_entity> getByMaPhieu(String maPXK) {
         List<ChiTietPhieuXuatKho_entity> ds = new ArrayList<>();
-        String sql = SELECT_CHI_TIET + "WHERE c.maPXK = ? ORDER BY c.maCTPXK";
+        String sql = SELECT_CHI_TIET + "WHERE c.maPXK = ? ORDER BY c.soDong";
         try (PreparedStatement ps = conn().prepareStatement(sql)) {
             ps.setString(1, maPXK);
             try (ResultSet rs = ps.executeQuery()) {
@@ -121,7 +121,7 @@ public class ChiTietPhieuXuatKho_DAO {
     // ===================================================================
     // Thêm / sửa / xóa (tự quản lý kết nối)
     // ===================================================================
-    /** Thêm một dòng chi tiết (tự sinh maCTPXK). Trả về false nếu lỗi. */
+    /** Thêm một dòng chi tiết với số dòng kế tiếp trong phiếu. Trả về false nếu lỗi. */
     public boolean insert(ChiTietPhieuXuatKho_entity ct) {
         try {
             return insert(conn(), ct);
@@ -196,16 +196,16 @@ public class ChiTietPhieuXuatKho_DAO {
     // ===================================================================
     /** Thêm một dòng bằng connection đang dùng; ném SQLException để caller rollback. */
     public boolean insert(Connection c, ChiTietPhieuXuatKho_entity ct) throws SQLException {
-        String sql = "INSERT INTO ChiTietPhieuXuatKho(maCTPXK, maPXK, maVT, soLuong) VALUES (?,?,?,?)";
-        String ma = ct.getMaCTPXK() != null && !ct.getMaCTPXK().isEmpty()
-                ? ct.getMaCTPXK() : formatMaCT(maxSoCT(c) + 1);
+        String maPXK = ct.getMaPhieu() != null ? ct.getMaPhieu().getMaPhieu() : null;
+        int soDong = nextSoDong(c, maPXK);
+        String sql = "INSERT INTO ChiTietPhieuXuatKho(maPXK, soDong, maVT, soLuong) VALUES (?,?,?,?)";
         try (PreparedStatement ps = c.prepareStatement(sql)) {
-            ps.setString(1, ma);
-            ps.setString(2, ct.getMaPhieu() != null ? ct.getMaPhieu().getMaPhieu() : null);
+            ps.setString(1, maPXK);
+            ps.setInt(2, soDong);
             ps.setString(3, ct.getMaVT() != null ? ct.getMaVT().getMaVT() : null);
             ps.setInt(4, ct.getSoLuong());
             boolean ok = ps.executeUpdate() > 0;
-            if (ok) ct.setMaCTPXK(ma);
+            if (ok) ct.setSoDong(soDong);
             return ok;
         }
     }
@@ -213,18 +213,20 @@ public class ChiTietPhieuXuatKho_DAO {
     /** Thêm nhiều dòng bằng batch; maPXK của từng dòng được gán theo tham số maPXK. */
     public void insertAll(Connection c, String maPXK, List<ChiTietPhieuXuatKho_entity> ds) throws SQLException {
         if (ds == null || ds.isEmpty()) return;
-        String sql = "INSERT INTO ChiTietPhieuXuatKho(maCTPXK, maPXK, maVT, soLuong) VALUES (?,?,?,?)";
-        int next = maxSoCT(c) + 1;
+        String sql = "INSERT INTO ChiTietPhieuXuatKho(maPXK, soDong, maVT, soLuong) VALUES (?,?,?,?)";
+        int firstSoDong = nextSoDong(c, maPXK);
+        int nextSoDong = firstSoDong;
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             for (ChiTietPhieuXuatKho_entity ct : ds) {
-                ps.setString(1, formatMaCT(next++));
-                ps.setString(2, maPXK);
+                ps.setString(1, maPXK);
+                ps.setInt(2, nextSoDong++);
                 ps.setString(3, ct.getMaVT() != null ? ct.getMaVT().getMaVT() : null);
                 ps.setInt(4, ct.getSoLuong());
                 ps.addBatch();
             }
             ps.executeBatch();
         }
+        for (ChiTietPhieuXuatKho_entity ct : ds) ct.setSoDong(firstSoDong++);
     }
 
     /** Xóa toàn bộ chi tiết của phiếu bằng connection đang dùng. */
@@ -238,17 +240,15 @@ public class ChiTietPhieuXuatKho_DAO {
     // ===================================================================
     // Hàm hỗ trợ
     // ===================================================================
-    /** Số lớn nhất trong mã CTPXKnn hiện có (0 nếu chưa có). */
-    private int maxSoCT(Connection c) throws SQLException {
-        String sql = "SELECT MAX(TRY_CAST(SUBSTRING(maCTPXK, 6, 15) AS INT)) "
-                + "FROM ChiTietPhieuXuatKho WHERE maCTPXK LIKE 'CTPXK%'";
-        try (PreparedStatement ps = c.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
-            return rs.next() ? rs.getInt(1) : 0;   // NULL -> 0
+    /** Số dòng kế tiếp trong một phiếu xuất. */
+    private int nextSoDong(Connection c, String maPXK) throws SQLException {
+        String sql = "SELECT COALESCE(MAX(soDong), 0) + 1 FROM ChiTietPhieuXuatKho WHERE maPXK = ?";
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, maPXK);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 1;
+            }
         }
-    }
-
-    private static String formatMaCT(int n) {
-        return String.format("CTPXK%02d", n);
     }
 
     private ChiTietPhieuXuatKho_entity mapRow(ResultSet rs) throws SQLException {
@@ -259,7 +259,7 @@ public class ChiTietPhieuXuatKho_DAO {
                 rs.getString("donVi"),
                 toInt(rs.getBigDecimal("soLuong")),
                 toLong(rs.getBigDecimal("giaNhap")));
-        ct.setMaCTPXK(rs.getString("maCTPXK"));
+        ct.setSoDong(rs.getInt("soDong"));
         return ct;
     }
 

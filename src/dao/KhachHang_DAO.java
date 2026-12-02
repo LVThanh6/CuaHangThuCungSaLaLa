@@ -92,7 +92,10 @@ public class KhachHang_DAO {
                     hang = tinhHangThanhVien(tongChiTieu);
                 }
 
-                KhachHang k = new KhachHang(maKH, hoTen, sdt, email, diaChi, soThuCung, hang, tongChiTieu);
+                HangThanhVien hangThanhVien = new HangThanhVien();
+                hangThanhVien.setTenHang(hang);
+                KhachHang k = new KhachHang(maKH, hoTen, sdt, email, diaChi, soThuCung, hangThanhVien,
+                        tongChiTieu);
                 dsDayDu.add(k);
             }
         } catch (SQLException e) {
@@ -292,7 +295,10 @@ public class KhachHang_DAO {
                         hang = tinhHangThanhVien(tongChiTieu);
                     }
 
-                    KhachHang k = new KhachHang(maKH, hoTen, sdt, email, diaChi, soThuCung, hang, tongChiTieu);
+                    HangThanhVien hangThanhVien = new HangThanhVien();
+                    hangThanhVien.setTenHang(hang);
+                    KhachHang k = new KhachHang(maKH, hoTen, sdt, email, diaChi, soThuCung, hangThanhVien,
+                            tongChiTieu);
                     ds.add(k);
                 }
             }
