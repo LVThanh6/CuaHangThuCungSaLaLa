@@ -43,17 +43,15 @@ public class ThongTinTaiKhoanService {
         public final String maTK;
         public final String tenDangNhap;
         public final String trangThai;
-        public final String maQuanLy;
 
         ThongTinHoSo(String chuCaiDau, String tenHienThi, String vaiTro, String maTK,
-                     String tenDangNhap, String trangThai, String maQuanLy) {
+                     String tenDangNhap, String trangThai) {
             this.chuCaiDau = chuCaiDau;
             this.tenHienThi = tenHienThi;
             this.vaiTro = vaiTro;
             this.maTK = maTK;
             this.tenDangNhap = tenDangNhap;
             this.trangThai = trangThai;
-            this.maQuanLy = maQuanLy;
         }
     }
 
@@ -65,8 +63,7 @@ public class ThongTinTaiKhoanService {
                 tk != null && tk.getVaiTro() != null ? tk.getVaiTro() : "",
                 tk != null ? tk.getMaTK() : "---",
                 tk != null ? tk.getTenDangNhap() : "---",
-                (tk != null && tk.isTrangThai()) ? "Hoạt động" : "Đã khóa",
-                tk != null && tk.getMaQuanLy() != null ? tk.getMaQuanLy().getMaQuanLy() : "Toàn quyền");
+                (tk != null && tk.isTrangThai()) ? "Hoạt động" : "Đã khóa");
     }
 
     /** Chữ cái đầu của tên gọi (từ cuối của phần họ tên, bỏ phần trong ngoặc như "(Admin)"). */
@@ -140,8 +137,7 @@ public class ThongTinTaiKhoanService {
     // 3. QUẢN LÝ TÀI KHOẢN
     // ======================================================================
     public static class TaiKhoanItem {
-        private final String maTK, tenDangNhap, vaiTro, maQuanLy, tenQuanLy,
-                hoTenNguoiDung, maDoiTuong, sdtNguoiDung;
+        private final String maTK, tenDangNhap, vaiTro, hoTenNguoiDung, maDoiTuong, sdtNguoiDung;
         private final boolean trangThai;
 
         TaiKhoanItem(TaiKhoan_DAO.TaiKhoanChiTiet ct) {
@@ -149,8 +145,6 @@ public class ThongTinTaiKhoanService {
             this.tenDangNhap = ct.getTenDangNhap();
             this.vaiTro = ct.getVaiTro();
             this.trangThai = ct.isTrangThai();
-            this.maQuanLy = ct.getMaQuanLy();
-            this.tenQuanLy = ct.getTenQuanLy();
             this.hoTenNguoiDung = ct.getHoTenNguoiDung();
             this.maDoiTuong = ct.getMaDoiTuong();
             this.sdtNguoiDung = ct.getSdtNguoiDung();
@@ -160,8 +154,6 @@ public class ThongTinTaiKhoanService {
         public String getTenDangNhap() { return tenDangNhap; }
         public String getVaiTro() { return vaiTro; }
         public boolean isTrangThai() { return trangThai; }
-        public String getMaQuanLy() { return maQuanLy; }
-        public String getTenQuanLy() { return tenQuanLy; }
         public String getHoTenNguoiDung() { return hoTenNguoiDung; }
         public String getMaDoiTuong() { return maDoiTuong; }
         public String getSdtNguoiDung() { return sdtNguoiDung; }
@@ -188,32 +180,25 @@ public class ThongTinTaiKhoanService {
         }
     }
 
-    public static class QuanLyOption {
-        public final String ma, hoTen;
-        QuanLyOption(String ma, String hoTen) { this.ma = ma; this.hoTen = hoTen; }
-    }
-
     public static class DanhMucTaoTaiKhoan {
         public final List<DoiTuongOption> nhanVien, bacSi;
-        public final List<QuanLyOption> quanLy;
-        DanhMucTaoTaiKhoan(List<DoiTuongOption> nhanVien, List<DoiTuongOption> bacSi, List<QuanLyOption> quanLy) {
-            this.nhanVien = nhanVien; this.bacSi = bacSi; this.quanLy = quanLy;
+        DanhMucTaoTaiKhoan(List<DoiTuongOption> nhanVien, List<DoiTuongOption> bacSi) {
+            this.nhanVien = nhanVien; this.bacSi = bacSi;
         }
     }
 
     public static class ThongTinTaiKhoanMoi {
-        public final String maTK, tenDangNhap, matKhau, vaiTro, maQuanLy;
+        public final String maTK, tenDangNhap, matKhau, vaiTro;
         public final boolean kichHoat;
         public final DoiTuongOption doiTuong;
 
         public ThongTinTaiKhoanMoi(String maTK, String tenDangNhap, String matKhau, String vaiTro,
-                                   boolean kichHoat, String maQuanLy, DoiTuongOption doiTuong) {
+                                   boolean kichHoat, DoiTuongOption doiTuong) {
             this.maTK = maTK;
             this.tenDangNhap = tenDangNhap;
             this.matKhau = matKhau;
             this.vaiTro = vaiTro;
             this.kichHoat = kichHoat;
-            this.maQuanLy = maQuanLy;
             this.doiTuong = doiTuong;
         }
     }
@@ -267,11 +252,9 @@ public class ThongTinTaiKhoanService {
     /** Dữ liệu 1 dòng hiển thị trên bảng (đúng thứ tự cột của GUI). */
     public Object[] taoDongBang(TaiKhoanItem item) {
         String trangThaiText = item.isTrangThai() ? "Hoạt động" : "Đã khóa";
-        String qlText = (item.getTenQuanLy() != null)
-                ? item.getTenQuanLy() + " (" + item.getMaQuanLy() + ")" : "Toàn quyền";
         return new Object[] {
                 item.getMaTK(), item.getTenDangNhap(), item.getHoTenNguoiDung(),
-                item.getVaiTro(), trangThaiText, qlText, item.getSdtNguoiDung()
+                item.getVaiTro(), trangThaiText, item.getSdtNguoiDung()
         };
     }
 
@@ -314,15 +297,7 @@ public class ThongTinTaiKhoanService {
         for (Map<String, String> m : dao.getBacSiChuaCoTaiKhoan()) {
             bs.add(new DoiTuongOption(m.get("ma"), m.get("ten"), m.get("vaiTro"), m.get("loai")));
         }
-        return new DanhMucTaoTaiKhoan(nv, bs, taiDanhSachQuanLy());
-    }
-
-    public List<QuanLyOption> taiDanhSachQuanLy() {
-        List<QuanLyOption> ds = new ArrayList<>();
-        for (Map<String, String> m : dao.getDanhSachQuanLy()) {
-            ds.add(new QuanLyOption(m.get("maQuanLy"), m.get("hoTen")));
-        }
-        return ds;
+        return new DanhMucTaoTaiKhoan(nv, bs);
     }
 
     /** Gợi ý vai trò hệ thống từ đối tượng liên kết (nhân viên/bác sĩ) được chọn. */
@@ -357,7 +332,7 @@ public class ThongTinTaiKhoanService {
                     "Mật khẩu phải có tối thiểu " + DO_DAI_MAT_KHAU_TOI_THIEU + " ký tự!");
         }
 
-        TaiKhoan_entity tk = new TaiKhoan_entity(tt.maTK, user, pass, tt.vaiTro, tt.kichHoat, tt.maQuanLy);
+        TaiKhoan_entity tk = new TaiKhoan_entity(tt.maTK, user, pass, tt.vaiTro, tt.kichHoat);
         String loai = tt.doiTuong != null ? tt.doiTuong.loai : null;
         String maDoiTuong = tt.doiTuong != null ? tt.doiTuong.ma : null;
         if (!dao.themTaiKhoan(tk, loai, maDoiTuong)) {
@@ -367,8 +342,8 @@ public class ThongTinTaiKhoanService {
     }
 
     public boolean capNhatTaiKhoan(String maTK, String tenDangNhap, String vaiTro,
-                                   boolean trangThai, String maQuanLy) {
-        TaiKhoan_entity tk = new TaiKhoan_entity(maTK, tenDangNhap, "", vaiTro, trangThai, maQuanLy);
+                                   boolean trangThai) {
+        TaiKhoan_entity tk = new TaiKhoan_entity(maTK, tenDangNhap, "", vaiTro, trangThai);
         return dao.capNhatTaiKhoan(tk);
     }
 
