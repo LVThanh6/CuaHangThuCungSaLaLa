@@ -9,9 +9,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.LocalDate;
-import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -24,7 +22,6 @@ import java.util.Map;
  */
 public class ThongKe_DAO {
     private static final DateTimeFormatter FORMAT_NGAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    private static final DateTimeFormatter FORMAT_THANG = DateTimeFormatter.ofPattern("MM/yyyy");
 
     /** Mã các chỉ số thống kê mà giao diện sử dụng. */
     public static final String MA_DOANH_THU_TONG = "doanh-thu-tong";
@@ -78,10 +75,6 @@ public class ThongKe_DAO {
         }
     }
 
-    private enum KieuThoiGian {
-        NGAY, THANG, NAM
-    }
-
     public DuLieuThongKe layDuLieuThongKe(LocalDate tu, LocalDate den) throws Exception {
         if (tu == null || den == null || tu.isAfter(den)) {
             throw new IllegalArgumentException("Khoảng thời gian thống kê không hợp lệ.");
@@ -92,13 +85,12 @@ public class ThongKe_DAO {
         }
 
         DuLieuThongKe ketQua = new DuLieuThongKe();
-        KieuThoiGian kieu = chonKieuThoiGian(tu, den);
 
-        ketQua.chiSo.add(doanhThuTheoThoiGian(con, tu, den, kieu));
-        ketQua.chiSo.add(doanhThuTheoNguon(con, tu, den, kieu, MA_DOANH_THU_HANG_HOA));
-        ketQua.chiSo.add(doanhThuTheoNguon(con, tu, den, kieu, MA_DOANH_THU_DICH_VU));
-        ketQua.chiSo.add(soHoaDonTheoThoiGian(con, tu, den, kieu));
-        ketQua.chiSo.add(soLuongBanTheoThoiGian(con, tu, den, kieu));
+        ketQua.chiSo.add(doanhThuTheoThoiGian(con, tu, den));
+        ketQua.chiSo.add(doanhThuTheoNguon(con, tu, den, MA_DOANH_THU_HANG_HOA));
+        ketQua.chiSo.add(doanhThuTheoNguon(con, tu, den, MA_DOANH_THU_DICH_VU));
+        ketQua.chiSo.add(soHoaDonTheoThoiGian(con, tu, den));
+        ketQua.chiSo.add(soLuongBanTheoThoiGian(con, tu, den));
         ketQua.chiSo.add(topHangHoa(con, tu, den));
         ketQua.chiSo.add(topDichVu(con, tu, den));
         ketQua.chiSo.add(tonKhoHienTai(con));
@@ -135,28 +127,23 @@ public class ThongKe_DAO {
 
     // ==================== CÁC CHỈ SỐ ====================
 
-    private ChiSoThongKe doanhThuTheoThoiGian(Connection con, LocalDate tu, LocalDate den, KieuThoiGian kieu)
-            throws SQLException {
+    private ChiSoThongKe doanhThuTheoThoiGian(Connection con, LocalDate tu, LocalDate den) throws SQLException {
         ChiSoThongKe chiSo = new ChiSoThongKe(MA_DOANH_THU_TONG, "Doanh thu theo thời gian",
                 "VNĐ", "đ", "Tổng giá trị các dòng hàng hóa và dịch vụ trên hóa đơn trong kỳ.");
         chiSo.chuoi.add("Doanh thu");
 
-        String moc = bieuThucMoc("h.ngayLap", kieu);
+        String moc = bieuThucMoc("h.ngayLap");
         String sql = "SELECT " + moc + " AS Moc, ISNULL(SUM(c.soLuong * c.donGia), 0) AS GiaTri "
                 + "FROM ChiTietHoaDon c JOIN HoaDon h ON h.maHD = c.maHD "
                 + "WHERE h.ngayLap >= ? AND h.ngayLap < ? "
                 + "GROUP BY " + moc + " ORDER BY Moc";
 
-        Map<String, Double> soLieu = docTheoMoc(con, sql, tu, den);
-        for (Map.Entry<String, Double> entry : soLieu.entrySet()) {
-            chiSo.them(entry.getKey(), entry.getValue());
-        }
-        chuaCoDuLieu(chiSo, "Chưa có doanh thu trong kỳ");
+        themDuLieuTheoNgay(chiSo, docTheoMoc(con, sql, tu, den), tu, den);
         return chiSo;
     }
 
-    private ChiSoThongKe doanhThuTheoNguon(Connection con, LocalDate tu, LocalDate den, KieuThoiGian kieu,
-            String ma) throws SQLException {
+    private ChiSoThongKe doanhThuTheoNguon(Connection con, LocalDate tu, LocalDate den, String ma)
+            throws SQLException {
         boolean hangHoa = MA_DOANH_THU_HANG_HOA.equals(ma);
         ChiSoThongKe chiSo = new ChiSoThongKe(ma,
                 hangHoa ? "Doanh thu hàng hóa theo thời gian" : "Doanh thu dịch vụ theo thời gian",
@@ -167,53 +154,42 @@ public class ThongKe_DAO {
         chiSo.giaTri.add(new ArrayList<>());
 
         String cotLoc = hangHoa ? "c.maVT" : "c.maDV";
-        String moc = bieuThucMoc("h.ngayLap", kieu);
+        String moc = bieuThucMoc("h.ngayLap");
         String sql = "SELECT " + moc + " AS Moc, ISNULL(SUM(c.soLuong * c.donGia), 0) AS GiaTri "
                 + "FROM ChiTietHoaDon c JOIN HoaDon h ON h.maHD = c.maHD "
                 + "WHERE " + cotLoc + " IS NOT NULL AND h.ngayLap >= ? AND h.ngayLap < ? "
                 + "GROUP BY " + moc + " ORDER BY Moc";
 
-        for (Map.Entry<String, Double> entry : docTheoMoc(con, sql, tu, den).entrySet()) {
-            chiSo.them(entry.getKey(), entry.getValue());
-        }
-        chuaCoDuLieu(chiSo, hangHoa ? "Chưa bán hàng hóa trong kỳ" : "Chưa có dịch vụ trong kỳ");
+        themDuLieuTheoNgay(chiSo, docTheoMoc(con, sql, tu, den), tu, den);
         return chiSo;
     }
 
-    private ChiSoThongKe soHoaDonTheoThoiGian(Connection con, LocalDate tu, LocalDate den, KieuThoiGian kieu)
-            throws SQLException {
+    private ChiSoThongKe soHoaDonTheoThoiGian(Connection con, LocalDate tu, LocalDate den) throws SQLException {
         ChiSoThongKe chiSo = new ChiSoThongKe(MA_SO_HOA_DON, "Số hóa đơn theo thời gian",
-                "hóa đơn", "", "Số hóa đơn được lập trong kỳ, nhóm theo ngày, tháng hoặc năm.");
+                "hóa đơn", "", "Số hóa đơn được lập mỗi ngày trong kỳ.");
         chiSo.chuoi.add("Số hóa đơn");
 
-        String moc = bieuThucMoc("ngayLap", kieu);
+        String moc = bieuThucMoc("ngayLap");
         String sql = "SELECT " + moc + " AS Moc, COUNT(*) AS GiaTri FROM HoaDon "
                 + "WHERE ngayLap >= ? AND ngayLap < ? "
                 + "GROUP BY " + moc + " ORDER BY Moc";
 
-        for (Map.Entry<String, Double> entry : docTheoMoc(con, sql, tu, den).entrySet()) {
-            chiSo.them(entry.getKey(), entry.getValue());
-        }
-        chuaCoDuLieu(chiSo, "Chưa có hóa đơn trong kỳ");
+        themDuLieuTheoNgay(chiSo, docTheoMoc(con, sql, tu, den), tu, den);
         return chiSo;
     }
 
-    private ChiSoThongKe soLuongBanTheoThoiGian(Connection con, LocalDate tu, LocalDate den, KieuThoiGian kieu)
-            throws SQLException {
+    private ChiSoThongKe soLuongBanTheoThoiGian(Connection con, LocalDate tu, LocalDate den) throws SQLException {
         ChiSoThongKe chiSo = new ChiSoThongKe(MA_SO_LUONG_BAN, "Số lượng hàng bán theo thời gian",
-                "sản phẩm", "", "Tổng số lượng vật tư được bán (không gồm dịch vụ) trong kỳ.");
+                "sản phẩm", "", "Số lượng vật tư bán mỗi ngày (không gồm dịch vụ) trong kỳ.");
         chiSo.chuoi.add("Số lượng bán");
 
-        String moc = bieuThucMoc("h.ngayLap", kieu);
+        String moc = bieuThucMoc("h.ngayLap");
         String sql = "SELECT " + moc + " AS Moc, ISNULL(SUM(c.soLuong), 0) AS GiaTri "
                 + "FROM ChiTietHoaDon c JOIN HoaDon h ON h.maHD = c.maHD "
                 + "WHERE c.maVT IS NOT NULL AND h.ngayLap >= ? AND h.ngayLap < ? "
                 + "GROUP BY " + moc + " ORDER BY Moc";
 
-        for (Map.Entry<String, Double> entry : docTheoMoc(con, sql, tu, den).entrySet()) {
-            chiSo.them(entry.getKey(), entry.getValue());
-        }
-        chuaCoDuLieu(chiSo, "Chưa bán được hàng hóa trong kỳ");
+        themDuLieuTheoNgay(chiSo, docTheoMoc(con, sql, tu, den), tu, den);
         return chiSo;
     }
 
@@ -453,11 +429,19 @@ public class ThongKe_DAO {
             ps.setTimestamp(2, Timestamp.valueOf(den.plusDays(1).atStartOfDay()));
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    ketQua.put(String.valueOf(rs.getString("Moc")), rs.getDouble("GiaTri"));
+                    ketQua.put(FORMAT_NGAY.format(rs.getDate("Moc").toLocalDate()), rs.getDouble("GiaTri"));
                 }
             }
         }
         return ketQua;
+    }
+
+    private static void themDuLieuTheoNgay(ChiSoThongKe chiSo, Map<String, Double> soLieu,
+            LocalDate tu, LocalDate den) {
+        for (LocalDate ngay = tu; !ngay.isAfter(den); ngay = ngay.plusDays(1)) {
+            String nhan = FORMAT_NGAY.format(ngay);
+            chiSo.them(nhan, soLieu.getOrDefault(nhan, 0.0));
+        }
     }
 
     private Map<String, Double> docTheoNhan(Connection con, String sql, LocalDate tu, LocalDate den)
@@ -496,39 +480,13 @@ public class ThongKe_DAO {
         }
     }
 
-    private static KieuThoiGian chonKieuThoiGian(LocalDate tu, LocalDate den) {
-        long soNgay = ChronoUnit.DAYS.between(tu, den) + 1;
-        if (soNgay <= 62) {
-            return KieuThoiGian.NGAY;
-        }
-        if (soNgay <= 730) {
-            return KieuThoiGian.THANG;
-        }
-        return KieuThoiGian.NAM;
+    private static String bieuThucMoc(String cot) {
+        return "CAST(" + cot + " AS DATE)";
     }
 
-    private static String bieuThucMoc(String cot, KieuThoiGian kieu) {
-        switch (kieu) {
-            case NGAY:
-                return "CONVERT(VARCHAR(10), " + cot + ", 103)";
-            case THANG:
-                return "RIGHT('0' + CAST(MONTH(" + cot + ") AS VARCHAR(2)), 2) + '/' "
-                        + "+ CAST(YEAR(" + cot + ") AS VARCHAR(4))";
-            default:
-                return "CAST(YEAR(" + cot + ") AS VARCHAR(4))";
-        }
-    }
-
-    /** Tiện ích cho giao diện: mô tả cách nhóm mốc thời gian. */
+    /** Tiện ích cho giao diện: mô tả độ chi tiết của thống kê thời gian. */
     public static String moTaNhomThoiGian(LocalDate tu, LocalDate den) {
-        switch (chonKieuThoiGian(tu, den)) {
-            case NGAY:
-                return "nhóm theo ngày";
-            case THANG:
-                return "nhóm theo tháng";
-            default:
-                return "nhóm theo năm";
-        }
+        return "theo từng ngày";
     }
 
     /** Tiện ích cho giao diện: định dạng khoảng thời gian đang xem. */
@@ -536,8 +494,4 @@ public class ThongKe_DAO {
         return FORMAT_NGAY.format(tu) + " – " + FORMAT_NGAY.format(den);
     }
 
-    /** Tiện ích cho giao diện: nhãn tháng của một YearMonth. */
-    public static String nhanThang(YearMonth thang) {
-        return FORMAT_THANG.format(thang);
-    }
 }

@@ -929,6 +929,7 @@ class BieuDoPanel extends JPanel {
 
         int soNhan = nhan.length, soChuoi = giaTri.length;
         double khoangCach = rong / (double) soNhan;
+        boolean hienNhanGiaTri = hienNhan && khoangCach >= 48;
         for (int s = 0; s < soChuoi; s++) {
             g2.setColor(BGC_MAU[s % BGC_MAU.length]);
             g2.setStroke(new BasicStroke(2.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
@@ -949,7 +950,7 @@ class BieuDoPanel extends JPanel {
                 if (loaiBieuDo == BIEU_DO_DIEM || loaiBieuDo == BIEU_DO_DUONG) {
                     g2.fill(new Ellipse2D.Double(toaDoX - 4, toaDoY - 4, 8, 8));
                 }
-                if (hienNhan) {
+                if (hienNhanGiaTri) {
                     String chuoiNhan = dinhDangSo.format(giaTri[s][i]) + (donVi.isEmpty() ? "" : " " + donVi);
                     g2.setColor(RangBuocGiaoDien.MAU_CHU_PHU);
                     g2.drawString(chuoiNhan, toaDoX - g2.getFontMetrics().stringWidth(chuoiNhan) / 2, toaDoY - 8);

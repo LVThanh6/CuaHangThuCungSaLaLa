@@ -121,14 +121,12 @@ public class XemLichService {
         writer.newLine();
     }
 
-    //Xử lý chuỗi văn bản thành đối tượng ngày tháng để lọc khoảng ngày.
-    public KhoangNgay khoangNgay(String tuNgayText, String denNgayText) {
-        LocalDate tuNgay = parseNgay(tuNgayText);
-        LocalDate denNgay = parseNgay(denNgayText);
-        if (tuNgay != null && denNgay != null && tuNgay.isAfter(denNgay)) {
-            throw new IllegalArgumentException("Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.");
+    public LocalDate ngayTuyChon(String ngayText) {
+        LocalDate ngay = parseNgay(ngayText);
+        if (ngay == null) {
+            throw new IllegalArgumentException("Vui lòng chọn ngày khám.");
         }
-        return new KhoangNgay(tuNgay, denNgay);
+        return ngay;
     }
 
     private LocalDate parseNgay(String text) {
@@ -222,12 +220,4 @@ public class XemLichService {
         }
     }
 
-    public static final class KhoangNgay {
-        public final LocalDate tuNgay;
-        public final LocalDate denNgay;
-        private KhoangNgay(LocalDate tuNgay, LocalDate denNgay) {
-            this.tuNgay = tuNgay;
-            this.denNgay = denNgay;
-        }
-    }
 }
