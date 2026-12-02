@@ -139,7 +139,7 @@ public class DonThuocService {
                 throw new IllegalArgumentException("Đã có trong đơn.");
             }
         }
-        return new ChiTietDonThuoc_entity(null, maDonThuoc, thuoc.getMaThuoc(),
+        return new ChiTietDonThuoc_entity(0, maDonThuoc, thuoc.getMaThuoc(),
                 soLuongValue, lieuLuongValue);
     }
 
@@ -288,7 +288,7 @@ public class DonThuocService {
                     if (soLuong <= 0) soLuong = 1;
                     ChiTietHoaDon_entity dongHoaDon = new ChiTietHoaDon_entity(soDong++, hoaDon,
                             null, vatTu, nhanVien, null, soLuong, donGia);
-                    dongHoaDon.setMaCTDT(chiTietDon.getMaCTDT());
+                    dongHoaDon.setChiTietDonThuoc(chiTietDon);
                     if (!chiTietHoaDonDao.createChiTietHoaDon(con, dongHoaDon)) {
                         throw new SQLException("Không thể lưu dòng chi tiết hóa đơn cho thuốc: " + vatTu.getTenVT());
                     }

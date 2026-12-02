@@ -12,6 +12,7 @@ import java.util.ArrayList;
 
 import connectDB.ConnectDB;
 import entity.BacSi_entity;
+import entity.ChiTietDonThuoc_entity;
 import entity.ChiTietHoaDon_entity;
 import entity.DichVu_entity;
 import entity.HoaDon_entity;
@@ -24,7 +25,8 @@ import entity.VatTu_entity;
 public class ChiTietHoaDon_DAO {
 
     private static final String SELECT_BASE =
-            "SELECT ct.maHD, ct.maKH, ct.soDong, ct.maDV, ct.maVT, ct.maCTDT, ct.maNhanVien, ct.maBacSi, ct.soLuong, ct.donGia, " +
+            "SELECT ct.maHD, ct.maKH, ct.soDong, ct.maDV, ct.maVT, ct.maDonThuoc, ct.soDongDonThuoc, " +
+            "ct.maNhanVien, ct.maBacSi, ct.soLuong, ct.donGia, " +
             "dv.tenDV, dv.moTa AS moTaDV, dv.giaDV, dv.thoiGian, dv.trangThai AS trangThaiDV, " +
             "vt.tenVT, vt.soLuongTon, vt.trangThai AS trangThaiVT, vt.giaBanCoBan, vt.giaNhap, vt.maThuoc, " +
             "nv.maTK AS maTKNV, nv.hoTen AS hoTenNV, nv.chucVu, nv.sdt AS sdtNV, nv.diaChi AS diaChiNV, nv.ngaySinh AS ngaySinhNV, nv.gioiTinh AS gioiTinhNV, nv.luongCoBan, " +
@@ -82,8 +84,9 @@ public class ChiTietHoaDon_DAO {
         }
         String sql = """
             INSERT INTO ChiTietHoaDon
-                (maHD, maKH, soDong, maDV, maVT, maCTDT, maNhanVien, maBacSi, soLuong, donGia)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                (maHD, maKH, soDong, maDV, maVT, maDonThuoc, soDongDonThuoc,
+                 maNhanVien, maBacSi, soLuong, donGia)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """;
 
         try (PreparedStatement ps = con.prepareStatement(sql)) {
@@ -99,26 +102,28 @@ public class ChiTietHoaDon_DAO {
                 ps.setString(5, ct.getMaVT().getMaVT());
             }
 
-            if (ct.getMaCTDT() != null) {
-                ps.setString(6, ct.getMaCTDT().getMaCTDT());
+            if (ct.getChiTietDonThuoc() != null) {
+                ps.setString(6, ct.getChiTietDonThuoc().getMaDonThuoc().getMaDonThuoc());
+                ps.setInt(7, ct.getChiTietDonThuoc().getSoDong());
             } else {
                 ps.setNull(6, java.sql.Types.VARCHAR);
+                ps.setNull(7, java.sql.Types.INTEGER);
             }
 
             if (ct.getNhanVienThucHien() != null) {
-                ps.setString(7, ct.getNhanVienThucHien().getMaNhanVien());
-            } else {
-                ps.setNull(7, java.sql.Types.VARCHAR);
-            }
-
-            if (ct.getBacSiThucHien() != null) {
-                ps.setString(8, ct.getBacSiThucHien().getMaBacSi());
+                ps.setString(8, ct.getNhanVienThucHien().getMaNhanVien());
             } else {
                 ps.setNull(8, java.sql.Types.VARCHAR);
             }
 
-            ps.setInt(9, ct.getSoLuong());
-            ps.setDouble(10, ct.getDonGia());
+            if (ct.getBacSiThucHien() != null) {
+                ps.setString(9, ct.getBacSiThucHien().getMaBacSi());
+            } else {
+                ps.setNull(9, java.sql.Types.VARCHAR);
+            }
+
+            ps.setInt(10, ct.getSoLuong());
+            ps.setDouble(11, ct.getDonGia());
             return ps.executeUpdate() > 0;
         }
     }
@@ -155,7 +160,8 @@ public class ChiTietHoaDon_DAO {
 
         String sql = """
             UPDATE ChiTietHoaDon
-            SET maDV = ?, maVT = ?, maCTDT = ?, maNhanVien = ?, maBacSi = ?,
+            SET maDV = ?, maVT = ?, maDonThuoc = ?, soDongDonThuoc = ?,
+                maNhanVien = ?, maBacSi = ?,
                 soLuong = ?, donGia = ?
             WHERE maHD = ? AND maKH = ? AND soDong = ?
             """;
@@ -174,27 +180,29 @@ public class ChiTietHoaDon_DAO {
                 ps.setString(2, ct.getMaVT().getMaVT());
             }
 
-            if (ct.getMaCTDT() != null) {
-                ps.setString(3, ct.getMaCTDT().getMaCTDT());
+            if (ct.getChiTietDonThuoc() != null) {
+                ps.setString(3, ct.getChiTietDonThuoc().getMaDonThuoc().getMaDonThuoc());
+                ps.setInt(4, ct.getChiTietDonThuoc().getSoDong());
             } else {
                 ps.setNull(3, java.sql.Types.VARCHAR);
+                ps.setNull(4, java.sql.Types.INTEGER);
             }
 
             if (ct.getNhanVienThucHien() != null) {
-                ps.setString(4, ct.getNhanVienThucHien().getMaNhanVien());
-                ps.setNull(5, java.sql.Types.VARCHAR);
+                ps.setString(5, ct.getNhanVienThucHien().getMaNhanVien());
+                ps.setNull(6, java.sql.Types.VARCHAR);
             } else if (ct.getBacSiThucHien() != null) {
-                ps.setNull(4, java.sql.Types.VARCHAR);
-                ps.setString(5, ct.getBacSiThucHien().getMaBacSi());
-            } else {
-                ps.setNull(4, java.sql.Types.VARCHAR);
                 ps.setNull(5, java.sql.Types.VARCHAR);
+                ps.setString(6, ct.getBacSiThucHien().getMaBacSi());
+            } else {
+                ps.setNull(5, java.sql.Types.VARCHAR);
+                ps.setNull(6, java.sql.Types.VARCHAR);
             }
-            ps.setInt(6, ct.getSoLuong());
-            ps.setDouble(7, ct.getDonGia());
-            ps.setString(8, ct.getMaHD().getMaHD());
-            ps.setString(9, ct.getMaKH());
-            ps.setInt(10, ct.getSoDong());
+            ps.setInt(7, ct.getSoLuong());
+            ps.setDouble(8, ct.getDonGia());
+            ps.setString(9, ct.getMaHD().getMaHD());
+            ps.setString(10, ct.getMaKH());
+            ps.setInt(11, ct.getSoDong());
 
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
@@ -256,15 +264,17 @@ public class ChiTietHoaDon_DAO {
         return dsCTHD;
     }
 
-    public BigDecimal getSoLuongThuocDaCap(String maCTDT) throws SQLException {
-        if (maCTDT == null || maCTDT.isBlank()) return BigDecimal.ZERO;
-        String sql = "SELECT COALESCE(SUM(soLuong), 0) FROM ChiTietHoaDon WHERE maCTDT = ?";
+    public BigDecimal getSoLuongThuocDaCap(String maDonThuoc, int soDong) throws SQLException {
+        if (maDonThuoc == null || maDonThuoc.isBlank() || soDong <= 0) return BigDecimal.ZERO;
+        String sql = "SELECT COALESCE(SUM(soLuong), 0) FROM ChiTietHoaDon "
+                + "WHERE maDonThuoc = ? AND soDongDonThuoc = ?";
         Connection con = ConnectDB.getCon();
         if (con == null) {
             throw new SQLException("Không thể kết nối cơ sở dữ liệu SALALA.");
         }
         try (PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setString(1, maCTDT.trim());
+            ps.setString(1, maDonThuoc.trim());
+            ps.setInt(2, soDong);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? rs.getBigDecimal(1) : BigDecimal.ZERO;
             }
@@ -358,7 +368,13 @@ public class ChiTietHoaDon_DAO {
                 rs.getInt("soLuong"),
                 rs.getDouble("donGia")
         );
-        chiTiet.setMaCTDT(rs.getString("maCTDT"));
+        String maDonThuoc = rs.getString("maDonThuoc");
+        int soDongDonThuoc = rs.getInt("soDongDonThuoc");
+        boolean coSoDongDonThuoc = !rs.wasNull();
+        if (maDonThuoc != null && coSoDongDonThuoc) {
+            chiTiet.setChiTietDonThuoc(new ChiTietDonThuoc_entity(
+                    soDongDonThuoc, maDonThuoc, null, null, null));
+        }
         return chiTiet;
     }
 
@@ -378,7 +394,12 @@ public class ChiTietHoaDon_DAO {
         boolean coDichVu = ct.getMaDV() != null;
         boolean coVatTu = ct.getMaVT() != null;
 
-        if (ct.getMaCTDT() != null && !coVatTu) {
+        if (ct.getChiTietDonThuoc() != null
+                && (!coVatTu
+                        || ct.getChiTietDonThuoc().getMaDonThuoc() == null
+                        || ct.getChiTietDonThuoc().getMaDonThuoc().getMaDonThuoc() == null
+                        || ct.getChiTietDonThuoc().getMaDonThuoc().getMaDonThuoc().isBlank()
+                        || ct.getChiTietDonThuoc().getSoDong() <= 0)) {
             return false;
         }
         return coDichVu ^ coVatTu;

@@ -590,7 +590,10 @@ public class DatLichMoiGUI extends JPanel {
 
             txtTenKhachHang.setText(giaTriHoacMacDinh(khachHangDuocChon.getHoTen()));
             txtEmailKhachHang.setText(giaTriHoacMacDinh(khachHangDuocChon.getEmail()));
-            txtHangThanhVien.setText(giaTriHoacMacDinh(khachHangDuocChon.getHangThanhVien()));
+            txtHangThanhVien.setText(giaTriHoacMacDinh(
+                    khachHangDuocChon.getHangThanhVien() == null
+                            ? null
+                            : khachHangDuocChon.getHangThanhVien().getTenHang()));
             txtDiaChiKhachHang.setText(giaTriHoacMacDinh(khachHangDuocChon.getDiaChi()));
             taiThuCungCuaKhachHang();
             capNhatTomTat();

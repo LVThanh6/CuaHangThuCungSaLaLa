@@ -14,7 +14,7 @@ public class KhachHang {
 
     // Các thuộc tính thống kê mở rộng hiển thị trên GUI
     private int soThuCung;
-    private String hangThanhVien;
+    private HangThanhVien hangThanhVien;
     private double tongChiTieu;
 
     public KhachHang() {
@@ -33,7 +33,7 @@ public class KhachHang {
     }
 
     public KhachHang(String maKH, String hoTen, String sdt, String email, String diaChi, int soThuCung,
-            String hangThanhVien, double tongChiTieu) {
+            HangThanhVien hangThanhVien, double tongChiTieu) {
         this.maKH = maKH;
         this.hoTen = hoTen;
         this.sdt = sdt;
@@ -92,11 +92,11 @@ public class KhachHang {
         this.soThuCung = soThuCung;
     }
 
-    public String getHangThanhVien() {
+    public HangThanhVien getHangThanhVien() {
         return hangThanhVien;
     }
 
-    public void setHangThanhVien(String hangThanhVien) {
+    public void setHangThanhVien(HangThanhVien hangThanhVien) {
         this.hangThanhVien = hangThanhVien;
     }
 
@@ -132,7 +132,7 @@ public class KhachHang {
                 ", email='" + email + '\'' +
                 ", diaChi='" + diaChi + '\'' +
                 ", soThuCung=" + soThuCung +
-                ", hangThanhVien='" + hangThanhVien + '\'' +
+                ", hangThanhVien='" + (hangThanhVien == null ? null : hangThanhVien.getTenHang()) + '\'' +
                 ", tongChiTieu=" + tongChiTieu +
                 '}';
     }
