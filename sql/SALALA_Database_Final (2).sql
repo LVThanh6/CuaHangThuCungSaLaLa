@@ -35,7 +35,7 @@ CREATE TABLE TaiKhoan
     matKhau      VARCHAR(255) NOT NULL,
     vaiTro       NVARCHAR(50) NOT NULL,
     trangThai    BIT          NOT NULL DEFAULT 1,
-
+    maNhanVienQuanLy VARCHAR(20) NULL,
 
     CONSTRAINT PK_TaiKhoan PRIMARY KEY (maTK),
     CONSTRAINT UQ_TaiKhoan_TenDangNhap UNIQUE (tenDangNhap)
@@ -228,9 +228,11 @@ CREATE TABLE DichVu
     giaDV      DECIMAL(18,2) NOT NULL,
     thoiGian   TIME          NOT NULL,
     trangThai  NVARCHAR(50)  NOT NULL,
+    loaiDV     NVARCHAR(20)  NOT NULL CONSTRAINT DF_DichVu_LoaiDV DEFAULT N'Dịch vụ',
 
     CONSTRAINT PK_DichVu PRIMARY KEY (maDV),
-    CONSTRAINT CK_DichVu_Gia CHECK (giaDV >= 0)
+    CONSTRAINT CK_DichVu_Gia CHECK (giaDV >= 0),
+    CONSTRAINT CK_DichVu_Loai CHECK (loaiDV IN (N'Khám', N'Dịch vụ'))
 );
 GO
 
@@ -240,7 +242,8 @@ CREATE TABLE LichHen
     maLichHen   VARCHAR(20)   NOT NULL,
     maTC        VARCHAR(20)   NOT NULL,
     maKH        VARCHAR(20)   NOT NULL,
-    maNhanVien  VARCHAR(20)   NOT NULL,
+    maNhanVien  VARCHAR(20)   NULL,
+    maBacSi     VARCHAR(20)   NULL,
     maDV        VARCHAR(20)   NULL,
     ngayGio     DATETIME2     NOT NULL,
     lyDo        NVARCHAR(255) NOT NULL,
@@ -252,8 +255,34 @@ CREATE TABLE LichHen
     CONSTRAINT FK_LichHen_ThuCung FOREIGN KEY (maTC) REFERENCES ThuCung(maTC),
     CONSTRAINT FK_LichHen_KhachHang FOREIGN KEY (maKH) REFERENCES KhachHang(maKH),
     CONSTRAINT FK_LichHen_NhanVien FOREIGN KEY (maNhanVien) REFERENCES NhanVien(maNhanVien),
-    CONSTRAINT FK_LichHen_DichVu FOREIGN KEY (maDV) REFERENCES DichVu(maDV)
+    CONSTRAINT FK_LichHen_BacSi FOREIGN KEY (maBacSi) REFERENCES BacSyThuY(maBacSi),
+    CONSTRAINT FK_LichHen_DichVu FOREIGN KEY (maDV) REFERENCES DichVu(maDV),
+    CONSTRAINT CK_LichHen_Loai CHECK (loaiHen IN (N'Khám', N'Dịch vụ')),
+    CONSTRAINT CK_LichHen_NguoiPhuTrach CHECK (
+        (loaiHen = N'Dịch vụ' AND maNhanVien IS NOT NULL AND maBacSi IS NULL)
+        OR (loaiHen = N'Khám' AND maNhanVien IS NULL AND maBacSi IS NOT NULL)
+    )
 );
+GO
+
+CREATE TRIGGER trg_LichHen_DichVuPhuHopLoai
+ON LichHen
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (
+        SELECT 1
+        FROM inserted i
+        LEFT JOIN DichVu dv ON dv.maDV = i.maDV
+        WHERE i.maDV IS NULL
+           OR dv.maDV IS NULL
+           OR dv.loaiDV <> i.loaiHen
+    )
+    BEGIN
+        THROW 51021, N'Lịch hẹn phải chọn dịch vụ có loại phù hợp: Khám hoặc Dịch vụ.', 1;
+    END;
+END;
 GO
 
 -- 14. KHUYẾN MÃI
@@ -727,7 +756,7 @@ SELECT n FROM x OPTION (MAXRECURSION 0);
 GO
 
 -- 1. TÀI KHOẢN (46 tài khoản: 1 Admin, 15 Quản lý, 15 Nhân viên, 15 Bác sĩ)
-
+INSERT INTO TaiKhoan (maTK, tenDangNhap, matKhau, vaiTro, trangThai)
 SELECT
     'TK' + dbo.fn_C3(n),
     CASE
@@ -863,26 +892,26 @@ FROM NhanVien nv CROSS JOIN (SELECT n FROM #N WHERE n <= 30) d;
 GO
 
 -- 9. DỊCH VỤ (15 dịch vụ)
-INSERT INTO DichVu (maDV, tenDV, moTa, giaDV, thoiGian, trangThai)
+INSERT INTO DichVu (maDV, tenDV, moTa, giaDV, thoiGian, trangThai, loaiDV)
 SELECT 'DV' + dbo.fn_C3(n), tenDV, N'Dịch vụ chăm sóc thú cưng: ' + tenDV,
-       giaDV, thoiGian, N'Đang áp dụng'
+       giaDV, thoiGian, N'Đang áp dụng', loaiDV
 FROM (VALUES
- (1,N'Khám tổng quát',150000,CAST('00:30:00' AS TIME)),
- (2,N'Tiêm phòng dại',120000,CAST('00:20:00' AS TIME)),
- (3,N'Tắm vệ sinh thú cưng',100000,CAST('01:00:00' AS TIME)),
- (4,N'Cắt tỉa lông',200000,CAST('01:00:00' AS TIME)),
- (5,N'Cạo vôi răng',300000,CAST('00:45:00' AS TIME)),
- (6,N'Khám da liễu',180000,CAST('00:40:00' AS TIME)),
- (7,N'Siêu âm',250000,CAST('00:30:00' AS TIME)),
- (8,N'Xét nghiệm máu',350000,CAST('00:45:00' AS TIME)),
- (9,N'Vệ sinh tai',80000,CAST('00:20:00' AS TIME)),
- (10,N'Cắt móng',50000,CAST('00:15:00' AS TIME)),
- (11,N'Tẩy giun',90000,CAST('00:20:00' AS TIME)),
- (12,N'Lưu chuồng theo ngày',180000,CAST('01:00:00' AS TIME)),
- (13,N'Chăm sóc hậu phẫu',220000,CAST('00:45:00' AS TIME)),
- (14,N'Tư vấn dinh dưỡng',100000,CAST('00:30:00' AS TIME)),
- (15,N'Vệ sinh răng miệng',160000,CAST('00:30:00' AS TIME))
-) v(n,tenDV,giaDV,thoiGian);
+ (1,N'Khám tổng quát',150000,CAST('00:30:00' AS TIME),N'Khám'),
+ (2,N'Tiêm phòng dại',120000,CAST('00:20:00' AS TIME),N'Khám'),
+ (3,N'Tắm vệ sinh thú cưng',100000,CAST('01:00:00' AS TIME),N'Dịch vụ'),
+ (4,N'Cắt tỉa lông',200000,CAST('01:00:00' AS TIME),N'Dịch vụ'),
+ (5,N'Cạo vôi răng',300000,CAST('00:45:00' AS TIME),N'Dịch vụ'),
+ (6,N'Khám da liễu',180000,CAST('00:40:00' AS TIME),N'Khám'),
+ (7,N'Siêu âm',250000,CAST('00:30:00' AS TIME),N'Khám'),
+ (8,N'Xét nghiệm máu',350000,CAST('00:45:00' AS TIME),N'Khám'),
+ (9,N'Vệ sinh tai',80000,CAST('00:20:00' AS TIME),N'Dịch vụ'),
+ (10,N'Cắt móng',50000,CAST('00:15:00' AS TIME),N'Dịch vụ'),
+ (11,N'Tẩy giun',90000,CAST('00:20:00' AS TIME),N'Khám'),
+ (12,N'Lưu chuồng theo ngày',180000,CAST('01:00:00' AS TIME),N'Dịch vụ'),
+ (13,N'Chăm sóc hậu phẫu',220000,CAST('00:45:00' AS TIME),N'Dịch vụ'),
+ (14,N'Tư vấn dinh dưỡng',100000,CAST('00:30:00' AS TIME),N'Khám'),
+ (15,N'Vệ sinh răng miệng',160000,CAST('00:30:00' AS TIME),N'Dịch vụ')
+) v(n,tenDV,giaDV,thoiGian,loaiDV);
 GO
 
 -- 10. NHÀ CUNG CẤP (15 nhà cung cấp)
@@ -1096,23 +1125,23 @@ DROP FUNCTION dbo.fn_C3;
 GO
 
 -- 21. DỮ LIỆU MẪU LỊCH HẸN (15 lịch hẹn)
-INSERT INTO LichHen (maLichHen, maTC, maKH, maNhanVien, maDV, ngayGio, lyDo, trangThai, ghiChu, loaiHen)
+INSERT INTO LichHen (maLichHen, maTC, maKH, maNhanVien, maBacSi, maDV, ngayGio, lyDo, trangThai, ghiChu, loaiHen)
 VALUES
-('LH001','TC001','KH001','NV001','DV001','2026-11-01 08:30:00',N'Khám tổng quát',N'Đã khám',NULL,N'Khám bệnh'),
-('LH002','TC002','KH002','NV002','DV002','2026-11-01 10:00:00',N'Tiêm phòng dại',N'Đã khám',NULL,N'Khám bệnh'),
-('LH003','TC003','KH003','NV003','DV003','2026-11-02 09:00:00',N'Tắm vệ sinh',N'Đã khám',N'Khách đến sớm',N'Dịch vụ'),
-('LH004','TC004','KH004','NV004','DV004','2026-11-02 10:30:00',N'Cắt tỉa lông',N'Đang khám',NULL,N'Dịch vụ'),
-('LH005','TC005','KH005','NV005','DV005','2026-11-02 14:00:00',N'Cạo vôi răng',N'Chờ khám',N'Bé hơi nhát',N'Khám bệnh'),
-('LH006','TC006','KH006','NV006','DV006','2026-11-02 15:30:00',N'Khám tiêu hóa',N'Chờ khám',NULL,N'Khám bệnh'),
-('LH007','TC007','KH007','NV007',NULL,'2026-11-02 16:30:00',N'Tái khám',N'Đã hủy',N'Khách bận đột xuất',N'Khám bệnh'),
-('LH008','TC008','KH008','NV008','DV008','2026-11-03 08:30:00',N'Tiêm vắc xin',N'Chờ khám',NULL,N'Khám bệnh'),
-('LH009','TC009','KH009','NV009','DV009','2026-11-04 09:30:00',N'Vệ sinh tai',N'Chờ khám',NULL,N'Dịch vụ'),
-('LH010','TC010','KH010','NV010','DV010','2026-11-05 10:00:00',N'Cắt móng',N'Chờ khám',N'Bé cần làm quen',N'Dịch vụ'),
-('LH011','TC011','KH011','NV011','DV011','2026-11-06 14:30:00',N'Tẩy giun',N'Chờ khám',NULL,N'Khám bệnh'),
-('LH012','TC012','KH012','NV012','DV012','2026-11-08 15:00:00',N'Lưu chuồng',N'Chờ khám',NULL,N'Dịch vụ'),
-('LH013','TC013','KH013','NV013','DV013','2026-11-09 09:00:00',N'Chăm sóc hậu phẫu',N'Chờ khám',NULL,N'Dịch vụ'),
-('LH014','TC014','KH014','NV014','DV014','2026-11-10 10:00:00',N'Tư vấn dinh dưỡng',N'Chờ khám',NULL,N'Dịch vụ'),
-('LH015','TC015','KH015','NV015','DV015','2026-11-11 14:00:00',N'Vệ sinh răng miệng',N'Chờ khám',NULL,N'Dịch vụ');
+('LH001','TC001','KH001',NULL,'BS001','DV001','2026-11-01 08:30:00',N'Khám tổng quát',N'Đã khám',NULL,N'Khám'),
+('LH002','TC002','KH002',NULL,'BS002','DV002','2026-11-01 10:00:00',N'Tiêm phòng dại',N'Đã khám',NULL,N'Khám'),
+('LH003','TC003','KH003','NV003',NULL,'DV003','2026-11-02 09:00:00',N'Tắm vệ sinh',N'Đã khám',N'Khách đến sớm',N'Dịch vụ'),
+('LH004','TC004','KH004','NV004',NULL,'DV004','2026-11-02 10:30:00',N'Cắt tỉa lông',N'Đang khám',NULL,N'Dịch vụ'),
+('LH005','TC005','KH005','NV005',NULL,'DV005','2026-11-02 14:00:00',N'Cạo vôi răng',N'Chờ khám',N'Bé hơi nhát',N'Dịch vụ'),
+('LH006','TC006','KH006',NULL,'BS006','DV006','2026-11-02 15:30:00',N'Khám tiêu hóa',N'Chờ khám',NULL,N'Khám'),
+('LH007','TC007','KH007',NULL,'BS007','DV006','2026-11-02 16:30:00',N'Tái khám',N'Đã hủy',N'Khách bận đột xuất',N'Khám'),
+('LH008','TC008','KH008',NULL,'BS008','DV008','2026-11-03 08:30:00',N'Tiêm vắc xin',N'Chờ khám',NULL,N'Khám'),
+('LH009','TC009','KH009','NV009',NULL,'DV009','2026-11-04 09:30:00',N'Vệ sinh tai',N'Chờ khám',NULL,N'Dịch vụ'),
+('LH010','TC010','KH010','NV010',NULL,'DV010','2026-11-05 10:00:00',N'Cắt móng',N'Chờ khám',N'Bé cần làm quen',N'Dịch vụ'),
+('LH011','TC011','KH011',NULL,'BS011','DV011','2026-11-06 14:30:00',N'Tẩy giun',N'Chờ khám',NULL,N'Khám'),
+('LH012','TC012','KH012','NV012',NULL,'DV012','2026-11-08 15:00:00',N'Lưu chuồng',N'Chờ khám',NULL,N'Dịch vụ'),
+('LH013','TC013','KH013','NV013',NULL,'DV013','2026-11-09 09:00:00',N'Chăm sóc hậu phẫu',N'Chờ khám',NULL,N'Dịch vụ'),
+('LH014','TC014','KH014',NULL,'BS014','DV014','2026-11-10 10:00:00',N'Tư vấn dinh dưỡng',N'Chờ khám',NULL,N'Khám'),
+('LH015','TC015','KH015','NV015',NULL,'DV015','2026-11-11 14:00:00',N'Vệ sinh răng miệng',N'Chờ khám',NULL,N'Dịch vụ');
 GO
 
 /* =========================================================

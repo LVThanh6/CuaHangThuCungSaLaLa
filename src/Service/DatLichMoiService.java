@@ -1,24 +1,25 @@
 package Service;
 
+import dao.BacSi_DAO;
 import dao.DichVu_DAO;
+import dao.HoSoSucKhoe_DAO;
 import dao.KhachHang_DAO;
 import dao.LichHen_DAO;
 import dao.NhanVien_DAO;
-import dao.HoSoSucKhoe_DAO;
 import dao.ThuCung_DAO;
+import entity.BacSi_entity;
 import entity.DichVu_entity;
+import entity.HoSoSucKhoe_entity;
 import entity.KhachHang;
 import entity.LichHen_entity;
 import entity.NhanVien_entity;
-import entity.HoSoSucKhoe_entity;
 import entity.ThuCung_entity;
-
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -32,33 +33,42 @@ public class DatLichMoiService {
     private final NhanVien_DAO nhanVienDao;
     private final DichVu_DAO dichVuDao;
     private final HoSoSucKhoe_DAO hoSoDao;
+    private final BacSi_DAO bacSiDao;
 
     public DatLichMoiService() {
         this(new LichHen_DAO(), new KhachHang_DAO(), new ThuCung_DAO(),
-                new NhanVien_DAO(), new DichVu_DAO(), new HoSoSucKhoe_DAO());
+                new NhanVien_DAO(), new DichVu_DAO(), new HoSoSucKhoe_DAO(), new BacSi_DAO());
     }
 
     DatLichMoiService(LichHen_DAO lichHenDao, KhachHang_DAO khachHangDao,
             ThuCung_DAO thuCungDao, NhanVien_DAO nhanVienDao, DichVu_DAO dichVuDao,
-            HoSoSucKhoe_DAO hoSoDao) {
+            HoSoSucKhoe_DAO hoSoDao, BacSi_DAO bacSiDao) {
         this.lichHenDao = lichHenDao;
         this.khachHangDao = khachHangDao;
         this.thuCungDao = thuCungDao;
         this.nhanVienDao = nhanVienDao;
         this.dichVuDao = dichVuDao;
         this.hoSoDao = hoSoDao;
+        this.bacSiDao = bacSiDao;
+    }
+
+    DatLichMoiService(LichHen_DAO lichHenDao, KhachHang_DAO khachHangDao,
+            ThuCung_DAO thuCungDao, NhanVien_DAO nhanVienDao, DichVu_DAO dichVuDao,
+            HoSoSucKhoe_DAO hoSoDao) {
+        this(lichHenDao, khachHangDao, thuCungDao, nhanVienDao, dichVuDao, hoSoDao, new BacSi_DAO());
     }
 
     //Nạp danh sách Nhân viên và Dịch vụ (tự động loại bỏ các dịch vụ đang bị khóa/ngưng hoạt động).
     public DuLieuTuyChon taiDuLieuTuyChon() throws SQLException {
         List<NhanVien_entity> nhanVien = nhanVienDao.getAll();
+        List<BacSi_entity> bacSi = bacSiDao.getAll();
         List<DichVu_entity> dichVu = new ArrayList<>();
         for (DichVu_entity item : dichVuDao.getAllDichVu()) {
             if (item != null && item.getTenDV() != null && !laDichVuNgungHoatDong(item.getTrangThai())) {
                 dichVu.add(item);
             }
         }
-        return new DuLieuTuyChon(nhanVien, dichVu);
+        return new DuLieuTuyChon(nhanVien, bacSi, dichVu);
     }
 
     //Nhận số điện thoại nhập vào, lọc bỏ ký tự thừa, tìm và trả về đúng thông tin chủ nuôi.
@@ -154,9 +164,17 @@ public class DatLichMoiService {
 
     public static final class DuLieuTuyChon {
         public final List<NhanVien_entity> nhanVien;
+        public final List<BacSi_entity> bacSi;
         public final List<DichVu_entity> dichVu;
         public DuLieuTuyChon(List<NhanVien_entity> nhanVien, List<DichVu_entity> dichVu) {
             this.nhanVien = nhanVien;
+            this.bacSi = new ArrayList<>();
+            this.dichVu = dichVu;
+        }
+        public DuLieuTuyChon(List<NhanVien_entity> nhanVien, List<BacSi_entity> bacSi,
+                List<DichVu_entity> dichVu) {
+            this.nhanVien = nhanVien;
+            this.bacSi = bacSi;
             this.dichVu = dichVu;
         }
     }

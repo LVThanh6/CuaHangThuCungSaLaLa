@@ -17,7 +17,7 @@ public class DichVu_DAO {
             return services;
         }
 
-        String sql = "SELECT maDV, tenDV, moTa, giaDV, thoiGian, trangThai "
+        String sql = "SELECT maDV, tenDV, moTa, giaDV, thoiGian, trangThai, loaiDV "
                 + "FROM DichVu ORDER BY maDV";
         try (PreparedStatement statement = connection.prepareStatement(sql);
                 ResultSet resultSet = statement.executeQuery()) {
@@ -40,7 +40,7 @@ public class DichVu_DAO {
             return null;
         }
 
-        String sql = "SELECT maDV, tenDV, moTa, giaDV, thoiGian, trangThai "
+        String sql = "SELECT maDV, tenDV, moTa, giaDV, thoiGian, trangThai, loaiDV "
                 + "FROM DichVu WHERE maDV = ?";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, maDV.trim());
@@ -63,8 +63,8 @@ public class DichVu_DAO {
             return false;
         }
 
-        String sql = "INSERT INTO DichVu (maDV, tenDV, moTa, giaDV, thoiGian, trangThai) "
-                + "VALUES (?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO DichVu (maDV, tenDV, moTa, giaDV, thoiGian, trangThai, loaiDV) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?)";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, dv.getMaDV().trim());
             statement.setString(2, dv.getTenDV().trim());
@@ -72,6 +72,7 @@ public class DichVu_DAO {
             statement.setDouble(4, dv.getGiaDV());
             statement.setTime(5, dv.getThoiGian() == null ? java.sql.Time.valueOf("00:30:00") : java.sql.Time.valueOf(dv.getThoiGian()));
             statement.setString(6, dv.getTrangThai() == null ? "Đang áp dụng" : dv.getTrangThai().trim());
+            statement.setString(7, dv.getLoaiDV() == null ? "Dịch vụ" : dv.getLoaiDV().trim());
 
             return statement.executeUpdate() > 0;
         } catch (SQLException e) {
@@ -90,7 +91,7 @@ public class DichVu_DAO {
             return false;
         }
 
-        String sql = "UPDATE DichVu SET tenDV = ?, moTa = ?, giaDV = ?, thoiGian = ?, trangThai = ? "
+        String sql = "UPDATE DichVu SET tenDV = ?, moTa = ?, giaDV = ?, thoiGian = ?, trangThai = ?, loaiDV = ? "
                 + "WHERE maDV = ?";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, dv.getTenDV().trim());
@@ -98,7 +99,8 @@ public class DichVu_DAO {
             statement.setDouble(3, dv.getGiaDV());
             statement.setTime(4, dv.getThoiGian() == null ? java.sql.Time.valueOf("00:30:00") : java.sql.Time.valueOf(dv.getThoiGian()));
             statement.setString(5, dv.getTrangThai() == null ? "Đang áp dụng" : dv.getTrangThai().trim());
-            statement.setString(6, dv.getMaDV().trim());
+            statement.setString(6, dv.getLoaiDV() == null ? "Dịch vụ" : dv.getLoaiDV().trim());
+            statement.setString(7, dv.getMaDV().trim());
 
             return statement.executeUpdate() > 0;
         } catch (SQLException e) {
@@ -180,6 +182,7 @@ public class DichVu_DAO {
                 resultSet.getString("moTa"),
                 resultSet.getDouble("giaDV"),
                 sqlTime == null ? null : sqlTime.toLocalTime(),
-                resultSet.getString("trangThai"));
+                resultSet.getString("trangThai"),
+                resultSet.getString("loaiDV"));
     }
 }

@@ -30,6 +30,7 @@ import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.Rectangle;
+import java.awt.Toolkit;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.print.PrinterException;
 
@@ -383,8 +384,6 @@ public class XemLichGUI extends JPanel {
         LocalDate homNay = LocalDate.now();
         tuNgay = homNay.withDayOfMonth(1);
         denNgay = homNay.withDayOfMonth(homNay.lengthOfMonth());
-        nutThang.datChon(true);
-        nutNgay.datChon(false);
         locDuLieu();
     }
 
