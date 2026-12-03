@@ -157,6 +157,8 @@ public class DonThuocGUI extends JPanel {
     private void khoiTaoTheBang() {
         panelTheBang = new PanelBoTron(new BorderLayout(), BAN_KINH_THE, RangBuocGiaoDien.MAU_NEN_THE, RangBuocGiaoDien.MAU_DUONG_VIEN);
         panelTheBang.setBorder(new EmptyBorder(1, 1, 1, 1));
+        khoiTaoThanhCongCu();
+        khoiTaoBang();
         panelTheBang.add(panelCongCu, BorderLayout.NORTH);
         panelTheBang.add(thanhCuonBang, BorderLayout.CENTER);
     }
