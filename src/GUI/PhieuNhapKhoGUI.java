@@ -120,14 +120,8 @@ public class PhieuNhapKhoGUI extends JPanel {
         JLabel t = new JLabel("Phiếu nhập kho");
         t.setFont(new Font(FONT, Font.BOLD, 18));
         t.setForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
-        JLabel s = new JLabel("Tạo mới, xem, sửa và xác nhận phiếu nhập kho cho vật tư");
-        s.setFont(new Font(FONT, Font.PLAIN, 12));
-        s.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
         t.setAlignmentX(LEFT_ALIGNMENT);
-        s.setAlignmentX(LEFT_ALIGNMENT);
         left.add(t);
-        left.add(Box.createVerticalStrut(2));
-        left.add(s);
 
         JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         right.setOpaque(false);

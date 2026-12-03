@@ -88,15 +88,9 @@ public class NhanVienGUI extends JPanel {
         lblTieuDe.setFont(RangBuocGiaoDien.fontDam(24));
         lblTieuDe.setForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
 
-        JLabel lblMoTa = new JLabel("Quản lý hồ sơ, chức vụ và trạng thái tài khoản của đội ngũ SALALA.");
-        lblMoTa.setFont(RangBuocGiaoDien.fontThuong(12));
-        lblMoTa.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
-
         trai.add(lblDuongDan);
         trai.add(Box.createVerticalStrut(4));
         trai.add(lblTieuDe);
-        trai.add(Box.createVerticalStrut(4));
-        trai.add(lblMoTa);
         panel.add(trai, BorderLayout.WEST);
 
         JButton btnThem = new JButton("Thêm nhân viên");

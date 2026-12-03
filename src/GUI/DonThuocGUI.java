@@ -107,8 +107,7 @@ public class DonThuocGUI extends JPanel {
         JPanel panelChu = new JPanel(); panelChu.setOpaque(false); panelChu.setLayout(new BoxLayout(panelChu, BoxLayout.Y_AXIS));
         JLabel nhanDuongDan = new JLabel("Thú cưng / Đơn thuốc"); nhanDuongDan.setFont(RangBuocGiaoDien.fontThuong(12)); nhanDuongDan.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
         JLabel nhanTieuDe = new JLabel("Đơn thuốc"); nhanTieuDe.setFont(RangBuocGiaoDien.fontDam(26)); nhanTieuDe.setForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
-        JLabel nhanMoTa = new JLabel("Quản lý đơn thuốc do bác sĩ kê cho thú cưng sau mỗi lượt khám."); nhanMoTa.setFont(RangBuocGiaoDien.fontThuong(12)); nhanMoTa.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
-        panelChu.add(nhanDuongDan); panelChu.add(Box.createVerticalStrut(4)); panelChu.add(nhanTieuDe); panelChu.add(Box.createVerticalStrut(2)); panelChu.add(nhanMoTa);
+        panelChu.add(nhanDuongDan); panelChu.add(Box.createVerticalStrut(4)); panelChu.add(nhanTieuDe);
 
         nutKeDonThuoc = new NutBoTron("+  Kê đơn thuốc", RangBuocGiaoDien.MAU_CHU_DAO, RangBuocGiaoDien.MAU_CHU_DAO_RE_CHUOT, null, Color.WHITE, 8);
         nutKeDonThuoc.setPreferredSize(new Dimension(146, 40));

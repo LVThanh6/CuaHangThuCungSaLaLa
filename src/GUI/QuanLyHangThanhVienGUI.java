@@ -41,7 +41,6 @@ public class QuanLyHangThanhVienGUI extends JPanel {
     private JPanel panelTieuDe;
     private JLabel lblDuongDan;
     private JLabel lblTieuDe;
-    private JLabel lblMoTa;
     private JButton btnThemHang;
 
     // Các thẻ thống kê nhanh phía trên
@@ -111,7 +110,7 @@ public class QuanLyHangThanhVienGUI extends JPanel {
      *
      * Mục đích: Hiển thị tóm tắt toàn bộ tình trạng hạng thành viên để quản lý ra quyết định nhanh.
      * Luồng hoạt động:
-     *   1. Tạo panelTrai: Breadcrumb + lblTieuDe + lblMoTa xếp dọc (canh trái).
+     *   1. Tạo panelTrai: Breadcrumb + lblTieuDe xếp dọc (canh trái).
      *   2. Tạo btnThemHang: nút nền màu chủ đạo, font đậm (canh phải).
      *   3. Tạo panelThongKe: 4 thẻ thống kê số liệu từ database xếp lưới 1×4.
      */
@@ -136,15 +135,9 @@ public class QuanLyHangThanhVienGUI extends JPanel {
         lblTieuDe.setFont(RangBuocGiaoDien.fontDam(22));
         lblTieuDe.setForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
 
-        lblMoTa = new JLabel("Thiết lập chính sách ưu đãi, mức giảm giá và quản lý thành viên từ CSDL SALALA.");
-        lblMoTa.setFont(RangBuocGiaoDien.fontThuong(13));
-        lblMoTa.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
-
         panelTrai.add(lblDuongDan);
         panelTrai.add(Box.createRigidArea(new Dimension(0, 4)));
         panelTrai.add(lblTieuDe);
-        panelTrai.add(Box.createRigidArea(new Dimension(0, 4)));
-        panelTrai.add(lblMoTa);
         panelTieuDe.add(panelTrai, BorderLayout.WEST);
 
         // Nút "Thêm hạng" - Nút phẳng tiêu chuẩn, nền màu chủ đạo, chữ trắng, không

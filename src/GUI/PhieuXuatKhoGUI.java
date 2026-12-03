@@ -136,17 +136,11 @@ public class PhieuXuatKhoGUI extends JPanel {
         JLabel t = new JLabel("Quản lý xuất kho");
         t.setFont(new Font(FONT, Font.BOLD, 22));
         t.setForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
-        JLabel s = new JLabel("Theo dõi phiếu xuất vật tư, lý do sử dụng và giá trị xuất kho.");
-        s.setFont(new Font(FONT, Font.PLAIN, 12));
-        s.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
         bc.setAlignmentX(LEFT_ALIGNMENT);
         t.setAlignmentX(LEFT_ALIGNMENT);
-        s.setAlignmentX(LEFT_ALIGNMENT);
         left.add(bc);
         left.add(Box.createVerticalStrut(2));
         left.add(t);
-        left.add(Box.createVerticalStrut(2));
-        left.add(s);
 
         RoundButton btnLap = new RoundButton("+  Lập phiếu xuất kho", RangBuocGiaoDien.MAU_CHU_DAO, RangBuocGiaoDien.MAU_CHU_DAO, RangBuocGiaoDien.MAU_NEN_THE);
         btnLap.addActionListener(e -> lapPhieu());

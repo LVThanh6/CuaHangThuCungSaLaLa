@@ -110,21 +110,9 @@ public class LichLamViecGUI extends JPanel {
         JPanel pnl = new JPanel(new BorderLayout(12, 8));
         pnl.setOpaque(false);
 
-        JPanel pnlMoTa = new JPanel();
-        pnlMoTa.setLayout(new BoxLayout(pnlMoTa, BoxLayout.Y_AXIS));
-        pnlMoTa.setOpaque(false);
-
         JLabel lblTieuDe = new JLabel("Lịch làm việc");
         lblTieuDe.setFont(RangBuocGiaoDien.fontDam(22));
         lblTieuDe.setForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
-
-        JLabel lblMoTa = new JLabel("Theo dõi ca làm, quản lý lịch và cập nhật chấm công");
-        lblMoTa.setFont(RangBuocGiaoDien.fontThuong(12));
-        lblMoTa.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
-
-        pnlMoTa.add(lblTieuDe);
-        pnlMoTa.add(Box.createVerticalStrut(4));
-        pnlMoTa.add(lblMoTa);
 
         JPanel pnlDieuHuong = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         pnlDieuHuong.setOpaque(false);
@@ -159,7 +147,7 @@ public class LichLamViecGUI extends JPanel {
         pnlDieuHuong.add(btnSau);
         pnlDieuHuong.add(btnHomNay);
 
-        pnl.add(pnlMoTa, BorderLayout.WEST);
+        pnl.add(lblTieuDe, BorderLayout.WEST);
         pnl.add(pnlDieuHuong, BorderLayout.EAST);
         return pnl;
     }

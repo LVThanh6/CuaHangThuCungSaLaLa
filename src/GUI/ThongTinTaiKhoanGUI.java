@@ -92,16 +92,9 @@ public class ThongTinTaiKhoanGUI extends JPanel {
         lblTitle.setFont(RangBuocGiaoDien.fontDam(22));
         lblTitle.setForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
 
-        JLabel lblSub = new JLabel(
-                "Phân quyền tài khoản, cấp phát người dùng, đặt lại mật khẩu và kiểm soát trạng thái đăng nhập");
-        lblSub.setFont(RangBuocGiaoDien.fontThuong(12));
-        lblSub.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
-
         pTrai.add(lblBreadcrumb);
         pTrai.add(Box.createVerticalStrut(2));
         pTrai.add(lblTitle);
-        pTrai.add(Box.createVerticalStrut(2));
-        pTrai.add(lblSub);
         hangTieuDe.add(pTrai, BorderLayout.WEST);
 
         // Nút thêm mới & làm mới

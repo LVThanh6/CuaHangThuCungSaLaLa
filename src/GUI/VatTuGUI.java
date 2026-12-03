@@ -86,13 +86,7 @@ public class VatTuGUI extends JPanel {
         lblTieuDe.setFont(RangBuocGiaoDien.fontDam(24));
         lblTieuDe.setForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
 
-        JLabel lblMoTa = new JLabel("Kiểm tra và cập nhật số lượng tồn kho qua phiếu nhập / xuất");
-        lblMoTa.setFont(RangBuocGiaoDien.fontThuong(12));
-        lblMoTa.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
-
         trai.add(lblTieuDe);
-        trai.add(Box.createVerticalStrut(4));
-        trai.add(lblMoTa);
         panel.add(trai, BorderLayout.WEST);
 
         return panel;

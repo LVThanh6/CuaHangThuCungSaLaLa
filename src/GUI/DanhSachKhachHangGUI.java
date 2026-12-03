@@ -32,7 +32,6 @@ public class DanhSachKhachHangGUI extends JPanel {
     private JPanel panelTieuDe;
     private JLabel lblDuongDan;
     private JLabel lblTieuDe;
-    private JLabel lblMoTa;
     private JButton btnThemKhachHang;
     private JButton btnXemKhachHang;
     private JButton btnSuaKhachHang;
@@ -130,16 +129,9 @@ public class DanhSachKhachHangGUI extends JPanel {
         lblTieuDe.setFont(RangBuocGiaoDien.fontDam(22));
         lblTieuDe.setForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
 
-        lblMoTa = new JLabel(
-                "Quản lý thông tin liên hệ, thú cưng, hạng thành viên và lịch sử chi tiêu từ CSDL SALALA.");
-        lblMoTa.setFont(RangBuocGiaoDien.fontThuong(13));
-        lblMoTa.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
-
         panelTrai.add(lblDuongDan);
         panelTrai.add(Box.createRigidArea(new Dimension(0, 4)));
         panelTrai.add(lblTieuDe);
-        panelTrai.add(Box.createRigidArea(new Dimension(0, 4)));
-        panelTrai.add(lblMoTa);
         panelTieuDe.add(panelTrai, BorderLayout.WEST);
 
         // Các nút thao tác dòng được chọn

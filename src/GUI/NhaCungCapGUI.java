@@ -63,14 +63,8 @@ public class NhaCungCapGUI extends JPanel {
         JLabel t = new JLabel("Quản lí nhà cung cấp");
         t.setFont(new Font(FONT, Font.BOLD, 18));
         t.setForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
-        JLabel s = new JLabel("Them, sua, xoa thong tin nha cung cap vat tu");
-        s.setFont(new Font(FONT, Font.PLAIN, 12));
-        s.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
         t.setAlignmentX(LEFT_ALIGNMENT);
-        s.setAlignmentX(LEFT_ALIGNMENT);
         left.add(t);
-        left.add(Box.createVerticalStrut(2));
-        left.add(s);
 
         lblTongNCC = new JLabel("0 nha cung cap");
         lblTongNCC.setFont(new Font(FONT, Font.BOLD, 13));
@@ -121,7 +115,7 @@ public class NhaCungCapGUI extends JPanel {
         filterWrap.add(new JSeparator(), BorderLayout.SOUTH);
 
         // ---- bang ----
-        String[] cols = { "MA NCC", "TEN NHA CUNG CAP", "DIA CHI", "SO DIEN THOAI", "EMAIL" };
+        String[] cols = { "Mã nhà cung cấp", "Tên nhà cung cấp", "Địa chỉ", "Số điện thoại", "Email" };
         model = new DefaultTableModel(cols, 0) {
             @Override
             public boolean isCellEditable(int r, int c) {
@@ -161,7 +155,7 @@ public class NhaCungCapGUI extends JPanel {
         table.getColumnModel().getColumn(4)
                 .setCellRenderer(new TextRenderer(RangBuocGiaoDien.MAU_CHU_PHU, Font.PLAIN, SwingConstants.LEFT));
 
-        int[] widths = { 100, 240, 220, 140, 200 };
+        int[] widths = { 145, 240, 220, 140, 200 };
         for (int i = 0; i < widths.length; i++) {
             table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
         }

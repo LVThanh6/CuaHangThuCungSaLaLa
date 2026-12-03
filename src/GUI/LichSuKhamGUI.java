@@ -60,7 +60,6 @@ public class LichSuKhamGUI extends JPanel {
     private JPanel panelTieuDe;
     private JLabel nhanDuongDan;
     private JLabel nhanTieuDe;
-    private JLabel nhanMoTa;
     private NutBoTron nutThemLuotKham;
 
     // --- Phần thẻ thống kê ---
@@ -129,18 +128,12 @@ public class LichSuKhamGUI extends JPanel {
         nhanTieuDe.setFont(RangBuocGiaoDien.fontDam(26));
         nhanTieuDe.setForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
 
-        nhanMoTa = new JLabel("Theo dõi các lượt khám, chẩn đoán và bác sĩ phụ trách của từng thú cưng.");
-        nhanMoTa.setFont(RangBuocGiaoDien.fontThuong(12));
-        nhanMoTa.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
-
         JPanel panelChu = new JPanel();
         panelChu.setOpaque(false);
         panelChu.setLayout(new BoxLayout(panelChu, BoxLayout.Y_AXIS));
         panelChu.add(nhanDuongDan);
         panelChu.add(Box.createVerticalStrut(4));
         panelChu.add(nhanTieuDe);
-        panelChu.add(Box.createVerticalStrut(2));
-        panelChu.add(nhanMoTa);
 
         nutThemLuotKham = new NutBoTron("+  Thêm lượt khám", RangBuocGiaoDien.MAU_CHU_DAO,
                 RangBuocGiaoDien.MAU_CHU_DAO_RE_CHUOT, null, Color.WHITE, 8);

@@ -95,14 +95,7 @@ public class DSHoaDon_gui extends JPanel {
         lblTieuDe.setFont(new Font("Arial", Font.BOLD, 23));
         lblTieuDe.setForeground(CHU);
 
-        JLabel lblMoTa = new JLabel("Theo dõi và tra cứu thông tin hóa đơn của cửa hàng.");
-        lblMoTa.setFont(new Font("Arial", Font.PLAIN, 12));
-        lblMoTa.setForeground(new Color(100, 116, 139));
-
         thongTinTieuDe.add(lblTieuDe);
-        thongTinTieuDe.add(Box.createVerticalStrut(4));
-        thongTinTieuDe.add(lblMoTa);
-
         
 
         tieuDe.add(thongTinTieuDe, BorderLayout.CENTER);

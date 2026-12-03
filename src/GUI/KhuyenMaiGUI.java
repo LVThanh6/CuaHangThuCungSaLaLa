@@ -99,18 +99,11 @@ public class KhuyenMaiGUI extends JPanel {
         JLabel lblTitle = new JLabel("Khuyến mãi");
         lblTitle.setFont(new Font(FONT, Font.BOLD, 22));
         lblTitle.setForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
-        JLabel lblMoTa = new JLabel(
-                "Thiết lập ưu đãi theo thời gian, điều kiện áp dụng và theo dõi hiệu lực chương trình.");
-        lblMoTa.setFont(new Font(FONT, Font.PLAIN, 12));
-        lblMoTa.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
         lblSub.setAlignmentX(LEFT_ALIGNMENT);
         lblTitle.setAlignmentX(LEFT_ALIGNMENT);
-        lblMoTa.setAlignmentX(LEFT_ALIGNMENT);
         trai.add(lblSub);
         trai.add(Box.createVerticalStrut(2));
         trai.add(lblTitle);
-        trai.add(Box.createVerticalStrut(2));
-        trai.add(lblMoTa);
 
         RoundButton btnThem = new RoundButton("+Thêm khuyến mãi", RangBuocGiaoDien.MAU_CHU_DAO, RangBuocGiaoDien.MAU_CHU_DAO, RangBuocGiaoDien.MAU_NEN_THE);
         btnThem.addActionListener(e -> moForm(null, CheDo.THEM));

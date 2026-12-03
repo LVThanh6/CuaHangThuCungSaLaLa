@@ -94,15 +94,10 @@ public class HoSoThuCungGUI extends JPanel {
         JLabel nhanTieuDe = new JLabel("Danh sách thú cưng");
         nhanTieuDe.setFont(RangBuocGiaoDien.fontDam(26));
         nhanTieuDe.setForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
-        JLabel nhanMoTa = new JLabel("Quản lý hồ sơ thú cưng, thông tin chủ nuôi và tình trạng sức khỏe.");
-        nhanMoTa.setFont(RangBuocGiaoDien.fontThuong(12));
-        nhanMoTa.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
 
         panelChu.add(nhanDuongDan);
         panelChu.add(Box.createVerticalStrut(4));
         panelChu.add(nhanTieuDe);
-        panelChu.add(Box.createVerticalStrut(2));
-        panelChu.add(nhanMoTa);
 
         nutThemThuCung = new NutBoTron("+  Thêm thú cưng", RangBuocGiaoDien.MAU_CHU_DAO,
                 RangBuocGiaoDien.MAU_CHU_DAO_RE_CHUOT, null, Color.WHITE, 8);

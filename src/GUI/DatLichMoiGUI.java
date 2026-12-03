@@ -99,7 +99,6 @@ public class DatLichMoiGUI extends JPanel {
     private JPanel panelDauTrang;
     private JLabel nhanDuongDan;
     private JLabel nhanTieuDe;
-    private JLabel nhanMoTa;
     private NutBo nutXemLich;
 
     private TheBoGoc theKhachHang;
@@ -187,15 +186,9 @@ public class DatLichMoiGUI extends JPanel {
         nhanTieuDe.setFont(RangBuocGiaoDien.fontDam(26));
         nhanTieuDe.setForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
 
-        nhanMoTa = new JLabel(
-                "Tạo lịch khám cho thú cưng · Tìm khách hàng, chọn thú cưng, bác sĩ và khung giờ phù hợp.");
-        nhanMoTa.setFont(RangBuocGiaoDien.fontThuong(12));
-        nhanMoTa.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
-
         JPanel khoiTieuDe = new JPanel(new BorderLayout(0, 2));
         khoiTieuDe.setOpaque(false);
         khoiTieuDe.add(nhanTieuDe, BorderLayout.NORTH);
-        khoiTieuDe.add(nhanMoTa, BorderLayout.CENTER);
 
         nutXemLich = new NutBo("Xem lịch", NutBo.KIEU_VIEN);
         nutXemLich.setFont(RangBuocGiaoDien.fontDam(13));
