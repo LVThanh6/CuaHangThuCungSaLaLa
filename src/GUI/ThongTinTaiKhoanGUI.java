@@ -452,7 +452,7 @@ public class ThongTinTaiKhoanGUI extends JPanel {
                     new ThongTinTaiKhoanService.ThongTinTaiKhoanMoi(maPhatSinh,
                             txtUser.getText(), new String(txtPass.getPassword()),
                             (String) cbVaiTro.getSelectedItem(), chkKichHoat.isSelected(),
-
+                            doiTuong));
             if (result.thanhCong) {
                 JOptionPane.showMessageDialog(dlg, "Tạo tài khoản thành công!", "Thông báo",
                         JOptionPane.INFORMATION_MESSAGE);
@@ -519,7 +519,15 @@ public class ThongTinTaiKhoanGUI extends JPanel {
         btnLuu.addActionListener(e -> {
             String vtMoi = (String) cbVaiTro.getSelectedItem();
             boolean ttMoi = chkKichHoat.isSelected();
-
+            String canhBao = service.kiemTraBaoVeTaiKhoanHienTai(
+                    chon.getMaTK(), vtMoi, ttMoi);
+            if (canhBao != null) {
+                JOptionPane.showMessageDialog(dlg, canhBao,
+                        "Không thể tự khóa quyền", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            boolean ok = service.capNhatTaiKhoan(
+                    chon.getMaTK(), chon.getTenDangNhap(), vtMoi, ttMoi);
             if (ok) {
                 JOptionPane.showMessageDialog(dlg, "Cập nhật tài khoản thành công!", "Thông báo",
                         JOptionPane.INFORMATION_MESSAGE);
@@ -546,6 +554,16 @@ public class ThongTinTaiKhoanGUI extends JPanel {
 
         boolean trangThaiMoi = !chon.isTrangThai();
         String hanhDong = trangThaiMoi ? "MỞ KHÓA" : "KHÓA";
+
+        if (!trangThaiMoi) {
+            String canhBao = service.kiemTraBaoVeTaiKhoanHienTai(
+                    chon.getMaTK(), chon.getVaiTro(), trangThaiMoi);
+            if (canhBao != null) {
+                JOptionPane.showMessageDialog(this, canhBao,
+                        "Không thể tự khóa quyền", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+        }
 
         int opt = JOptionPane.showConfirmDialog(this,
                 "Bạn có chắc muốn " + hanhDong + " tài khoản [" + chon.getTenDangNhap() + "]?",
@@ -595,6 +613,12 @@ public class ThongTinTaiKhoanGUI extends JPanel {
         if (chon == null) {
             JOptionPane.showMessageDialog(this, "Vui lòng chọn một tài khoản để xóa!", "Thông báo",
                     JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        if (service.laTaiKhoanDangNhap(chon.getMaTK())) {
+            JOptionPane.showMessageDialog(this,
+                    "Không thể xóa tài khoản Admin đang đăng nhập.",
+                    "Không thể tự khóa quyền", JOptionPane.WARNING_MESSAGE);
             return;
         }
 

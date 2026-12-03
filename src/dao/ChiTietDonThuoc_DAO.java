@@ -48,6 +48,34 @@ public class ChiTietDonThuoc_DAO {
         return danhSach;
     }
 
+    public String taoMaThuocMoi() throws SQLException {
+        String sql = "SELECT ISNULL(MAX(TRY_CAST(SUBSTRING(maThuoc, 3, 18) AS INT)), 0) "
+                + "FROM Thuoc WHERE maThuoc LIKE 'TH%'";
+        try (Connection con = ketNoi();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            if (rs.next()) return String.format("TH%03d", rs.getInt(1) + 1);
+        }
+        throw new SQLException("Không thể phát sinh mã thuốc.");
+    }
+
+    public boolean themThuoc(Thuoc_entity thuoc) throws SQLException {
+        if (thuoc == null || thuoc.getMaThuoc() == null || thuoc.getTenThuoc() == null
+                || thuoc.getTenThuoc().isBlank() || thuoc.getDonViTinh() == null
+                || thuoc.getDonViTinh().isBlank()) {
+            return false;
+        }
+        String sql = "INSERT INTO Thuoc (maThuoc, tenThuoc, donViTinh, huongDanSuDung) "
+                + "VALUES (?, ?, ?, ?)";
+        try (Connection con = ketNoi(); PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, thuoc.getMaThuoc());
+            ps.setString(2, thuoc.getTenThuoc().trim());
+            ps.setString(3, thuoc.getDonViTinh().trim());
+            ps.setString(4, thuoc.getHuongDanSuDung() == null ? "" : thuoc.getHuongDanSuDung().trim());
+            return ps.executeUpdate() == 1;
+        }
+    }
+
     private Connection ketNoi() throws SQLException {
         Connection con = ConnectDB.getCon();
         if (con == null) {

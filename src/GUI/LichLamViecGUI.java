@@ -604,9 +604,9 @@ public class LichLamViecGUI extends JPanel {
             }
         }
         JTextField txtTimNhanSu = new HoSoThuCungGUI.OTimKiemGoiY(
-                "Tìm mã hoặc tên nhân viên/bác sĩ...");
+                "Nhập mã hoặc tên nhân viên/bác sĩ...");
         txtTimNhanSu.setFont(RangBuocGiaoDien.fontThuong(13));
-        txtTimNhanSu.setToolTipText("Tìm theo mã, tên hoặc vai trò");
+        txtTimNhanSu.setToolTipText("Tìm theo mã, họ tên hoặc chức vụ");
         txtTimNhanSu.setPreferredSize(new Dimension(300, 34));
         JPanel pnlChonNhanSu = taoBoTimKiemNhanSu(nhanSu, cbNhanSu, txtTimNhanSu);
 

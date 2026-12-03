@@ -360,8 +360,11 @@ public class DonThuocGUI extends JPanel {
             JTable bangChiTiet = new JTable(chiTietModel); bangChiTiet.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
             
             JButton nutThemThuoc = new JButton("Thêm thuốc"); nutThemThuoc.addActionListener(e -> themChiTietThuoc(chiTietModel, thuocList));
+            JButton nutThemThuocMoi = new JButton("Thêm thuốc mới");
+            nutThemThuocMoi.addActionListener(e -> themThuocMoi(thuocList));
             JButton nutXoaThuoc = new JButton("Xóa thuốc"); nutXoaThuoc.addActionListener(e -> { int r = bangChiTiet.getSelectedRow(); if (r >= 0) chiTietModel.removeRow(r); });
-            JPanel panelThuocNut = new JPanel(new FlowLayout(FlowLayout.LEFT)); panelThuocNut.add(nutThemThuoc); panelThuocNut.add(nutXoaThuoc);
+            JPanel panelThuocNut = new JPanel(new FlowLayout(FlowLayout.LEFT));
+            panelThuocNut.add(nutThemThuoc); panelThuocNut.add(nutThemThuocMoi); panelThuocNut.add(nutXoaThuoc);
             JPanel panelThuoc = new JPanel(new BorderLayout(0, 6)); panelThuoc.add(new JScrollPane(bangChiTiet), BorderLayout.CENTER); panelThuoc.add(panelThuocNut, BorderLayout.SOUTH); panelThuoc.setPreferredSize(new Dimension(560, 190));
 
             JPanel header = new JPanel(new GridLayout(0, 2, 8, 8)); header.add(new JLabel("Mã đơn thuốc:")); header.add(txtMa); header.add(new JLabel("Hồ sơ khám:")); header.add(cboHoSo); header.add(new JLabel("Ngày kê đơn:")); header.add(txtNgay); header.add(new JLabel("Ghi chú:")); header.add(txtGhiChu); header.add(new JLabel("Trạng thái:")); header.add(cboTrangThaiForm);
@@ -398,6 +401,30 @@ public class DonThuocGUI extends JPanel {
     }
 
     //Mở popup chọn thuốc, nhập số lượng, liều lượng để thêm vào bảng chi tiết của đơn thuốc.
+    private void themThuocMoi(List<Thuoc_entity> thuocList) {
+        JTextField txtTen = new JTextField(24);
+        JTextField txtDonVi = new JTextField("Viên", 24);
+        JTextField txtHuongDan = new JTextField(24);
+        JPanel form = new JPanel(new GridLayout(0, 2, 8, 8));
+        form.add(new JLabel("Tên thuốc:"));
+        form.add(txtTen);
+        form.add(new JLabel("Đơn vị tính:"));
+        form.add(txtDonVi);
+        form.add(new JLabel("Hướng dẫn sử dụng:"));
+        form.add(txtHuongDan);
+        if (JOptionPane.showConfirmDialog(this, form, "Thêm thuốc mới",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION)
+            return;
+        try {
+            Thuoc_entity thuoc = service.themThuoc(txtTen.getText(), txtDonVi.getText(), txtHuongDan.getText());
+            thuocList.add(thuoc);
+            JOptionPane.showMessageDialog(this, "Đã thêm thuốc " + thuoc.getMaThuoc() + ".");
+        } catch (IllegalArgumentException | SQLException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage(), "Không thể thêm thuốc",
+                    JOptionPane.WARNING_MESSAGE);
+        }
+    }
+
     private void themChiTietThuoc(DefaultTableModel model, List<Thuoc_entity> ds) {
         if (ds.isEmpty()) return;
         JComboBox<Thuoc_entity> cboThuoc = new JComboBox<>(ds.toArray(new Thuoc_entity[0]));

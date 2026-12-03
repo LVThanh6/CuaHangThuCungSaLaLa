@@ -86,7 +86,7 @@ public class DichVu extends JPanel {
         JButton btnThem = nut("Thêm dịch vụ", true);
         btnThem.setPreferredSize(new Dimension(142, 40));
         btnThem.addActionListener(e -> {
-            DichVuData moi = new DichVuData(service.nextCode(), "", "Dịch vụ chung", "", 30, 0, true);
+            DichVuData moi = new DichVuData(service.nextCode(), "", "Dịch vụ", "", 30, 0, true);
             if (hopThoai(moi, "Thêm dịch vụ mới", true)) {
                 if (service.create(moi)) {
                     JOptionPane.showMessageDialog(this, "Đã thêm dịch vụ " + moi.ma + " thành công!", "Thông báo",
@@ -377,10 +377,13 @@ public class DichVu extends JPanel {
         JTextField gia = new JTextField("" + d.gia);
         JComboBox<String> cboTrangThaiDialog = new JComboBox<>(new String[] { "Đang áp dụng", "Tạm ẩn" });
         cboTrangThaiDialog.setSelectedItem(d.bat ? "Đang áp dụng" : "Tạm ẩn");
+        JComboBox<String> cboLoaiDichVu = new JComboBox<>(new String[] { "Dịch vụ", "Khám" });
+        cboLoaiDichVu.setSelectedItem(DichVuService.normalizeType(d.nhom));
 
         Object[] form = {
                 "Mã dịch vụ", txtMa,
                 "Tên dịch vụ", ten,
+                "Loại dịch vụ", cboLoaiDichVu,
                 "Mô tả dịch vụ", mo,
                 "Thời gian thực hiện (phút)", phut,
                 "Giá dịch vụ (VNĐ)", gia,
@@ -390,7 +393,8 @@ public class DichVu extends JPanel {
         while (JOptionPane.showConfirmDialog(this, form, tieuDe, JOptionPane.OK_CANCEL_OPTION,
                 JOptionPane.PLAIN_MESSAGE) == JOptionPane.OK_OPTION) {
             try {
-                DichVuData parsed = service.parseForm(txtMa.getText(), ten.getText(), mo.getText(),
+                DichVuData parsed = service.parseForm(txtMa.getText(), ten.getText(),
+                        (String) cboLoaiDichVu.getSelectedItem(), mo.getText(),
                         phut.getText(), gia.getText(), "Đang áp dụng".equals(cboTrangThaiDialog.getSelectedItem()));
                 d.ma = parsed.ma;
                 d.ten = parsed.ten;

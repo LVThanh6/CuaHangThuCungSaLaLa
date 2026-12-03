@@ -23,13 +23,13 @@ public class TaiKhoan_entity implements Serializable {
         this.maTK = maTK;
     }
 
-
+    public TaiKhoan_entity(String maTK, String tenDangNhap, String matKhau,
+            String vaiTro, boolean trangThai) {
         this.maTK = maTK;
         this.tenDangNhap = tenDangNhap;
         this.matKhau = matKhau;
         this.vaiTro = vaiTro;
         this.trangThai = trangThai;
-
     }
 
     public String getMaTK() {
