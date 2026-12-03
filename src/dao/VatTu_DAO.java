@@ -53,6 +53,7 @@ public class VatTu_DAO {
         if (vt == null || vt.getMaVT() == null || vt.getMaNCC() == null) {
             return false;
         }
+        if (vt.getGiaNhap() < 0 || vt.getGiaBanCoBan() < 0 || vt.getSoLuongTon() < 0) return false;
 
         String sql = "INSERT INTO VatTu "
                    + "(maVT, maNCC, tenVT, soLuongTon, trangThai, giaBanCoBan, giaNhap, maThuoc) "
@@ -60,6 +61,15 @@ public class VatTu_DAO {
 
         Connection con = ConnectDB.getCon();
         if (con == null) {
+            return false;
+        }
+
+        try {
+            if (vt.getMaThuoc() != null) {
+                damBaoThuocTonTai(con, vt.getMaThuoc().getMaThuoc(), vt.getTenVT());
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
             return false;
         }
 
@@ -110,6 +120,7 @@ public class VatTu_DAO {
         if (vt == null || vt.getMaVT() == null || vt.getMaNCC() == null) {
             return false;
         }
+        if (vt.getGiaNhap() < 0 || vt.getGiaBanCoBan() < 0 || vt.getSoLuongTon() < 0) return false;
 
         String sql = "UPDATE VatTu SET "
                    + "maNCC = ?, tenVT = ?, soLuongTon = ?, trangThai = ?, "
@@ -118,6 +129,15 @@ public class VatTu_DAO {
 
         Connection con = ConnectDB.getCon();
         if (con == null) {
+            return false;
+        }
+
+        try {
+            if (vt.getMaThuoc() != null) {
+                damBaoThuocTonTai(con, vt.getMaThuoc().getMaThuoc(), vt.getTenVT());
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
             return false;
         }
 
@@ -214,6 +234,45 @@ public class VatTu_DAO {
             }
         }
         return String.format("VT%03d", max + 1);
+    }
+
+    public String taoMaThuocMoi() {
+        int max = 0;
+        Connection con = ConnectDB.getCon();
+        if (con != null) {
+            try (PreparedStatement ps = con.prepareStatement("SELECT maThuoc FROM Thuoc");
+                 ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    String ma = rs.getString(1);
+                    if (ma != null && ma.trim().matches("(?i)TH\\d+")) {
+                        int so = Integer.parseInt(ma.trim().substring(2));
+                        if (so > max) max = so;
+                    }
+                }
+            } catch (SQLException | NumberFormatException e) {
+                e.printStackTrace();
+            }
+        }
+        return String.format("TH%03d", max + 1);
+    }
+
+    private void damBaoThuocTonTai(Connection con, String maThuoc, String tenThuoc) throws SQLException {
+        if (maThuoc == null || maThuoc.isBlank()) return;
+        try (PreparedStatement check = con.prepareStatement(
+                "SELECT 1 FROM Thuoc WHERE maThuoc = ?")) {
+            check.setString(1, maThuoc);
+            try (ResultSet rs = check.executeQuery()) {
+                if (rs.next()) return;
+            }
+        }
+        try (PreparedStatement insert = con.prepareStatement(
+                "INSERT INTO Thuoc (maThuoc, tenThuoc, donViTinh, huongDanSuDung) VALUES (?, ?, ?, ?)")) {
+            insert.setString(1, maThuoc);
+            insert.setString(2, tenThuoc);
+            insert.setString(3, "Viên");
+            insert.setString(4, "Dùng theo chỉ định bác sĩ");
+            insert.executeUpdate();
+        }
     }
 
     /**

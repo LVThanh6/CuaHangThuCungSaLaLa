@@ -114,11 +114,21 @@ public class DatLichMoiService {
         if (thongTin.khachHang == null) {
             throw new IllegalArgumentException("Vui lòng tìm và xác nhận khách hàng trước khi đặt lịch.");
         }
-        if (thongTin.thuCung == null || thongTin.nhanVien == null
-                || (thongTin.dichVu == null && (thongTin.noiDung == null
-                    || thongTin.noiDung.startsWith("--")))
+        if (thongTin.thuCung == null || thongTin.dichVu == null
                 || thongTin.gioKham == null) {
-            throw new IllegalArgumentException("Vui lòng chọn thú cưng, nhân viên, nội dung khám và giờ khám.");
+            throw new IllegalArgumentException("Vui lòng chọn thú cưng, dịch vụ và giờ hẹn.");
+        }
+        String loaiHen = thongTin.dichVu.getLoaiDV();
+        if ("Khám".equalsIgnoreCase(loaiHen)) {
+            if (thongTin.bacSi == null) {
+                throw new IllegalArgumentException("Lịch khám bắt buộc chọn bác sĩ.");
+            }
+            loaiHen = "Khám";
+        } else {
+            if (thongTin.nhanVien == null) {
+                throw new IllegalArgumentException("Lịch dịch vụ bắt buộc chọn nhân viên phụ trách.");
+            }
+            loaiHen = "Dịch vụ";
         }
         String lyDo = thongTin.dichVu == null ? thongTin.noiDung : thongTin.dichVu.getTenDV();
         if (lyDo.length() > 255) {
@@ -145,8 +155,8 @@ public class DatLichMoiService {
         }
         String maLichHen = lichHenDao.phatSinhMaLichHenMoi();
         LichHen_entity lichHen = new LichHen_entity(maLichHen, thongTin.thuCung, thongTin.khachHang,
-                thongTin.nhanVien, thongTin.dichVu, ngayGio, lyDo,
-                "Chờ khám", ghiChu, "Khám bệnh");
+                thongTin.nhanVien, thongTin.bacSi, thongTin.dichVu, ngayGio, lyDo,
+                "Chờ khám", ghiChu, loaiHen);
         if (!lichHenDao.createLichHen(lichHen)) {
             throw new IllegalStateException(
                     "Không thể lưu lịch hẹn. Vui lòng kiểm tra dữ liệu và kết nối cơ sở dữ liệu.");
@@ -202,6 +212,7 @@ public class DatLichMoiService {
         public final KhachHang khachHang;
         public final ThuCung_entity thuCung;
         public final NhanVien_entity nhanVien;
+        public final BacSi_entity bacSi;
         public final DichVu_entity dichVu;
         public final String noiDung;
         public final String ngayKham;
@@ -210,9 +221,16 @@ public class DatLichMoiService {
         public ThongTinDatLich(KhachHang khachHang, ThuCung_entity thuCung,
                 NhanVien_entity nhanVien, DichVu_entity dichVu, String noiDung,
                 String ngayKham, String gioKham, String ghiChu) {
+            this(khachHang, thuCung, nhanVien, null, dichVu, noiDung,
+                    ngayKham, gioKham, ghiChu);
+        }
+        public ThongTinDatLich(KhachHang khachHang, ThuCung_entity thuCung,
+                NhanVien_entity nhanVien, BacSi_entity bacSi, DichVu_entity dichVu, String noiDung,
+                String ngayKham, String gioKham, String ghiChu) {
             this.khachHang = khachHang;
             this.thuCung = thuCung;
             this.nhanVien = nhanVien;
+            this.bacSi = bacSi;
             this.dichVu = dichVu;
             this.noiDung = noiDung;
             this.ngayKham = ngayKham;

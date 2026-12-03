@@ -309,18 +309,10 @@ public class LichLamViec_DAO {
 
     private static void kiemTraNgayBatDauConHieuLuc(Connection con, LocalDate ngay, java.time.LocalTime gio)
             throws SQLException {
-        String sql = "SELECT CASE WHEN ? > CAST(GETDATE() AS DATE) OR "
-                + "(? = CAST(GETDATE() AS DATE) AND ? > CAST(GETDATE() AS TIME)) "
-                + "THEN 1 ELSE 0 END";
-        try (PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setDate(1, Date.valueOf(ngay));
-            ps.setDate(2, Date.valueOf(ngay));
-            ps.setTime(3, Time.valueOf(gio));
-            try (ResultSet rs = ps.executeQuery()) {
-                if (!rs.next() || rs.getInt(1) != 1) {
-                    throw new IllegalStateException("Chỉ có thể xếp lịch khi giờ bắt đầu còn ở tương lai.");
-                }
-            }
+        java.time.LocalDateTime batDau = ngay.atTime(gio);
+        if (batDau.isBefore(java.time.LocalDateTime.now())
+                || batDau.isEqual(java.time.LocalDateTime.now())) {
+            throw new IllegalStateException("Chỉ có thể xếp lịch khi giờ bắt đầu còn ở tương lai.");
         }
     }
 

@@ -18,6 +18,7 @@ import entity.KhachHang;
 import entity.LichHen_entity;
 import entity.NhanVien_entity;
 import entity.ThuCung_entity;
+import entity.BacSi_entity;
 
 /**
  * DAO Lịch Hẹn (Đã tối ưu hóa truy vấn JOIN tránh N+1 Query gây lag hệ thống).
@@ -25,16 +26,18 @@ import entity.ThuCung_entity;
 public class LichHen_DAO {
 
     private static final String SELECT_BASE =
-            "SELECT lh.maLichHen, lh.maTC, lh.maKH, lh.maNhanVien, lh.maDV, lh.ngayGio, lh.lyDo, lh.trangThai, lh.ghiChu, lh.loaiHen, " +
+            "SELECT lh.maLichHen, lh.maTC, lh.maKH, lh.maNhanVien, lh.maBacSi, lh.maDV, lh.ngayGio, lh.lyDo, lh.trangThai, lh.ghiChu, lh.loaiHen, " +
             "tc.tenTC, tc.loai AS loaiTC, tc.gioiTinh AS gioiTinhTC, tc.ngaySinh AS ngaySinhTC, tc.chuHo AS chuHoTC, tc.dacDiemNhanDien, " +
             "kh.hoTen AS hoTenKH, kh.sdt AS sdtKH, kh.email AS emailKH, kh.diaChi AS diaChiKH, " +
             "nv.maTK AS maTKNV, nv.hoTen AS hoTenNV, nv.chucVu AS chucVuNV, nv.sdt AS sdtNV, nv.diaChi AS diaChiNV, nv.ngaySinh AS ngaySinhNV, nv.gioiTinh AS gioiTinhNV, nv.luongCoBan, " +
-            "dv.tenDV, dv.moTa AS moTaDV, dv.giaDV, dv.thoiGian AS thoiGianDV, dv.trangThai AS trangThaiDV " +
+            "dv.tenDV, dv.moTa AS moTaDV, dv.giaDV, dv.thoiGian AS thoiGianDV, dv.trangThai AS trangThaiDV, dv.loaiDV, " +
+            "bs.maTK AS maTKBS, bs.hoTen AS hoTenBS, bs.gioiTinh AS gioiTinhBS, bs.sdt AS sdtBS, bs.email AS emailBS, bs.ngaySinh AS ngaySinhBS, bs.luongThang " +
             "FROM LichHen lh " +
             "LEFT JOIN ThuCung tc ON tc.maTC = lh.maTC " +
             "LEFT JOIN KhachHang kh ON kh.maKH = lh.maKH " +
             "LEFT JOIN NhanVien nv ON nv.maNhanVien = lh.maNhanVien " +
-            "LEFT JOIN DichVu dv ON dv.maDV = lh.maDV ";
+            "LEFT JOIN DichVu dv ON dv.maDV = lh.maDV " +
+            "LEFT JOIN BacSyThuY bs ON bs.maBacSi = lh.maBacSi ";
 
     /**
      * Lấy toàn bộ danh sách lịch hẹn bằng 1 truy vấn JOIN duy nhất (cực nhanh).
@@ -85,8 +88,8 @@ public class LichHen_DAO {
      */
     public boolean createLichHen(LichHen_entity lh) {
         if (lh == null || lh.getMaLichHen() == null) return false;
-        String sql = "INSERT INTO LichHen (maLichHen, maTC, maKH, maNhanVien, maDV, ngayGio, lyDo, trangThai, ghiChu, loaiHen) "
-                   + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO LichHen (maLichHen, maTC, maKH, maNhanVien, maBacSi, maDV, ngayGio, lyDo, trangThai, ghiChu, loaiHen) "
+                   + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
         Connection con = ConnectDB.getCon();
         if (con == null) return false;
@@ -95,7 +98,71 @@ public class LichHen_DAO {
             ps.setString(1, lh.getMaLichHen());
             ps.setString(2, lh.getThuCung() != null ? lh.getThuCung().getMaTC() : null);
             ps.setString(3, lh.getKhachHang() != null ? lh.getKhachHang().getMaKH() : null);
-            ps.setString(4, lh.getNhanVien() != null ? lh.getNhanVien().getMaNhanVien() : null);
+            if (lh.getNhanVien() != null) {
+                ps.setString(4, lh.getNhanVien().getMaNhanVien());
+            } else {
+                ps.setNull(4, Types.VARCHAR);
+            }
+            if (lh.getBacSi() != null) {
+                ps.setString(5, lh.getBacSi().getMaBacSi());
+            } else {
+                ps.setNull(5, Types.VARCHAR);
+            }
+
+            if (lh.getDichVu() != null) {
+                ps.setString(6, lh.getDichVu().getMaDV());
+            } else {
+                ps.setNull(6, Types.VARCHAR);
+            }
+
+            if (lh.getNgayGio() != null) {
+                ps.setTimestamp(7, Timestamp.valueOf(lh.getNgayGio()));
+            } else {
+                ps.setNull(7, Types.TIMESTAMP);
+            }
+
+            ps.setString(8, lh.getLyDo());
+            ps.setString(9, lh.getTrangThai());
+
+            if (lh.getGhiChu() != null) {
+                ps.setString(10, lh.getGhiChu());
+            } else {
+                ps.setNull(10, Types.NVARCHAR);
+            }
+
+            ps.setString(11, lh.getLoaiHen());
+
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return false;
+    }
+
+    /**
+     * Cập nhật thông tin lịch hẹn
+     */
+    public boolean updateLichHen(LichHen_entity lh) {
+        if (lh == null || lh.getMaLichHen() == null) return false;
+        String sql = "UPDATE LichHen SET maTC = ?, maKH = ?, maNhanVien = ?, maBacSi = ?, maDV = ?, "
+                   + "ngayGio = ?, lyDo = ?, ghiChu = ?, loaiHen = ? WHERE maLichHen = ?";
+
+        Connection con = ConnectDB.getCon();
+        if (con == null) return false;
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, lh.getThuCung() != null ? lh.getThuCung().getMaTC() : null);
+            ps.setString(2, lh.getKhachHang() != null ? lh.getKhachHang().getMaKH() : null);
+            if (lh.getNhanVien() != null) {
+                ps.setString(3, lh.getNhanVien().getMaNhanVien());
+            } else {
+                ps.setNull(3, Types.VARCHAR);
+            }
+            if (lh.getBacSi() != null) {
+                ps.setString(4, lh.getBacSi().getMaBacSi());
+            } else {
+                ps.setNull(4, Types.VARCHAR);
+            }
 
             if (lh.getDichVu() != null) {
                 ps.setString(5, lh.getDichVu().getMaDV());
@@ -110,61 +177,15 @@ public class LichHen_DAO {
             }
 
             ps.setString(7, lh.getLyDo());
-            ps.setString(8, lh.getTrangThai());
 
             if (lh.getGhiChu() != null) {
-                ps.setString(9, lh.getGhiChu());
+                ps.setString(8, lh.getGhiChu());
             } else {
-                ps.setNull(9, Types.NVARCHAR);
+                ps.setNull(8, Types.NVARCHAR);
             }
 
-            ps.setString(10, lh.getLoaiHen());
-
-            return ps.executeUpdate() > 0;
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-        return false;
-    }
-
-    /**
-     * Cập nhật thông tin lịch hẹn
-     */
-    public boolean updateLichHen(LichHen_entity lh) {
-        if (lh == null || lh.getMaLichHen() == null) return false;
-        String sql = "UPDATE LichHen SET maTC = ?, maKH = ?, maNhanVien = ?, maDV = ?, "
-                   + "ngayGio = ?, lyDo = ?, ghiChu = ?, loaiHen = ? WHERE maLichHen = ?";
-
-        Connection con = ConnectDB.getCon();
-        if (con == null) return false;
-
-        try (PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setString(1, lh.getThuCung() != null ? lh.getThuCung().getMaTC() : null);
-            ps.setString(2, lh.getKhachHang() != null ? lh.getKhachHang().getMaKH() : null);
-            ps.setString(3, lh.getNhanVien() != null ? lh.getNhanVien().getMaNhanVien() : null);
-
-            if (lh.getDichVu() != null) {
-                ps.setString(4, lh.getDichVu().getMaDV());
-            } else {
-                ps.setNull(4, Types.VARCHAR);
-            }
-
-            if (lh.getNgayGio() != null) {
-                ps.setTimestamp(5, Timestamp.valueOf(lh.getNgayGio()));
-            } else {
-                ps.setNull(5, Types.TIMESTAMP);
-            }
-
-            ps.setString(6, lh.getLyDo());
-
-            if (lh.getGhiChu() != null) {
-                ps.setString(7, lh.getGhiChu());
-            } else {
-                ps.setNull(7, Types.NVARCHAR);
-            }
-
-            ps.setString(8, lh.getLoaiHen());
-            ps.setString(9, lh.getMaLichHen());
+            ps.setString(9, lh.getLoaiHen());
+            ps.setString(10, lh.getMaLichHen());
 
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
@@ -242,6 +263,7 @@ public class LichHen_DAO {
         String maTC = rs.getString("maTC");
         String maKH = rs.getString("maKH");
         String maNV = rs.getString("maNhanVien");
+        String maBS = rs.getString("maBacSi");
         String maDV = rs.getString("maDV");
 
         KhachHang kh = null;
@@ -287,6 +309,24 @@ public class LichHen_DAO {
             );
         }
 
+        BacSi_entity bacSi = null;
+        if (maBS != null) {
+            Date ngaySinhBS = rs.getDate("ngaySinhBS");
+            bacSi = new BacSi_entity(
+                    maBS,
+                    rs.getString("maTKBS"),
+                    rs.getString("hoTenBS"),
+                    rs.getString("gioiTinhBS"),
+                    rs.getString("sdtBS"),
+                    null,
+                    rs.getString("emailBS"),
+                    ngaySinhBS != null ? ngaySinhBS.toLocalDate() : null,
+                    rs.getDouble("luongThang"),
+                    0,
+                    null
+            );
+        }
+
         DichVu_entity dv = null;
         if (maDV != null) {
             Time tg = rs.getTime("thoiGianDV");
@@ -297,7 +337,8 @@ public class LichHen_DAO {
                     rs.getString("moTaDV"),
                     rs.getDouble("giaDV"),
                     thoiGian,
-                    rs.getString("trangThaiDV")
+                    rs.getString("trangThaiDV"),
+                    rs.getString("loaiDV")
             );
         }
 
@@ -306,6 +347,7 @@ public class LichHen_DAO {
                 tc,
                 kh,
                 nv,
+                bacSi,
                 dv,
                 ngayGio,
                 rs.getString("lyDo"),

@@ -6,6 +6,7 @@ import Service.XemLichService;
 import entity.DichVu_entity;
 import entity.LichHen_entity;
 import entity.NhanVien_entity;
+import entity.BacSi_entity;
 
 import java.io.IOException;
 import java.sql.SQLException;
@@ -335,6 +336,9 @@ public class XemLichGUI extends JPanel {
             for (NhanVien_entity item : nhanVien) {
                 cboBacSi.addItem(item.getHoTen() + " (" + item.getMaNhanVien() + ")");
             }
+            for (BacSi_entity item : duLieu.bacSi) {
+                cboBacSi.addItem(item.getHoTen() + " (" + item.getMaBacSi() + ")");
+            }
             if (selected != null && !selected.toString().startsWith("Nhân viên:")) {
                 cboBacSi.setSelectedItem(selected);
             } else {
@@ -359,13 +363,15 @@ public class XemLichGUI extends JPanel {
         model.setRowCount(0);
         danhSachDangHienThi = ketQua;
         for (LichHen_entity lich : danhSachDangHienThi) {
-            String tenNhanVien = lich.getNhanVien() == null ? "" : lich.getNhanVien().getHoTen();
+            String tenNguoiPhuTrach = lich.getNhanVien() != null
+                    ? lich.getNhanVien().getHoTen()
+                    : lich.getBacSi() != null ? lich.getBacSi().getHoTen() : "";
             String trangThai = lich.getTrangThai() == null ? "" : lich.getTrangThai();
             model.addRow(new Object[] {
                     lich.getNgayGio() == null ? "" : DINH_DANG_NGAY_GIO.format(lich.getNgayGio()),
                     lich.getThuCung() == null ? "" : lich.getThuCung().getTenTC(),
                     lich.getKhachHang() == null ? "" : lich.getKhachHang().getHoTen(),
-                    tenNhanVien, lich.getLyDo(), trangThai
+                    tenNguoiPhuTrach, lich.getLyDo(), trangThai
             });
         }
         bangLichKham.clearSelection();
@@ -687,6 +693,7 @@ public class XemLichGUI extends JPanel {
                 return;
             }
             List<NhanVien_entity> nhanVien = service.taiNhanVien();
+            List<BacSi_entity> bacSi = service.taiBacSi();
             List<DichVu_entity> dichVu = service.taiDichVu();
             JTextField txtNgayGio = new JTextField(DINH_DANG_NGAY_GIO.format(lich.getNgayGio()));
             JTextField txtLyDo = new JTextField(lich.getLyDo());
@@ -707,6 +714,22 @@ public class XemLichGUI extends JPanel {
                 if (lich.getNhanVien() != null && lich.getNhanVien().getMaNhanVien()
                         .equals(cboNhanVien.getItemAt(i).getMaNhanVien()))
                     cboNhanVien.setSelectedIndex(i);
+            }
+            JComboBox<BacSi_entity> cboBacSi = new JComboBox<>(bacSi.toArray(new BacSi_entity[0]));
+            cboBacSi.setRenderer(new DefaultListCellRenderer() {
+                @Override
+                public Component getListCellRendererComponent(JList<?> list, Object value, int index,
+                        boolean isSelected, boolean cellHasFocus) {
+                    super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+                    if (value instanceof BacSi_entity)
+                        setText(((BacSi_entity) value).getHoTen());
+                    return this;
+                }
+            });
+            for (int i = 0; i < cboBacSi.getItemCount(); i++) {
+                if (lich.getBacSi() != null && lich.getBacSi().getMaBacSi()
+                        .equals(cboBacSi.getItemAt(i).getMaBacSi()))
+                    cboBacSi.setSelectedIndex(i);
             }
             JComboBox<DichVu_entity> cboDichVu = new JComboBox<>(dichVu.toArray(new DichVu_entity[0]));
             cboDichVu.setRenderer(new DefaultListCellRenderer() {
@@ -732,6 +755,8 @@ public class XemLichGUI extends JPanel {
             form.add(txtNgayGio);
             form.add(new JLabel("Nhân viên phụ trách:"));
             form.add(cboNhanVien);
+            form.add(new JLabel("Bác sĩ phụ trách:"));
+            form.add(cboBacSi);
             form.add(new JLabel("Nội dung:"));
             form.add(txtLyDo);
             form.add(new JLabel("Loại hẹn:"));
@@ -744,8 +769,9 @@ public class XemLichGUI extends JPanel {
                     JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION)
                 return;
             NhanVien_entity nv = (NhanVien_entity) cboNhanVien.getSelectedItem();
+            BacSi_entity bs = (BacSi_entity) cboBacSi.getSelectedItem();
             if (service.capNhat(lich, new XemLichService.ThongTinCapNhat(
-                    txtNgayGio.getText(), nv, txtLyDo.getText(), txtLoaiHen.getText(),
+                    txtNgayGio.getText(), nv, bs, txtLyDo.getText(), txtLoaiHen.getText(),
                     (DichVu_entity) cboDichVu.getSelectedItem(), txtGhiChu.getText()))) {
                 JOptionPane.showMessageDialog(this, "Đã cập nhật lịch hẹn.",
                         "Thành công", JOptionPane.INFORMATION_MESSAGE);

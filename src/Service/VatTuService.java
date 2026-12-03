@@ -54,6 +54,11 @@ public class VatTuService {
     }
 
     public SaveResult luu(VatTuInput input, boolean editing) {
+        if (input.laThuoc && (input.maThuoc == null || input.maThuoc.isBlank())) {
+            input = new VatTuInput(input.ma, input.ten, input.maNCC,
+                    vatTuDao.taoMaThuocMoi(), true, input.soLuongTon,
+                    input.giaNhap, input.giaBan, input.trangThai);
+        }
         String validationError = validate(input, editing);
         if (validationError != null) {
             return new SaveResult(false, validationError);
@@ -147,9 +152,6 @@ public class VatTuService {
         if (!editing && maVatTuTonTai(input.ma)) return "Mã vật tư \"" + input.ma + "\" đã tồn tại.";
         if (input.ten == null || input.ten.isBlank()) return "Vui lòng nhập tên vật tư.";
         if (input.maNCC == null || input.maNCC.isBlank()) return "Vui lòng chọn nhà cung cấp.";
-        if (input.laThuoc && (input.maThuoc == null || input.maThuoc.isBlank())) {
-            return "Danh mục \"Thuốc điều trị\" cần nhập mã thuốc.";
-        }
         if (input.giaNhap < 0) return "Giá nhập không hợp lệ.";
         if (input.giaBan < 0) return "Giá bán cơ bản không hợp lệ.";
         if (input.soLuongTon < 0) return "Tồn kho không hợp lệ.";
@@ -261,7 +263,11 @@ public class VatTuService {
     }
 
     public static Long docSoTien(String text) {
-        String digits = text == null ? "" : text.replaceAll("[^0-9]", "");
+        String value = text == null ? "" : text.trim();
+        if (value.startsWith("-")) {
+            return null;
+        }
+        String digits = value.replaceAll("[^0-9]", "");
         if (digits.isEmpty()) return null;
         try {
             return Long.parseLong(digits);

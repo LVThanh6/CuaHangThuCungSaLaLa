@@ -56,7 +56,11 @@ public class DichVuService {
         long amount;
         try {
             duration = Integer.parseInt(minutes.trim());
-            amount = Long.parseLong(price.trim().replaceAll("[^0-9]", ""));
+            String giaText = price == null ? "" : price.trim();
+            if (giaText.startsWith("-")) {
+                throw new IllegalArgumentException("Giá dịch vụ không được âm.");
+            }
+            amount = Long.parseLong(giaText.replaceAll("[^0-9]", ""));
         } catch (NumberFormatException ex) {
             throw new IllegalArgumentException("Thời gian hoặc giá không hợp lệ!", ex);
         }
@@ -74,7 +78,11 @@ public class DichVuService {
 
     public long parsePrice(String value) {
         try {
-            long amount = Long.parseLong(value.replaceAll("[^0-9]", ""));
+            String giaText = value == null ? "" : value.trim();
+            if (giaText.startsWith("-")) {
+                throw new IllegalArgumentException("Giá dịch vụ không được âm.");
+            }
+            long amount = Long.parseLong(giaText.replaceAll("[^0-9]", ""));
             if (amount < 0) {
                 throw new IllegalArgumentException("Giá nhập không hợp lệ!");
             }

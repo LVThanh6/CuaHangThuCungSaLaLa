@@ -57,6 +57,7 @@ public class DichVu_DAO {
         if (dv == null || dv.getMaDV() == null || dv.getTenDV() == null) {
             return false;
         }
+        if (dv.getGiaDV() < 0) return false;
 
         Connection connection = ConnectDB.getCon();
         if (connection == null) {
@@ -85,6 +86,7 @@ public class DichVu_DAO {
         if (dv == null || dv.getMaDV() == null) {
             return false;
         }
+        if (dv.getGiaDV() < 0) return false;
 
         Connection connection = ConnectDB.getCon();
         if (connection == null) {

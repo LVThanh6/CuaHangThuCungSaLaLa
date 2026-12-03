@@ -3,9 +3,11 @@ package Service;
 import dao.DichVu_DAO;
 import dao.LichHen_DAO;
 import dao.NhanVien_DAO;
+import dao.BacSi_DAO;
 import entity.DichVu_entity;
 import entity.LichHen_entity;
 import entity.NhanVien_entity;
+import entity.BacSi_entity;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -26,25 +28,35 @@ public class XemLichService {
     private final LichHen_DAO lichHenDao;
     private final NhanVien_DAO nhanVienDao;
     private final DichVu_DAO dichVuDao;
+    private final BacSi_DAO bacSiDao;
 
     public XemLichService() {
-        this(new LichHen_DAO(), new NhanVien_DAO(), new DichVu_DAO());
+        this(new LichHen_DAO(), new NhanVien_DAO(), new DichVu_DAO(), new BacSi_DAO());
     }
 
     XemLichService(LichHen_DAO lichHenDao, NhanVien_DAO nhanVienDao, DichVu_DAO dichVuDao) {
+        this(lichHenDao, nhanVienDao, dichVuDao, new BacSi_DAO());
+    }
+    XemLichService(LichHen_DAO lichHenDao, NhanVien_DAO nhanVienDao, DichVu_DAO dichVuDao,
+            BacSi_DAO bacSiDao) {
         this.lichHenDao = lichHenDao;
         this.nhanVienDao = nhanVienDao;
         this.dichVuDao = dichVuDao;
+        this.bacSiDao = bacSiDao;
     }
 
     //taiDuLieu() / taiNhanVien() / taiDichVu()
     //Lấy dữ liệu Lịch hẹn, nhân viên, dịch vụ để đổ ra bảng và combobox lọc.
     public DuLieuManHinh taiDuLieu() throws SQLException {
-        return new DuLieuManHinh(lichHenDao.getAllLichHen(), nhanVienDao.getAll());
+        return new DuLieuManHinh(lichHenDao.getAllLichHen(), nhanVienDao.getAll(), bacSiDao.getAll());
     }
 
     public List<NhanVien_entity> taiNhanVien() throws SQLException {
         return nhanVienDao.getAll();
+    }
+
+    public List<BacSi_entity> taiBacSi() throws SQLException {
+        return bacSiDao.getAll();
     }
 
     public List<DichVu_entity> taiDichVu() {
@@ -63,10 +75,13 @@ public class XemLichService {
         for (LichHen_entity lich : danhSach) {
             if (lich == null) continue;
             String maNhanVien = lich.getNhanVien() == null ? "" : lich.getNhanVien().getMaNhanVien();
+            String maBacSi = lich.getBacSi() == null ? "" : lich.getBacSi().getMaBacSi();
             String trangThai = lich.getTrangThai() == null ? "" : lich.getTrangThai();
             LocalDate ngay = lich.getNgayGio() == null ? null : lich.getNgayGio().toLocalDate();
-            boolean locNhanVien = nhanVienChon == null || nhanVienChon.startsWith("Nhân viên:")
-                    || nhanVienChon.endsWith("(" + maNhanVien + ")");
+            boolean locNhanVien = nhanVienChon == null
+                    || nhanVienChon.startsWith("Nhân viên:")
+                    || nhanVienChon.endsWith("(" + maNhanVien + ")")
+                    || nhanVienChon.endsWith("(" + maBacSi + ")");
             boolean locTrangThai = trangThaiChon == null || trangThaiChon.startsWith("Trạng thái:")
                     || trangThaiChon.equals(trangThai);
             boolean locNgay = (tuNgay == null || (ngay != null && !ngay.isBefore(tuNgay)))
@@ -148,13 +163,17 @@ public class XemLichService {
         }
         String lyDo = thongTin.lyDo.trim();
         String loaiHen = thongTin.loaiHen.trim();
-        if (ngayGio.isBefore(LocalDateTime.now()) || thongTin.nhanVien == null
+        boolean hopLeNguoiPhuTrach = "Khám".equalsIgnoreCase(loaiHen)
+                ? thongTin.bacSi != null
+                : thongTin.nhanVien != null;
+        if (ngayGio.isBefore(LocalDateTime.now()) || !hopLeNguoiPhuTrach
                 || lyDo.isEmpty() || loaiHen.isEmpty()) {
             throw new IllegalArgumentException(
                     "Thời gian phải ở tương lai; nhân viên, nội dung và loại hẹn là bắt buộc.");
         }
         lich.setNgayGio(ngayGio);
         lich.setNhanVien(thongTin.nhanVien);
+        lich.setBacSi(thongTin.bacSi);
         lich.setLyDo(lyDo);
         lich.setLoaiHen(loaiHen);
         lich.setDichVu(thongTin.dichVu);
@@ -205,23 +224,32 @@ public class XemLichService {
     public static final class DuLieuManHinh {
         public final List<LichHen_entity> lichHen;
         public final List<NhanVien_entity> nhanVien;
-        public DuLieuManHinh(List<LichHen_entity> lichHen, List<NhanVien_entity> nhanVien) {
+        public final List<BacSi_entity> bacSi;
+        public DuLieuManHinh(List<LichHen_entity> lichHen, List<NhanVien_entity> nhanVien,
+                List<BacSi_entity> bacSi) {
             this.lichHen = lichHen;
             this.nhanVien = nhanVien;
+            this.bacSi = bacSi;
         }
     }
 
     public static final class ThongTinCapNhat {
         public final String ngayGio;
         public final NhanVien_entity nhanVien;
+        public final BacSi_entity bacSi;
         public final String lyDo;
         public final String loaiHen;
         public final DichVu_entity dichVu;
         public final String ghiChu;
         public ThongTinCapNhat(String ngayGio, NhanVien_entity nhanVien, String lyDo, String loaiHen,
                 DichVu_entity dichVu, String ghiChu) {
+            this(ngayGio, nhanVien, null, lyDo, loaiHen, dichVu, ghiChu);
+        }
+        public ThongTinCapNhat(String ngayGio, NhanVien_entity nhanVien, BacSi_entity bacSi,
+                String lyDo, String loaiHen, DichVu_entity dichVu, String ghiChu) {
             this.ngayGio = ngayGio;
             this.nhanVien = nhanVien;
+            this.bacSi = bacSi;
             this.lyDo = lyDo;
             this.loaiHen = loaiHen;
             this.dichVu = dichVu;
