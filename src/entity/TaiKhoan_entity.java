@@ -14,7 +14,7 @@ public class TaiKhoan_entity implements Serializable {
     private String matKhau;
     private String vaiTro;
     private boolean trangThai;
-    private String maNhanVienQuanLy;
+
 
     public TaiKhoan_entity() {
     }
@@ -23,14 +23,13 @@ public class TaiKhoan_entity implements Serializable {
         this.maTK = maTK;
     }
 
-    public TaiKhoan_entity(String maTK, String tenDangNhap, String matKhau, String vaiTro, boolean trangThai,
-            String maNhanVienQuanLy) {
+
         this.maTK = maTK;
         this.tenDangNhap = tenDangNhap;
         this.matKhau = matKhau;
         this.vaiTro = vaiTro;
         this.trangThai = trangThai;
-        this.maNhanVienQuanLy = maNhanVienQuanLy;
+
     }
 
     public String getMaTK() {
@@ -73,13 +72,6 @@ public class TaiKhoan_entity implements Serializable {
         this.trangThai = trangThai;
     }
 
-    public String getMaNhanVienQuanLy() {
-        return maNhanVienQuanLy;
-    }
-
-    public void setMaNhanVienQuanLy(String maNhanVienQuanLy) {
-        this.maNhanVienQuanLy = maNhanVienQuanLy;
-    }
 
     @Override
     public boolean equals(Object o) {

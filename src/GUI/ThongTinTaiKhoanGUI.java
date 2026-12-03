@@ -246,7 +246,7 @@ public class ThongTinTaiKhoanGUI extends JPanel {
 
         // 2. BẢNG DỮ LIỆU
         String[] tieuDeCot = { "Mã TK", "Tên đăng nhập", "Họ tên người dùng", "Vai trò", "Trạng thái",
-                "Quản lý phụ trách", "Số điện thoại" };
+                "Số điện thoại" };
         modelBang = new DefaultTableModel(tieuDeCot, 0) {
             private static final long serialVersionUID = 1L;
 
@@ -370,7 +370,7 @@ public class ThongTinTaiKhoanGUI extends JPanel {
     // ==========================================
     private void xuLyThemTaiKhoan() {
         JDialog dlg = new JDialog((Frame) SwingUtilities.getWindowAncestor(this), "Thêm tài khoản mới", true);
-        dlg.setSize(480, 520);
+        dlg.setSize(480, 470);
         dlg.setLocationRelativeTo(this);
         dlg.setLayout(new BorderLayout());
         dlg.getContentPane().setBackground(Color.WHITE);
@@ -409,16 +409,6 @@ public class ThongTinTaiKhoanGUI extends JPanel {
         JComboBox<String> cbLienKet = new JComboBox<>(modelLienKet);
         cbLienKet.setPreferredSize(new Dimension(300, 36));
 
-        // Danh sách quản lý
-        List<ThongTinTaiKhoanService.QuanLyOption> dsQL = catalog.quanLy;
-        DefaultComboBoxModel<String> modelQL = new DefaultComboBoxModel<>();
-        modelQL.addElement("-- Không chỉ định (Toàn quyền) --");
-        for (ThongTinTaiKhoanService.QuanLyOption ql : dsQL) {
-            modelQL.addElement(ql.hoTen + " (" + ql.ma + ")");
-        }
-        JComboBox<String> cbQL = new JComboBox<>(modelQL);
-        cbQL.setPreferredSize(new Dimension(300, 36));
-
         JCheckBox chkKichHoat = new JCheckBox("Kích hoạt tài khoản ngay (Trạng thái hoạt động)", true);
         chkKichHoat.setOpaque(false);
 
@@ -440,8 +430,6 @@ public class ThongTinTaiKhoanGUI extends JPanel {
         p.add(Box.createVerticalStrut(10));
         p.add(taoDongField("Liên kết đối tượng:", cbLienKet));
         p.add(Box.createVerticalStrut(10));
-        p.add(taoDongField("Quản lý phụ trách:", cbQL));
-        p.add(Box.createVerticalStrut(10));
         p.add(chkKichHoat);
         p.add(Box.createVerticalStrut(16));
 
@@ -455,10 +443,7 @@ public class ThongTinTaiKhoanGUI extends JPanel {
 
         JButton btnLuu = taoNutChinh("Lưu tài khoản");
         btnLuu.addActionListener(e -> {
-            String maNhanVienQuanLyChon = null;
-            int qlIdx = cbQL.getSelectedIndex();
-            if (qlIdx > 0)
-                maNhanVienQuanLyChon = dsQL.get(qlIdx - 1).ma;
+
             ThongTinTaiKhoanService.DoiTuongOption doiTuong = null;
             int lkIdx = cbLienKet.getSelectedIndex();
             if (lkIdx > 0)
@@ -467,7 +452,7 @@ public class ThongTinTaiKhoanGUI extends JPanel {
                     new ThongTinTaiKhoanService.ThongTinTaiKhoanMoi(maPhatSinh,
                             txtUser.getText(), new String(txtPass.getPassword()),
                             (String) cbVaiTro.getSelectedItem(), chkKichHoat.isSelected(),
-                            maNhanVienQuanLyChon, doiTuong));
+
             if (result.thanhCong) {
                 JOptionPane.showMessageDialog(dlg, "Tạo tài khoản thành công!", "Thông báo",
                         JOptionPane.INFORMATION_MESSAGE);
@@ -494,7 +479,7 @@ public class ThongTinTaiKhoanGUI extends JPanel {
 
         JDialog dlg = new JDialog((Frame) SwingUtilities.getWindowAncestor(this),
                 "Chỉnh sửa tài khoản " + chon.getMaTK(), true);
-        dlg.setSize(440, 360);
+        dlg.setSize(440, 320);
         dlg.setLocationRelativeTo(this);
         dlg.setLayout(new BorderLayout());
         dlg.getContentPane().setBackground(Color.WHITE);
@@ -511,21 +496,6 @@ public class ThongTinTaiKhoanGUI extends JPanel {
         cbVaiTro.setSelectedItem(chon.getVaiTro());
         cbVaiTro.setPreferredSize(new Dimension(300, 36));
 
-        // Quản lý
-        List<ThongTinTaiKhoanService.QuanLyOption> dsQL = service.taiDanhSachQuanLy();
-        DefaultComboBoxModel<String> modelQL = new DefaultComboBoxModel<>();
-        modelQL.addElement("-- Không chỉ định (Toàn quyền) --");
-        int selectQLIdx = 0;
-        for (int i = 0; i < dsQL.size(); i++) {
-            ThongTinTaiKhoanService.QuanLyOption ql = dsQL.get(i);
-            modelQL.addElement(ql.hoTen + " (" + ql.ma + ")");
-            if (ql.ma.equals(chon.getMaNhanVienQuanLy())) {
-                selectQLIdx = i + 1;
-            }
-        }
-        JComboBox<String> cbQL = new JComboBox<>(modelQL);
-        cbQL.setSelectedIndex(selectQLIdx);
-        cbQL.setPreferredSize(new Dimension(300, 36));
 
         JCheckBox chkKichHoat = new JCheckBox("Trạng thái: Đang hoạt động", chon.isTrangThai());
         chkKichHoat.setOpaque(false);
@@ -535,8 +505,6 @@ public class ThongTinTaiKhoanGUI extends JPanel {
         p.add(taoDongField("Chủ tài khoản:", txtChu));
         p.add(Box.createVerticalStrut(10));
         p.add(taoDongField("Vai trò người dùng:", cbVaiTro));
-        p.add(Box.createVerticalStrut(10));
-        p.add(taoDongField("Quản lý phụ trách:", cbQL));
         p.add(Box.createVerticalStrut(10));
         p.add(chkKichHoat);
         p.add(Box.createVerticalStrut(16));
@@ -551,13 +519,7 @@ public class ThongTinTaiKhoanGUI extends JPanel {
         btnLuu.addActionListener(e -> {
             String vtMoi = (String) cbVaiTro.getSelectedItem();
             boolean ttMoi = chkKichHoat.isSelected();
-            String maNhanVienQuanLyMoi = null;
-            if (cbQL.getSelectedIndex() > 0) {
-                maNhanVienQuanLyMoi = dsQL.get(cbQL.getSelectedIndex() - 1).ma;
-            }
 
-            boolean ok = service.capNhatTaiKhoan(
-                    chon.getMaTK(), chon.getTenDangNhap(), vtMoi, ttMoi, maNhanVienQuanLyMoi);
             if (ok) {
                 JOptionPane.showMessageDialog(dlg, "Cập nhật tài khoản thành công!", "Thông báo",
                         JOptionPane.INFORMATION_MESSAGE);
@@ -755,7 +717,7 @@ public class ThongTinTaiKhoanGUI extends JPanel {
             p.add(Box.createVerticalStrut(20));
 
             // Danh sách thông tin chi tiết
-            JPanel pThongTin = new JPanel(new GridLayout(4, 2, 8, 10));
+            JPanel pThongTin = new JPanel(new GridLayout(3, 2, 8, 10));
             pThongTin.setOpaque(false);
             pThongTin.setBorder(new CompoundBorder(
                     new LineBorder(RangBuocGiaoDien.MAU_DUONG_VIEN, 1, true),
@@ -764,7 +726,7 @@ public class ThongTinTaiKhoanGUI extends JPanel {
             themDongThongTin(pThongTin, "Mã tài khoản:", thongTin.maTK);
             themDongThongTin(pThongTin, "Tên đăng nhập:", thongTin.tenDangNhap);
             themDongThongTin(pThongTin, "Trạng thái:", thongTin.trangThai);
-            themDongThongTin(pThongTin, "Mã nhân viên quản lý:", thongTin.maNhanVienQuanLy);
+
 
             p.add(pThongTin);
             p.add(Box.createVerticalStrut(20));

@@ -1,7 +1,8 @@
 ﻿/* =========================================================
    DATABASE: SALALA
    HỆ THỐNG QUẢN LÝ CỬA HÀNG THÚ CƯNG / PHÒNG KHÁM THÚ Y
-   (Cập nhật: Xóa bỏ bảng LuongChucVu, gán lương cơ bản trực tiếp, cập nhật khóa chính ChiTietHoaDon, xóa bảng ThanhToan và thêm phuongThucThanhToan vào HoaDon)
+   (Cập nhật: Xóa bảng QuanLyCuaHang, gộp quản lý vào NhanVien, gán lương cơ bản trực tiếp,
+   cập nhật khóa chính ChiTietHoaDon và thay bảng ThanhToan bằng phuongThucThanhToan trong HoaDon)
    ========================================================= */
 
 USE master;
@@ -34,14 +35,14 @@ CREATE TABLE TaiKhoan
     matKhau      VARCHAR(255) NOT NULL,
     vaiTro       NVARCHAR(50) NOT NULL,
     trangThai    BIT          NOT NULL DEFAULT 1,
-    maNhanVienQuanLy VARCHAR(20) NULL,
+
 
     CONSTRAINT PK_TaiKhoan PRIMARY KEY (maTK),
     CONSTRAINT UQ_TaiKhoan_TenDangNhap UNIQUE (tenDangNhap)
 );
 GO
 
--- 2. NHÂN VIÊN (bao gồm cả người có chức vụ quản lý)
+
 CREATE TABLE NhanVien
 (
     maNhanVien   VARCHAR(20)   NOT NULL,
@@ -726,7 +727,7 @@ SELECT n FROM x OPTION (MAXRECURSION 0);
 GO
 
 -- 1. TÀI KHOẢN (46 tài khoản: 1 Admin, 15 Quản lý, 15 Nhân viên, 15 Bác sĩ)
-INSERT INTO TaiKhoan (maTK, tenDangNhap, matKhau, vaiTro, trangThai, maNhanVienQuanLy)
+
 SELECT
     'TK' + dbo.fn_C3(n),
     CASE
@@ -744,11 +745,11 @@ SELECT
         WHEN n <= 31 THEN N'Nhân viên quản lý kho'
         ELSE N'Bác sĩ'
     END,
-    1, NULL
+    1
 FROM #N WHERE n <= 46;
 GO
 
--- 2. QUẢN LÝ (lưu trong NhanVien với chức vụ Quản lý)
+
 INSERT INTO NhanVien (maNhanVien, maTK, hoTen, chucVu, sdt, diaChi, ngaySinh, gioiTinh, luongCoBan)
 SELECT 'NV' + dbo.fn_C3(nums.n + 15), 'TK' + dbo.fn_C3(nums.n + 1), v.hoTen, N'Quản lý',
        '0901000' + dbo.fn_C3(nums.n), N'Quận Gò Vấp, TP.HCM',
@@ -766,11 +767,6 @@ JOIN (VALUES
 WHERE nums.n <= 15;
 GO
 
--- Gán nhân viên quản lý phụ trách cho Admin và các tài khoản nhân viên/bác sĩ
-UPDATE TaiKhoan
-SET maNhanVienQuanLy = 'NV016'
-WHERE maTK = 'TK001' OR vaiTro LIKE N'Nhân viên%' OR vaiTro = N'Bác sĩ';
-GO
 
 -- 3. NHÂN VIÊN (15 nhân viên: 5 bán hàng, 5 dịch vụ, 5 quản lý kho)
 WITH NhanVien_Temp AS (
