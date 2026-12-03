@@ -142,6 +142,36 @@ public class LichLamViec_DAO {
         return danhSach;
     }
 
+    public java.util.Set<String> getMaNhanVienCoCa(LocalDate ngay) throws SQLException {
+        java.util.Set<String> maNhanVien = new java.util.HashSet<>();
+        String sql = "SELECT DISTINCT maNhanVien FROM LichLamViec "
+                + "WHERE ngay = ? AND maNhanVien IS NOT NULL "
+                + "AND (trangThai IS NULL OR trangThai <> N'Đã hủy')";
+        try (Connection con = moKetNoi();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setDate(1, Date.valueOf(ngay));
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) maNhanVien.add(rs.getString("maNhanVien"));
+            }
+        }
+        return maNhanVien;
+    }
+
+    public java.util.Set<String> getMaBacSiCoCa(LocalDate ngay) throws SQLException {
+        java.util.Set<String> maBacSi = new java.util.HashSet<>();
+        String sql = "SELECT DISTINCT maBacSi FROM LichLamViec "
+                + "WHERE ngay = ? AND maBacSi IS NOT NULL "
+                + "AND (trangThai IS NULL OR trangThai <> N'Đã hủy')";
+        try (Connection con = moKetNoi();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setDate(1, Date.valueOf(ngay));
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) maBacSi.add(rs.getString("maBacSi"));
+            }
+        }
+        return maBacSi;
+    }
+
     public boolean themLich(LichLamViec_entity lich) throws SQLException {
         kiemTraLich(lich);
         if (!LichLamViec_entity.TRANG_THAI_CHUA_LAM.equals(lich.getTrangThai())) {
@@ -186,11 +216,7 @@ public class LichLamViec_DAO {
                 kiemTraKhongTrungCa(con, lich, lich.getMaLLV());
 
                 String sql = "UPDATE LichLamViec SET maNhanVien = ?, maBacSi = ?, ngay = ?, "
-                        + "gioBatDau = ?, gioKetThuc = ? "
-                        + "WHERE maLLV = ? AND "
-                        + "(ngay > CAST(GETDATE() AS DATE) OR "
-                        + "(ngay = CAST(GETDATE() AS DATE) "
-                        + "AND gioBatDau > CAST(GETDATE() AS TIME)))";
+                        + "gioBatDau = ?, gioKetThuc = ? WHERE maLLV = ?";
                 try (PreparedStatement ps = con.prepareStatement(sql)) {
                     ganMaNhanSu(ps, 1, 2, lich);
                     ps.setDate(3, Date.valueOf(lich.getNgay()));
@@ -240,18 +266,16 @@ public class LichLamViec_DAO {
         if (maLLV == null || maLLV.trim().isEmpty()) {
             throw new IllegalArgumentException("Mã lịch làm việc không hợp lệ.");
         }
-
-        String sql = "DELETE FROM LichLamViec WHERE maLLV = ? AND "
-                + "(ngay > CAST(GETDATE() AS DATE) OR "
-                + "(ngay = CAST(GETDATE() AS DATE) "
-                + "AND gioBatDau > CAST(GETDATE() AS TIME)))";
-        try (Connection con = moKetNoi();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setString(1, maLLV.trim());
-            if (ps.executeUpdate() == 0) {
-                throw new IllegalStateException("Lịch đã đến giờ bắt đầu hoặc đã bị khóa.");
+        try (Connection con = moKetNoi()) {
+            kiemTraLichChuaBatDau(con, maLLV);
+            String sql = "DELETE FROM LichLamViec WHERE maLLV = ?";
+            try (PreparedStatement ps = con.prepareStatement(sql)) {
+                ps.setString(1, maLLV.trim());
+                if (ps.executeUpdate() == 0) {
+                    throw new IllegalStateException("Lịch đã đến giờ bắt đầu hoặc đã bị khóa.");
+                }
+                return true;
             }
-            return true;
         }
     }
 
@@ -317,14 +341,19 @@ public class LichLamViec_DAO {
     }
 
     private static void kiemTraLichChuaBatDau(Connection con, String maLLV) throws SQLException {
-        String sql = "SELECT 1 FROM LichLamViec WITH (UPDLOCK, HOLDLOCK) "
-                + "WHERE maLLV = ? AND (ngay > CAST(GETDATE() AS DATE) OR "
-                + "(ngay = CAST(GETDATE() AS DATE) "
-                + "AND gioBatDau > CAST(GETDATE() AS TIME)))";
+        String sql = "SELECT ngay, gioBatDau FROM LichLamViec WITH (UPDLOCK, HOLDLOCK) "
+                + "WHERE maLLV = ?";
         try (PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, maLLV);
             try (ResultSet rs = ps.executeQuery()) {
-                if (!rs.next()) {
+                if (!rs.next()
+                        || rs.getDate("ngay") == null
+                        || rs.getTime("gioBatDau") == null) {
+                    throw new IllegalStateException("Lịch đã đến giờ bắt đầu hoặc đã bị khóa.");
+                }
+                java.time.LocalDateTime batDau = rs.getDate("ngay").toLocalDate()
+                        .atTime(rs.getTime("gioBatDau").toLocalTime());
+                if (!batDau.isAfter(java.time.LocalDateTime.now())) {
                     throw new IllegalStateException("Lịch đã đến giờ bắt đầu hoặc đã bị khóa.");
                 }
             }
@@ -335,26 +364,28 @@ public class LichLamViec_DAO {
             throws SQLException {
         String cotNhanSu = lich.getLoaiNhanSu() == LichLamViec_entity.LoaiNhanSu.BAC_SI
                 ? "maBacSi" : "maNhanVien";
-        String sql = "SELECT TOP 1 maLLV FROM LichLamViec WITH (UPDLOCK, HOLDLOCK) "
+        String sql = "SELECT maLLV, gioBatDau, gioKetThuc FROM LichLamViec WITH (UPDLOCK, HOLDLOCK) "
                 + "WHERE " + cotNhanSu + " = ? AND ngay = ? "
-                + "AND (trangThai IS NULL OR trangThai <> N'Đã hủy') "
-                + "AND gioBatDau < ? AND gioKetThuc > ? "
-                + "AND (? IS NULL OR maLLV <> ?)";
+                + "AND (trangThai IS NULL OR trangThai <> N'Đã hủy')";
         try (PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, lich.getMaNhanSu());
             ps.setDate(2, Date.valueOf(lich.getNgay()));
-            ps.setTime(3, Time.valueOf(lich.getGioKetThuc()));
-            ps.setTime(4, Time.valueOf(lich.getGioBatDau()));
-            if (maLLV == null) {
-                ps.setNull(5, java.sql.Types.VARCHAR);
-                ps.setNull(6, java.sql.Types.VARCHAR);
-            } else {
-                ps.setString(5, maLLV);
-                ps.setString(6, maLLV);
-            }
             try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    throw new IllegalArgumentException("Nhân sự đã có lịch trùng trong khoảng thời gian này.");
+                while (rs.next()) {
+                    String maCaHienCo = rs.getString("maLLV");
+                    if (maLLV != null && maLLV.equals(maCaHienCo)) continue;
+                    Time gioBatDauCo = rs.getTime("gioBatDau");
+                    Time gioKetThucCo = rs.getTime("gioKetThuc");
+                    if (gioBatDauCo == null || gioKetThucCo == null) continue;
+
+                    java.time.LocalTime batDauCo = gioBatDauCo.toLocalTime();
+                    java.time.LocalTime ketThucCo = gioKetThucCo.toLocalTime();
+                    boolean trung = lich.getGioBatDau().isBefore(ketThucCo)
+                            && lich.getGioKetThuc().isAfter(batDauCo);
+                    if (trung) {
+                        throw new IllegalArgumentException(
+                                "Nhân sự đã có lịch trùng trong khoảng thời gian này.");
+                    }
                 }
             }
         }

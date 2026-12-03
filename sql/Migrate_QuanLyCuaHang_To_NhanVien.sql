@@ -145,3 +145,30 @@ BEGIN
     ');
 END;
 GO
+
+-- Chuẩn hóa giờ làm việc sang kiểu TIME để tránh lỗi datetime/time khi tạo lịch
+IF EXISTS (
+    SELECT 1
+    FROM sys.columns c
+    JOIN sys.types t ON t.user_type_id = c.user_type_id
+    WHERE c.object_id = OBJECT_ID('LichLamViec')
+      AND c.name = 'gioBatDau'
+      AND t.name <> 'time'
+)
+BEGIN
+    ALTER TABLE LichLamViec ALTER COLUMN gioBatDau TIME NULL;
+END;
+GO
+
+IF EXISTS (
+    SELECT 1
+    FROM sys.columns c
+    JOIN sys.types t ON t.user_type_id = c.user_type_id
+    WHERE c.object_id = OBJECT_ID('LichLamViec')
+      AND c.name = 'gioKetThuc'
+      AND t.name <> 'time'
+)
+BEGIN
+    ALTER TABLE LichLamViec ALTER COLUMN gioKetThuc TIME NULL;
+END;
+GO

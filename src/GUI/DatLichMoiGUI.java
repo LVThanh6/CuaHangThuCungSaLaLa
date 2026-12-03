@@ -553,20 +553,33 @@ public class DatLichMoiGUI extends JPanel {
         txtNgayKham.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
             @Override
             public void insertUpdate(javax.swing.event.DocumentEvent e) {
+                capNhatNguoiTheoNgayKhiHopLe();
                 capNhatTomTat();
             }
 
             @Override
             public void removeUpdate(javax.swing.event.DocumentEvent e) {
+                capNhatNguoiTheoNgayKhiHopLe();
                 capNhatTomTat();
             }
 
             @Override
             public void changedUpdate(javax.swing.event.DocumentEvent e) {
+                capNhatNguoiTheoNgayKhiHopLe();
                 capNhatTomTat();
             }
         });
         nutXemLich.addActionListener(e -> moManHinhXemLich());
+    }
+
+    private void capNhatNguoiTheoNgayKhiHopLe() {
+        if (cboLoaiHen == null) return;
+        try {
+            LocalDate.parse(txtNgayKham.getText().trim(), DINH_DANG_NGAY);
+            capNhatTheoLoaiHen();
+        } catch (DateTimeParseException ignored) {
+            // Không lọc khi người dùng chưa nhập đủ ngày hợp lệ.
+        }
     }
 
     private void capNhatTheoLoaiHen() {
@@ -581,7 +594,9 @@ public class DatLichMoiGUI extends JPanel {
         if (laKham) {
             cboBacSi.addItem("-- Chọn bác sĩ --");
             try {
-                DatLichMoiService.DuLieuTuyChon duLieu = service.taiDuLieuTuyChon();
+                LocalDate ngay = LocalDate.parse(txtNgayKham.getText().trim(), DINH_DANG_NGAY);
+                DatLichMoiService.DuLieuTuyChon duLieu =
+                        service.taiNguoiPhuTrachTheoNgay(ngay, "Khám");
                 for (BacSi_entity bacSi : duLieu.bacSi) {
                     String ten = bacSi.getHoTen() + " (" + bacSi.getMaBacSi() + ")";
                     cboBacSi.addItem(ten);
@@ -600,7 +615,9 @@ public class DatLichMoiGUI extends JPanel {
         } else {
             cboBacSi.addItem("-- Chọn nhân viên --");
             try {
-                DatLichMoiService.DuLieuTuyChon duLieu = service.taiDuLieuTuyChon();
+                LocalDate ngay = LocalDate.parse(txtNgayKham.getText().trim(), DINH_DANG_NGAY);
+                DatLichMoiService.DuLieuTuyChon duLieu =
+                        service.taiNguoiPhuTrachTheoNgay(ngay, "Dịch vụ");
                 for (NhanVien_entity nhanVien : duLieu.nhanVien) {
                     String ten = nhanVien.getHoTen() + " (" + nhanVien.getMaNhanVien() + ")";
                     cboBacSi.addItem(ten);

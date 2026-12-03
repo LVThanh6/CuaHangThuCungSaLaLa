@@ -197,6 +197,9 @@ public class PhieuXuatKhoService {
     }
 
     public LineAdditionResult mergeLine(List<Dong> lines, Dong added, int currentStock) {
+        if (added == null || added.sl <= 0) {
+            throw new IllegalArgumentException("Số lượng xuất phải lớn hơn 0.");
+        }
         for (Dong line : lines) {
             if (!line.ma.equals(added.ma)) continue;
             if (line.sl + added.sl > currentStock) {
@@ -213,6 +216,7 @@ public class PhieuXuatKhoService {
     }
 
     public Dong taoDong(CatalogItem item, int quantity) {
+        if (quantity <= 0) throw new IllegalArgumentException("Số lượng xuất phải lớn hơn 0.");
         return new Dong(item.ma, item.ten, item.donVi, quantity, item.giaNhap);
     }
 

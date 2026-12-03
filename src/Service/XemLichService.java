@@ -1,6 +1,7 @@
 package Service;
 
 import dao.DichVu_DAO;
+import dao.LichLamViec_DAO;
 import dao.LichHen_DAO;
 import dao.NhanVien_DAO;
 import dao.BacSi_DAO;
@@ -29,20 +30,27 @@ public class XemLichService {
     private final NhanVien_DAO nhanVienDao;
     private final DichVu_DAO dichVuDao;
     private final BacSi_DAO bacSiDao;
+    private final LichLamViec_DAO lichLamViecDao;
 
     public XemLichService() {
-        this(new LichHen_DAO(), new NhanVien_DAO(), new DichVu_DAO(), new BacSi_DAO());
+        this(new LichHen_DAO(), new NhanVien_DAO(), new DichVu_DAO(),
+                new BacSi_DAO(), new LichLamViec_DAO());
     }
 
     XemLichService(LichHen_DAO lichHenDao, NhanVien_DAO nhanVienDao, DichVu_DAO dichVuDao) {
-        this(lichHenDao, nhanVienDao, dichVuDao, new BacSi_DAO());
+        this(lichHenDao, nhanVienDao, dichVuDao, new BacSi_DAO(), new LichLamViec_DAO());
     }
     XemLichService(LichHen_DAO lichHenDao, NhanVien_DAO nhanVienDao, DichVu_DAO dichVuDao,
             BacSi_DAO bacSiDao) {
+        this(lichHenDao, nhanVienDao, dichVuDao, bacSiDao, new LichLamViec_DAO());
+    }
+    XemLichService(LichHen_DAO lichHenDao, NhanVien_DAO nhanVienDao, DichVu_DAO dichVuDao,
+            BacSi_DAO bacSiDao, LichLamViec_DAO lichLamViecDao) {
         this.lichHenDao = lichHenDao;
         this.nhanVienDao = nhanVienDao;
         this.dichVuDao = dichVuDao;
         this.bacSiDao = bacSiDao;
+        this.lichLamViecDao = lichLamViecDao;
     }
 
     //taiDuLieu() / taiNhanVien() / taiDichVu()
@@ -57,6 +65,24 @@ public class XemLichService {
 
     public List<BacSi_entity> taiBacSi() throws SQLException {
         return bacSiDao.getAll();
+    }
+
+    public List<NhanVien_entity> taiNhanVienCoCa(LocalDate ngay) throws SQLException {
+        java.util.Set<String> maCoCa = lichLamViecDao.getMaNhanVienCoCa(ngay);
+        List<NhanVien_entity> ketQua = new ArrayList<>();
+        for (NhanVien_entity nhanVien : nhanVienDao.getAll()) {
+            if (maCoCa.contains(nhanVien.getMaNhanVien())) ketQua.add(nhanVien);
+        }
+        return ketQua;
+    }
+
+    public List<BacSi_entity> taiBacSiCoCa(LocalDate ngay) throws SQLException {
+        java.util.Set<String> maCoCa = lichLamViecDao.getMaBacSiCoCa(ngay);
+        List<BacSi_entity> ketQua = new ArrayList<>();
+        for (BacSi_entity bacSi : bacSiDao.getAll()) {
+            if (maCoCa.contains(bacSi.getMaBacSi())) ketQua.add(bacSi);
+        }
+        return ketQua;
     }
 
     public List<DichVu_entity> taiDichVu() {
@@ -163,7 +189,12 @@ public class XemLichService {
         }
         String lyDo = thongTin.lyDo.trim();
         String loaiHen = thongTin.loaiHen.trim();
-        boolean hopLeNguoiPhuTrach = "Khám".equalsIgnoreCase(loaiHen)
+        if ("Khám bệnh".equalsIgnoreCase(loaiHen)) loaiHen = "Khám";
+        if (!"Khám".equalsIgnoreCase(loaiHen) && !"Dịch vụ".equalsIgnoreCase(loaiHen)) {
+            throw new IllegalArgumentException("Loại hẹn chỉ được là Dịch vụ hoặc Khám.");
+        }
+        boolean laKham = "Khám".equalsIgnoreCase(loaiHen);
+        boolean hopLeNguoiPhuTrach = laKham
                 ? thongTin.bacSi != null
                 : thongTin.nhanVien != null;
         if (ngayGio.isBefore(LocalDateTime.now()) || !hopLeNguoiPhuTrach
@@ -171,9 +202,17 @@ public class XemLichService {
             throw new IllegalArgumentException(
                     "Thời gian phải ở tương lai; nhân viên, nội dung và loại hẹn là bắt buộc.");
         }
+        if (thongTin.dichVu != null) {
+            String loaiDichVu = thongTin.dichVu.getLoaiDV();
+            if (loaiDichVu != null
+                    && ((laKham && !"Khám".equalsIgnoreCase(loaiDichVu))
+                        || (!laKham && !"Dịch vụ".equalsIgnoreCase(loaiDichVu)))) {
+                throw new IllegalArgumentException("Loại hẹn không phù hợp với loại dịch vụ đã chọn.");
+            }
+        }
         lich.setNgayGio(ngayGio);
-        lich.setNhanVien(thongTin.nhanVien);
-        lich.setBacSi(thongTin.bacSi);
+        lich.setNhanVien(laKham ? null : thongTin.nhanVien);
+        lich.setBacSi(laKham ? thongTin.bacSi : null);
         lich.setLyDo(lyDo);
         lich.setLoaiHen(loaiHen);
         lich.setDichVu(thongTin.dichVu);

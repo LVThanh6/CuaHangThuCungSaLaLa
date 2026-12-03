@@ -1,6 +1,7 @@
 package Service;
 
 import dao.BacSi_DAO;
+import dao.LichLamViec_DAO;
 import dao.DichVu_DAO;
 import dao.HoSoSucKhoe_DAO;
 import dao.KhachHang_DAO;
@@ -34,15 +35,17 @@ public class DatLichMoiService {
     private final DichVu_DAO dichVuDao;
     private final HoSoSucKhoe_DAO hoSoDao;
     private final BacSi_DAO bacSiDao;
+    private final LichLamViec_DAO lichLamViecDao;
 
     public DatLichMoiService() {
         this(new LichHen_DAO(), new KhachHang_DAO(), new ThuCung_DAO(),
-                new NhanVien_DAO(), new DichVu_DAO(), new HoSoSucKhoe_DAO(), new BacSi_DAO());
+                new NhanVien_DAO(), new DichVu_DAO(), new HoSoSucKhoe_DAO(),
+                new BacSi_DAO(), new LichLamViec_DAO());
     }
 
     DatLichMoiService(LichHen_DAO lichHenDao, KhachHang_DAO khachHangDao,
             ThuCung_DAO thuCungDao, NhanVien_DAO nhanVienDao, DichVu_DAO dichVuDao,
-            HoSoSucKhoe_DAO hoSoDao, BacSi_DAO bacSiDao) {
+            HoSoSucKhoe_DAO hoSoDao, BacSi_DAO bacSiDao, LichLamViec_DAO lichLamViecDao) {
         this.lichHenDao = lichHenDao;
         this.khachHangDao = khachHangDao;
         this.thuCungDao = thuCungDao;
@@ -50,12 +53,14 @@ public class DatLichMoiService {
         this.dichVuDao = dichVuDao;
         this.hoSoDao = hoSoDao;
         this.bacSiDao = bacSiDao;
+        this.lichLamViecDao = lichLamViecDao;
     }
 
     DatLichMoiService(LichHen_DAO lichHenDao, KhachHang_DAO khachHangDao,
             ThuCung_DAO thuCungDao, NhanVien_DAO nhanVienDao, DichVu_DAO dichVuDao,
             HoSoSucKhoe_DAO hoSoDao) {
-        this(lichHenDao, khachHangDao, thuCungDao, nhanVienDao, dichVuDao, hoSoDao, new BacSi_DAO());
+        this(lichHenDao, khachHangDao, thuCungDao, nhanVienDao, dichVuDao, hoSoDao,
+                new BacSi_DAO(), new LichLamViec_DAO());
     }
 
     //Nạp danh sách Nhân viên và Dịch vụ (tự động loại bỏ các dịch vụ đang bị khóa/ngưng hoạt động).
@@ -69,6 +74,24 @@ public class DatLichMoiService {
             }
         }
         return new DuLieuTuyChon(nhanVien, bacSi, dichVu);
+    }
+
+    public DuLieuTuyChon taiNguoiPhuTrachTheoNgay(LocalDate ngay, String loaiHen) throws SQLException {
+        DuLieuTuyChon tatCa = taiDuLieuTuyChon();
+        List<NhanVien_entity> nhanVienCoCa = new ArrayList<>();
+        List<BacSi_entity> bacSiCoCa = new ArrayList<>();
+        if ("Khám".equalsIgnoreCase(loaiHen)) {
+            java.util.Set<String> maCoCa = lichLamViecDao.getMaBacSiCoCa(ngay);
+            for (BacSi_entity bacSi : tatCa.bacSi) {
+                if (maCoCa.contains(bacSi.getMaBacSi())) bacSiCoCa.add(bacSi);
+            }
+        } else {
+            java.util.Set<String> maCoCa = lichLamViecDao.getMaNhanVienCoCa(ngay);
+            for (NhanVien_entity nhanVien : tatCa.nhanVien) {
+                if (maCoCa.contains(nhanVien.getMaNhanVien())) nhanVienCoCa.add(nhanVien);
+            }
+        }
+        return new DuLieuTuyChon(nhanVienCoCa, bacSiCoCa, tatCa.dichVu);
     }
 
     //Nhận số điện thoại nhập vào, lọc bỏ ký tự thừa, tìm và trả về đúng thông tin chủ nuôi.

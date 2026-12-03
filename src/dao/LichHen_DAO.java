@@ -153,14 +153,14 @@ public class LichHen_DAO {
         try (PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, lh.getThuCung() != null ? lh.getThuCung().getMaTC() : null);
             ps.setString(2, lh.getKhachHang() != null ? lh.getKhachHang().getMaKH() : null);
-            if (lh.getNhanVien() != null) {
-                ps.setString(3, lh.getNhanVien().getMaNhanVien());
-            } else {
+            boolean laKham = "Khám".equalsIgnoreCase(lh.getLoaiHen());
+            if (laKham) {
                 ps.setNull(3, Types.VARCHAR);
-            }
-            if (lh.getBacSi() != null) {
-                ps.setString(4, lh.getBacSi().getMaBacSi());
+                if (lh.getBacSi() != null) ps.setString(4, lh.getBacSi().getMaBacSi());
+                else ps.setNull(4, Types.VARCHAR);
             } else {
+                if (lh.getNhanVien() != null) ps.setString(3, lh.getNhanVien().getMaNhanVien());
+                else ps.setNull(3, Types.VARCHAR);
                 ps.setNull(4, Types.VARCHAR);
             }
 

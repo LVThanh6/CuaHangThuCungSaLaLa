@@ -11,6 +11,7 @@ import entity.BacSi_entity;
 import java.io.IOException;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -692,14 +693,14 @@ public class XemLichGUI extends JPanel {
                         "Không tìm thấy", JOptionPane.WARNING_MESSAGE);
                 return;
             }
-            List<NhanVien_entity> nhanVien = service.taiNhanVien();
-            List<BacSi_entity> bacSi = service.taiBacSi();
+            final LichHen_entity lichDangSua = lich;
             List<DichVu_entity> dichVu = service.taiDichVu();
             JTextField txtNgayGio = new JTextField(DINH_DANG_NGAY_GIO.format(lich.getNgayGio()));
             JTextField txtLyDo = new JTextField(lich.getLyDo());
-            JTextField txtLoaiHen = new JTextField(lich.getLoaiHen());
+            JComboBox<String> cboLoaiHen = new JComboBox<>(new String[] { "Dịch vụ", "Khám" });
+            cboLoaiHen.setSelectedItem("Khám".equalsIgnoreCase(lich.getLoaiHen()) ? "Khám" : "Dịch vụ");
             javax.swing.JTextArea txtGhiChu = new javax.swing.JTextArea(lich.getGhiChu(), 3, 25);
-            JComboBox<NhanVien_entity> cboNhanVien = new JComboBox<>(nhanVien.toArray(new NhanVien_entity[0]));
+            JComboBox<NhanVien_entity> cboNhanVien = new JComboBox<>();
             cboNhanVien.setRenderer(new DefaultListCellRenderer() {
                 @Override
                 public Component getListCellRendererComponent(JList<?> list, Object value, int index,
@@ -710,12 +711,7 @@ public class XemLichGUI extends JPanel {
                     return this;
                 }
             });
-            for (int i = 0; i < cboNhanVien.getItemCount(); i++) {
-                if (lich.getNhanVien() != null && lich.getNhanVien().getMaNhanVien()
-                        .equals(cboNhanVien.getItemAt(i).getMaNhanVien()))
-                    cboNhanVien.setSelectedIndex(i);
-            }
-            JComboBox<BacSi_entity> cboBacSi = new JComboBox<>(bacSi.toArray(new BacSi_entity[0]));
+            JComboBox<BacSi_entity> cboBacSi = new JComboBox<>();
             cboBacSi.setRenderer(new DefaultListCellRenderer() {
                 @Override
                 public Component getListCellRendererComponent(JList<?> list, Object value, int index,
@@ -726,12 +722,7 @@ public class XemLichGUI extends JPanel {
                     return this;
                 }
             });
-            for (int i = 0; i < cboBacSi.getItemCount(); i++) {
-                if (lich.getBacSi() != null && lich.getBacSi().getMaBacSi()
-                        .equals(cboBacSi.getItemAt(i).getMaBacSi()))
-                    cboBacSi.setSelectedIndex(i);
-            }
-            JComboBox<DichVu_entity> cboDichVu = new JComboBox<>(dichVu.toArray(new DichVu_entity[0]));
+            JComboBox<DichVu_entity> cboDichVu = new JComboBox<>();
             cboDichVu.setRenderer(new DefaultListCellRenderer() {
                 @Override
                 public Component getListCellRendererComponent(JList<?> list, Object value, int index,
@@ -742,14 +733,68 @@ public class XemLichGUI extends JPanel {
                     return this;
                 }
             });
-            cboDichVu.insertItemAt(null, 0);
-            cboDichVu.setSelectedIndex(0);
-            if (lich.getDichVu() != null) {
-                for (int i = 1; i < cboDichVu.getItemCount(); i++) {
-                    if (lich.getDichVu().getMaDV().equals(cboDichVu.getItemAt(i).getMaDV()))
-                        cboDichVu.setSelectedIndex(i);
+            Runnable capNhatTheoNgay = () -> {
+                try {
+                    LocalDate ngay = LocalDateTime.parse(
+                            txtNgayGio.getText().trim(), DINH_DANG_NGAY_GIO).toLocalDate();
+                    String loai = String.valueOf(cboLoaiHen.getSelectedItem());
+                    boolean laKham = "Khám".equals(loai);
+                    cboNhanVien.removeAllItems();
+                    cboBacSi.removeAllItems();
+                    cboDichVu.removeAllItems();
+                    cboDichVu.addItem(null);
+                    if (laKham) {
+                        for (BacSi_entity item : service.taiBacSiCoCa(ngay)) {
+                            cboBacSi.addItem(item);
+                        }
+                        for (DichVu_entity item : dichVu) {
+                            if ("Khám".equalsIgnoreCase(item.getLoaiDV()))
+                                cboDichVu.addItem(item);
+                        }
+                    } else {
+                        for (NhanVien_entity item : service.taiNhanVienCoCa(ngay)) {
+                            cboNhanVien.addItem(item);
+                        }
+                        for (DichVu_entity item : dichVu) {
+                            if ("Dịch vụ".equalsIgnoreCase(item.getLoaiDV()))
+                                cboDichVu.addItem(item);
+                        }
+                    }
+                    cboNhanVien.setEnabled(!laKham);
+                    cboBacSi.setEnabled(laKham);
+                    if (lichDangSua.getNhanVien() != null && !laKham) {
+                        for (int i = 0; i < cboNhanVien.getItemCount(); i++) {
+                            if (lichDangSua.getNhanVien().getMaNhanVien()
+                                    .equals(cboNhanVien.getItemAt(i).getMaNhanVien()))
+                                cboNhanVien.setSelectedIndex(i);
+                        }
+                    }
+                    if (lichDangSua.getBacSi() != null && laKham) {
+                        for (int i = 0; i < cboBacSi.getItemCount(); i++) {
+                            if (lichDangSua.getBacSi().getMaBacSi()
+                                    .equals(cboBacSi.getItemAt(i).getMaBacSi()))
+                                cboBacSi.setSelectedIndex(i);
+                        }
+                    }
+                    if (lichDangSua.getDichVu() != null) {
+                        for (int i = 1; i < cboDichVu.getItemCount(); i++) {
+                            if (lichDangSua.getDichVu().getMaDV().equals(cboDichVu.getItemAt(i).getMaDV()))
+                                cboDichVu.setSelectedIndex(i);
+                        }
+                    }
+                } catch (RuntimeException | SQLException ex) {
+                    JOptionPane.showMessageDialog(this,
+                            "Không thể lọc nhân sự theo ngày: " + ex.getMessage(),
+                            "Lỗi", JOptionPane.WARNING_MESSAGE);
                 }
-            }
+            };
+            cboLoaiHen.addActionListener(e -> capNhatTheoNgay.run());
+            txtNgayGio.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+                @Override public void insertUpdate(javax.swing.event.DocumentEvent e) { capNhatTheoNgay.run(); }
+                @Override public void removeUpdate(javax.swing.event.DocumentEvent e) { capNhatTheoNgay.run(); }
+                @Override public void changedUpdate(javax.swing.event.DocumentEvent e) { capNhatTheoNgay.run(); }
+            });
+            capNhatTheoNgay.run();
             JPanel form = new JPanel(new GridLayout(0, 2, 8, 8));
             form.add(new JLabel("Thời gian (dd/MM/yyyy HH:mm):"));
             form.add(txtNgayGio);
@@ -760,7 +805,7 @@ public class XemLichGUI extends JPanel {
             form.add(new JLabel("Nội dung:"));
             form.add(txtLyDo);
             form.add(new JLabel("Loại hẹn:"));
-            form.add(txtLoaiHen);
+            form.add(cboLoaiHen);
             form.add(new JLabel("Dịch vụ:"));
             form.add(cboDichVu);
             form.add(new JLabel("Ghi chú:"));
@@ -771,7 +816,8 @@ public class XemLichGUI extends JPanel {
             NhanVien_entity nv = (NhanVien_entity) cboNhanVien.getSelectedItem();
             BacSi_entity bs = (BacSi_entity) cboBacSi.getSelectedItem();
             if (service.capNhat(lich, new XemLichService.ThongTinCapNhat(
-                    txtNgayGio.getText(), nv, bs, txtLyDo.getText(), txtLoaiHen.getText(),
+                    txtNgayGio.getText(), nv, bs, txtLyDo.getText(),
+                    String.valueOf(cboLoaiHen.getSelectedItem()),
                     (DichVu_entity) cboDichVu.getSelectedItem(), txtGhiChu.getText()))) {
                 JOptionPane.showMessageDialog(this, "Đã cập nhật lịch hẹn.",
                         "Thành công", JOptionPane.INFORMATION_MESSAGE);
@@ -783,7 +829,7 @@ public class XemLichGUI extends JPanel {
         } catch (IllegalArgumentException e) {
             JOptionPane.showMessageDialog(this, e.getMessage(),
                     "Dữ liệu không hợp lệ", JOptionPane.WARNING_MESSAGE);
-        } catch (SQLException | RuntimeException e) {
+        } catch (RuntimeException e) {
             JOptionPane.showMessageDialog(this, "Lỗi sửa lịch hẹn: " + e.getMessage(),
                     "Lỗi", JOptionPane.ERROR_MESSAGE);
         }
