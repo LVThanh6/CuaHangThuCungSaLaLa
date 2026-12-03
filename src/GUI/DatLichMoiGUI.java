@@ -151,6 +151,10 @@ public class DatLichMoiGUI extends JPanel {
         capNhatTomTat();
     }
 
+    public static String[] danhSachGioKham() {
+        return DANH_SACH_GIO_KHAM.clone();
+    }
+
     //Hàm gốc định hình toàn bộ màn hình, chia giao diện thành phần đầu trang và thân trang
     private void khoiTaoGiaoDien() {
         setLayout(new BorderLayout());

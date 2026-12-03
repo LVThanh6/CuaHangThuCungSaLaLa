@@ -14,9 +14,11 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.text.Normalizer;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.io.BufferedWriter;
 import java.io.File;
 import java.io.IOException;
@@ -97,7 +99,13 @@ public class XemLichService {
     //Lọc danh sách lịch hẹn theo nhân viên, trạng thái và khoảng ngày.
     public List<LichHen_entity> loc(List<LichHen_entity> danhSach, String nhanVienChon,
             String trangThaiChon, LocalDate tuNgay, LocalDate denNgay) {
+        return loc(danhSach, nhanVienChon, trangThaiChon, tuNgay, denNgay, "");
+    }
+
+    public List<LichHen_entity> loc(List<LichHen_entity> danhSach, String nhanVienChon,
+            String trangThaiChon, LocalDate tuNgay, LocalDate denNgay, String tuKhoa) {
         List<LichHen_entity> ketQua = new ArrayList<>();
+        String tuKhoaChuanHoa = chuanHoa(tuKhoa);
         for (LichHen_entity lich : danhSach) {
             if (lich == null) continue;
             String maNhanVien = lich.getNhanVien() == null ? "" : lich.getNhanVien().getMaNhanVien();
@@ -112,9 +120,37 @@ public class XemLichService {
                     || trangThaiChon.equals(trangThai);
             boolean locNgay = (tuNgay == null || (ngay != null && !ngay.isBefore(tuNgay)))
                     && (denNgay == null || (ngay != null && !ngay.isAfter(denNgay)));
-            if (locNhanVien && locTrangThai && locNgay) ketQua.add(lich);
+            boolean locTuKhoa = khopTuKhoa(lich, tuKhoaChuanHoa);
+            if (locNhanVien && locTrangThai && locNgay && locTuKhoa) ketQua.add(lich);
         }
         return ketQua;
+    }
+
+    private boolean khopTuKhoa(LichHen_entity lich, String tuKhoa) {
+        if (tuKhoa.isEmpty()) return true;
+        String nhanVien = lich.getNhanVien() == null ? "" : giaTri(lich.getNhanVien().getHoTen());
+        String bacSi = lich.getBacSi() == null ? "" : giaTri(lich.getBacSi().getHoTen());
+        String khachHang = lich.getKhachHang() == null ? "" : giaTri(lich.getKhachHang().getHoTen());
+        String soDienThoai = lich.getKhachHang() == null ? "" : giaTri(lich.getKhachHang().getSdt());
+        String thuCung = lich.getThuCung() == null ? "" : giaTri(lich.getThuCung().getTenTC());
+        String thongTin = chuanHoa(String.join(" ", nhanVien, bacSi, khachHang, soDienThoai, thuCung));
+        for (String tu : tuKhoa.split("\\s+")) {
+            if (!thongTin.contains(tu)) return false;
+        }
+        return true;
+    }
+
+    private String giaTri(String giaTri) {
+        return giaTri == null ? "" : giaTri;
+    }
+
+    private String chuanHoa(String giaTri) {
+        return Normalizer.normalize(giaTri == null ? "" : giaTri, Normalizer.Form.NFD)
+                .replace('đ', 'd')
+                .replace('Đ', 'D')
+                .replaceAll("\\p{M}+", "")
+                .toLowerCase(Locale.ROOT)
+                .trim();
     }
 
     //Thống kê số lượng lịch hẹn trong ngày hôm nay, phân loại theo trạng thái (Tổng, Chờ khám, Đang khám, Đã khám, Đã hủy)
