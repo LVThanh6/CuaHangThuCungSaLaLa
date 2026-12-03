@@ -44,7 +44,6 @@ public class DichVu extends JPanel {
     private DefaultTableModel model;
     private JButton btnChinhSua, btnThietLapGia, btnXoa;
     private final JLabel[] giaTri = new JLabel[4], phu = new JLabel[4];
-    private JLabel lblThongTin;
 
     public DichVu() {
         setLayout(new BorderLayout(0, 16));
@@ -83,8 +82,6 @@ public class DichVu extends JPanel {
         trai.add(nhan("Dịch vụ / Danh sách dịch vụ", 12, false, RangBuocGiaoDien.MAU_CHU_PHU));
         trai.add(Box.createVerticalStrut(6));
         trai.add(nhan("Danh sách dịch vụ", 26, true, RangBuocGiaoDien.MAU_CHU_CHINH));
-        trai.add(nhan("Quản lý danh mục, giá bán và trạng thái cung cấp dịch vụ tại SALALA (Dữ liệu thật CSDL).", 12,
-                false, RangBuocGiaoDien.MAU_CHU_PHU));
 
         JButton btnThem = nut("Thêm dịch vụ", true);
         btnThem.setPreferredSize(new Dimension(142, 40));
@@ -308,19 +305,11 @@ public class DichVu extends JPanel {
         sp.setBorder(BorderFactory.createMatteBorder(1, 0, 1, 0, RangBuocGiaoDien.MAU_DUONG_VIEN));
         sp.getViewport().setBackground(RangBuocGiaoDien.MAU_NEN_THE);
 
-        lblThongTin = nhan(" ", 12, false, RangBuocGiaoDien.MAU_CHU_PHU);
-
-        JPanel footer = new JPanel(new BorderLayout());
-        footer.setOpaque(false);
-        footer.setBorder(new EmptyBorder(10, 20, 10, 20));
-        footer.add(lblThongTin, BorderLayout.WEST);
-
         JPanel the = new JPanel(new BorderLayout());
         the.setBackground(RangBuocGiaoDien.MAU_NEN_THE);
         the.setBorder(new LineBorder(RangBuocGiaoDien.MAU_DUONG_VIEN));
         the.add(toolbar, BorderLayout.NORTH);
         the.add(sp, BorderLayout.CENTER);
-        the.add(footer, BorderLayout.SOUTH);
         return the;
     }
 
@@ -343,8 +332,6 @@ public class DichVu extends JPanel {
         for (DichVuData d : hienTai)
             model.addRow(new Object[] { d.ma, d, d.moTa, d.phut + " phút", dinhDangGia(d.gia), d, d });
 
-        lblThongTin.setText(loc.isEmpty() ? "Không có dịch vụ phù hợp"
-                : "Hiển thị tất cả " + loc.size() + " dịch vụ từ cơ sở dữ liệu");
         capNhatThongKe();
         capNhatNutThaoTac();
     }

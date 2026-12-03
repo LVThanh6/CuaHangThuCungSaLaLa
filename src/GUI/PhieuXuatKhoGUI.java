@@ -71,7 +71,7 @@ public class PhieuXuatKhoGUI extends JPanel {
     private String tenNhanVienHienTai = null;
 
     // ===== Thành phần =====
-    private JLabel lblTongPhieu, lblDaXuat, lblNhap, lblGiaTri, lblShowing;
+    private JLabel lblTongPhieu, lblDaXuat, lblNhap, lblGiaTri;
     private SearchField txtSearch;
     private RoundButton btnDate;
     private JComboBox<String> cboTrangThai;
@@ -136,17 +136,11 @@ public class PhieuXuatKhoGUI extends JPanel {
         JLabel t = new JLabel("Quản lý xuất kho");
         t.setFont(new Font(FONT, Font.BOLD, 22));
         t.setForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
-        JLabel s = new JLabel("Theo dõi phiếu xuất vật tư, lý do sử dụng và giá trị xuất kho.");
-        s.setFont(new Font(FONT, Font.PLAIN, 12));
-        s.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
         bc.setAlignmentX(LEFT_ALIGNMENT);
         t.setAlignmentX(LEFT_ALIGNMENT);
-        s.setAlignmentX(LEFT_ALIGNMENT);
         left.add(bc);
         left.add(Box.createVerticalStrut(2));
         left.add(t);
-        left.add(Box.createVerticalStrut(2));
-        left.add(s);
 
         RoundButton btnLap = new RoundButton("+  Lập phiếu xuất kho", RangBuocGiaoDien.MAU_CHU_DAO, RangBuocGiaoDien.MAU_CHU_DAO, RangBuocGiaoDien.MAU_NEN_THE);
         btnLap.addActionListener(e -> lapPhieu());
@@ -365,32 +359,8 @@ public class PhieuXuatKhoGUI extends JPanel {
         sp.getViewport().setBackground(RangBuocGiaoDien.MAU_NEN_THE);
         sp.getVerticalScrollBar().setUnitIncrement(16);
 
-        // ---- thông tin bên dưới bảng ----
-        lblShowing = new JLabel();
-        lblShowing.setFont(new Font(FONT, Font.PLAIN, 12));
-        lblShowing.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
-        JLabel note = new JLabel("Giá trị tính theo giá nhập hiện tại · Chỉ phiếu Đã xuất được trừ tồn kho");
-        note.setFont(new Font(FONT, Font.PLAIN, 11));
-        note.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
-        JPanel footLeft = new JPanel();
-        footLeft.setOpaque(false);
-        footLeft.setLayout(new BoxLayout(footLeft, BoxLayout.Y_AXIS));
-        lblShowing.setAlignmentX(LEFT_ALIGNMENT);
-        note.setAlignmentX(LEFT_ALIGNMENT);
-        footLeft.add(lblShowing);
-        footLeft.add(Box.createVerticalStrut(2));
-        footLeft.add(note);
-
-        JPanel foot = new JPanel(new BorderLayout());
-        foot.setOpaque(false);
-        foot.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(1, 0, 0, 0, RangBuocGiaoDien.MAU_DUONG_VIEN),
-                new EmptyBorder(10, 16, 10, 12)));
-        foot.add(footLeft, BorderLayout.WEST);
-
         box.add(filter, BorderLayout.NORTH);
         box.add(sp, BorderLayout.CENTER);
-        box.add(foot, BorderLayout.SOUTH);
         return box;
     }
 
@@ -404,15 +374,15 @@ public class PhieuXuatKhoGUI extends JPanel {
     }
 
     /**
-     * Đọc lại toàn bộ phiếu từ CSDL SALALA rồi hiển thị. Báo lỗi ở chân bảng nếu
+     * Đọc lại toàn bộ phiếu từ CSDL SALALA rồi hiển thị. Báo lỗi nếu
      * không đọc được.
      */
     private void taiLaiTuDB() {
         boolean ok = service.reload();
         reload(true);
         if (!ok) {
-            lblShowing.setText("Không đọc được dữ liệu từ CSDL SALALA: " + service.getLastError());
-            lblShowing.setForeground(RangBuocGiaoDien.MAU_NGUY_HIEM_CHU);
+            JOptionPane.showMessageDialog(this, "Không đọc được dữ liệu từ CSDL SALALA:\n" + service.getLastError(),
+                    "Lỗi CSDL", JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -432,10 +402,6 @@ public class PhieuXuatKhoGUI extends JPanel {
             model.addRow(new Object[] { p.so, p.ngay.format(DF), p.nhanVien, p.lyDo,
                     p.dong.size(), PhieuXuatKhoService.tongTien(p), p.tt.text });
         }
-        lblShowing.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
-        lblShowing.setText(filtered.isEmpty()
-                ? "Không có phiếu xuất kho nào"
-                : "Hiển thị tất cả " + filtered.size() + " phiếu xuất kho");
         refreshStats();
     }
 

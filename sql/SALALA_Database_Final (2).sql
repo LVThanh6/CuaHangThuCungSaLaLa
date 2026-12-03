@@ -36,12 +36,13 @@ CREATE TABLE TaiKhoan
     vaiTro       NVARCHAR(50) NOT NULL,
     trangThai    BIT          NOT NULL DEFAULT 1,
 
+
     CONSTRAINT PK_TaiKhoan PRIMARY KEY (maTK),
     CONSTRAINT UQ_TaiKhoan_TenDangNhap UNIQUE (tenDangNhap)
 );
 GO
 
--- 3. NHÂN VIÊN
+
 CREATE TABLE NhanVien
 (
     maNhanVien   VARCHAR(20)   NOT NULL,
@@ -60,6 +61,11 @@ CREATE TABLE NhanVien
 );
 GO
 CREATE UNIQUE INDEX UQ_NhanVien_TaiKhoan ON NhanVien(maTK) WHERE maTK IS NOT NULL;
+GO
+
+ALTER TABLE TaiKhoan
+ADD CONSTRAINT FK_TaiKhoan_NhanVienQuanLy
+    FOREIGN KEY (maNhanVienQuanLy) REFERENCES NhanVien(maNhanVien);
 GO
 
 -- CHUYÊN NGÀNH BÁC SĨ 
@@ -721,7 +727,7 @@ SELECT n FROM x OPTION (MAXRECURSION 0);
 GO
 
 -- 1. TÀI KHOẢN (46 tài khoản: 1 Admin, 15 Quản lý, 15 Nhân viên, 15 Bác sĩ)
-INSERT INTO TaiKhoan (maTK, tenDangNhap, matKhau, vaiTro, trangThai)
+
 SELECT
     'TK' + dbo.fn_C3(n),
     CASE
@@ -743,7 +749,7 @@ SELECT
 FROM #N WHERE n <= 46;
 GO
 
--- 2. QUẢN LÝ (lưu chung trong bảng NhânVien, chức vụ phân biệt theo vai trò)
+
 INSERT INTO NhanVien (maNhanVien, maTK, hoTen, chucVu, sdt, diaChi, ngaySinh, gioiTinh, luongCoBan)
 SELECT 'NV' + dbo.fn_C3(nums.n + 15), 'TK' + dbo.fn_C3(nums.n + 1), v.hoTen, N'Quản lý',
        '0901000' + dbo.fn_C3(nums.n), N'Quận Gò Vấp, TP.HCM',
@@ -760,6 +766,7 @@ JOIN (VALUES
 ) v(n, hoTen) ON v.n = nums.n
 WHERE nums.n <= 15;
 GO
+
 
 -- 3. NHÂN VIÊN (15 nhân viên: 5 bán hàng, 5 dịch vụ, 5 quản lý kho)
 WITH NhanVien_Temp AS (

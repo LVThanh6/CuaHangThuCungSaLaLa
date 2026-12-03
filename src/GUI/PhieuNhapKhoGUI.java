@@ -66,7 +66,7 @@ public class PhieuNhapKhoGUI extends JPanel {
     private JComboBox<String> cboTrangThai;
     private JTable table;
     private DefaultTableModel model;
-    private JLabel lblShowing;
+    private boolean daBaoLoiKetNoi;
 
     /**
      * @deprecated Danh mục vật tư và tồn kho giờ lấy trực tiếp từ CSDL; hai tham số
@@ -120,14 +120,8 @@ public class PhieuNhapKhoGUI extends JPanel {
         JLabel t = new JLabel("Phiếu nhập kho");
         t.setFont(new Font(FONT, Font.BOLD, 18));
         t.setForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
-        JLabel s = new JLabel("Tạo mới, xem, sửa và xác nhận phiếu nhập kho cho vật tư");
-        s.setFont(new Font(FONT, Font.PLAIN, 12));
-        s.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
         t.setAlignmentX(LEFT_ALIGNMENT);
-        s.setAlignmentX(LEFT_ALIGNMENT);
         left.add(t);
-        left.add(Box.createVerticalStrut(2));
-        left.add(s);
 
         JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         right.setOpaque(false);
@@ -269,32 +263,8 @@ public class PhieuNhapKhoGUI extends JPanel {
         sp.getViewport().setBackground(RangBuocGiaoDien.MAU_NEN_THE);
         sp.getVerticalScrollBar().setUnitIncrement(16);
 
-        // Thông tin bên dưới bảng
-        lblShowing = new JLabel();
-        lblShowing.setFont(new Font(FONT, Font.PLAIN, 12));
-        lblShowing.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
-        JLabel note = new JLabel("Tồn kho chỉ được cập nhật sau khi xác nhận phiếu nhập.");
-        note.setFont(new Font(FONT, Font.PLAIN, 11));
-        note.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
-        JPanel chanTrai = new JPanel();
-        chanTrai.setOpaque(false);
-        chanTrai.setLayout(new BoxLayout(chanTrai, BoxLayout.Y_AXIS));
-        lblShowing.setAlignmentX(LEFT_ALIGNMENT);
-        note.setAlignmentX(LEFT_ALIGNMENT);
-        chanTrai.add(lblShowing);
-        chanTrai.add(Box.createVerticalStrut(2));
-        chanTrai.add(note);
-
-        JPanel chan = new JPanel(new BorderLayout());
-        chan.setOpaque(false);
-        chan.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(1, 0, 0, 0, RangBuocGiaoDien.MAU_DUONG_VIEN),
-                new EmptyBorder(10, 16, 10, 12)));
-        chan.add(chanTrai, BorderLayout.WEST);
-
         box.add(filter, BorderLayout.NORTH);
         box.add(sp, BorderLayout.CENTER);
-        box.add(chan, BorderLayout.SOUTH);
         return box;
     }
 
@@ -322,11 +292,13 @@ public class PhieuNhapKhoGUI extends JPanel {
             });
         }
 
-        lblShowing.setText(!service.isConnected()
-                ? "Không kết nối được CSDL SALALA - hãy kiểm tra SQL Server"
-                : filtered.isEmpty()
-                        ? "Không có phiếu nhập nào"
-                        : "Hiển thị tất cả " + filtered.size() + " phiếu nhập");
+        if (!service.isConnected() && !daBaoLoiKetNoi) {
+            daBaoLoiKetNoi = true;
+            JOptionPane.showMessageDialog(this, "Không kết nối được CSDL SALALA - hãy kiểm tra SQL Server",
+                    "Lỗi CSDL", JOptionPane.ERROR_MESSAGE);
+        } else if (service.isConnected()) {
+            daBaoLoiKetNoi = false;
+        }
     }
 
     private void showDateFilter() {

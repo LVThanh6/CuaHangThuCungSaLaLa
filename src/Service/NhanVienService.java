@@ -138,7 +138,7 @@ public class NhanVienService {
     // ====================== LỌC / SẮP XẾP ======================
 
     /**
-     * @param tuKhoa   tìm theo tên, mã, SĐT (không phân biệt hoa thường và dấu); rỗng = bỏ qua
+     * @param tuKhoa   tìm theo mã, tên, SĐT (không phân biệt hoa thường và dấu); rỗng = bỏ qua
      * @param chucVu   null = tất cả
      * @param trangThai tên của {@link TrangThai} (DANG_LAM...), null = tất cả
      * @param sapXep   true = sắp xếp theo tên
@@ -150,7 +150,8 @@ public class NhanVienService {
         List<NhanVien_entity> kq = new ArrayList<>();
         for (NhanVien_entity nv : ds) {
             if (!kw.isEmpty()) {
-                String hay = boDau(nz(nv.getHoTen()) + " " + nz(nv.getMaNhanVien()) + " " + nz(nv.getSdt()));
+                String hay = boDau(nz(nv.getMaNhanVien()) + " " + nz(nv.getHoTen()) + " "
+                        + nz(nv.getSdt()));
                 if (!hay.contains(kw))
                     continue;
             }
@@ -186,8 +187,9 @@ public class NhanVienService {
      *
      * @param dangLam trạng thái tài khoản mong muốn (bỏ qua nếu nhân viên chưa có tài khoản)
      */
-    public KetQuaLuu validateAndSave(String ma, NhanVien_entity goc, String hoTen, String sdt, String diaChi,
-            String ngaySinh, String gioiTinh, String chucVu, String luong, boolean dangLam) throws SQLException {
+    public KetQuaLuu validateAndSave(String ma, NhanVien_entity goc, String hoTen, String sdt,
+            String diaChi, String ngaySinh, String gioiTinh, String chucVu, String luong, boolean dangLam)
+            throws SQLException {
 
         hoTen = nz(hoTen).trim();
         sdt = nz(sdt).trim();
@@ -234,11 +236,12 @@ public class NhanVienService {
         if (goc == null) {
             // Phòng trường hợp mã hiển thị trên form đã bị người khác dùng mất
             String maLuu = dao.getNhanVienTheoMa(ma) != null ? taoMaMoi() : ma;
-            nv = new NhanVien_entity(maLuu, null, hoTen, chucVu, sdtSo, diaChi, ngay, gioiTinh, luongCoBan, null);
+            nv = new NhanVien_entity(
+                    maLuu, null, hoTen, chucVu, sdtSo, diaChi, ngay, gioiTinh, luongCoBan, null);
             ok = dao.them(nv);
         } else {
-            nv = new NhanVien_entity(goc.getMaNhanVien(), goc.getMaTK(), hoTen, chucVu, sdtSo, diaChi, ngay,
-                    gioiTinh, luongCoBan, goc.getTrangThaiTK());
+            nv = new NhanVien_entity(goc.getMaNhanVien(), goc.getMaTK(), hoTen, chucVu, sdtSo, diaChi,
+                    ngay, gioiTinh, luongCoBan, goc.getTrangThaiTK());
             ok = dao.capNhat(nv);
         }
         if (!ok)

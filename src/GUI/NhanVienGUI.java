@@ -42,7 +42,6 @@ public class NhanVienGUI extends JPanel {
     private JComboBox<String> cbVaiTro, cbTrangThai;
     private JTable bang;
     private BangModel model;
-    private JLabel lblHienThi;
     private JButton btnXemChiTiet, btnChinhSua, btnDoiTrangThai, btnXoa;
     private final JLabel[] lblSoLieu = new JLabel[4];
 
@@ -89,15 +88,9 @@ public class NhanVienGUI extends JPanel {
         lblTieuDe.setFont(RangBuocGiaoDien.fontDam(24));
         lblTieuDe.setForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
 
-        JLabel lblMoTa = new JLabel("Quản lý hồ sơ, chức vụ và trạng thái tài khoản của đội ngũ SALALA.");
-        lblMoTa.setFont(RangBuocGiaoDien.fontThuong(12));
-        lblMoTa.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
-
         trai.add(lblDuongDan);
         trai.add(Box.createVerticalStrut(4));
         trai.add(lblTieuDe);
-        trai.add(Box.createVerticalStrut(4));
-        trai.add(lblMoTa);
         panel.add(trai, BorderLayout.WEST);
 
         JButton btnThem = new JButton("Thêm nhân viên");
@@ -185,10 +178,8 @@ public class NhanVienGUI extends JPanel {
         JPanel thanhTren = new JPanel(new BorderLayout());
         thanhTren.setOpaque(false);
         thanhTren.add(taoThanhBoLoc(), BorderLayout.NORTH);
-        thanhTren.add(taoThanhHanhDong(), BorderLayout.SOUTH);
         the.add(thanhTren, BorderLayout.NORTH);
         the.add(taoBang(), BorderLayout.CENTER);
-        the.add(taoChanTrang(), BorderLayout.SOUTH);
         return the;
     }
 
@@ -196,11 +187,11 @@ public class NhanVienGUI extends JPanel {
         JPanel bar = new JPanel();
         bar.setLayout(new BoxLayout(bar, BoxLayout.X_AXIS));
         bar.setBackground(Color.WHITE);
-        bar.setBorder(new EmptyBorder(16, 18, 16, 18));
+        bar.setBorder(new EmptyBorder(10, 18, 10, 18));
 
-        txtTim = new OTimKiem("Tìm theo tên, mã nhân viên, số điện thoại...");
-        txtTim.setPreferredSize(new Dimension(400, 38));
-        txtTim.setMaximumSize(new Dimension(400, 38));
+        txtTim = new OTimKiem("Tìm theo mã, tên, số điện thoại...");
+        txtTim.setPreferredSize(new Dimension(250, 34));
+        txtTim.setMaximumSize(new Dimension(250, 34));
         txtTim.getDocument().addDocumentListener(new DocumentListener() {
             @Override
             public void insertUpdate(DocumentEvent e) {
@@ -232,20 +223,25 @@ public class NhanVienGUI extends JPanel {
 
         for (JComboBox<String> cb : java.util.List.of(cbVaiTro, cbTrangThai)) {
             cb.setFont(RangBuocGiaoDien.fontThuong(13));
-            cb.setMaximumSize(new Dimension(230, 38));
-            cb.setPreferredSize(new Dimension(220, 38));
+            cb.setMaximumSize(new Dimension(175, 34));
+            cb.setPreferredSize(new Dimension(175, 34));
             cb.addActionListener(e -> apDungLoc());
         }
 
         JButton btnXuat = new JButton("Xuất danh sách");
         dinhDangNut(btnXuat, false);
+        btnXuat.setFont(RangBuocGiaoDien.fontDam(12));
+        btnXuat.setBorder(BorderFactory.createCompoundBorder(
+                new LineBorder(RangBuocGiaoDien.MAU_DUONG_VIEN, 1, true), new EmptyBorder(5, 8, 5, 8)));
         btnXuat.addActionListener(e -> xuatCsv());
 
         bar.add(txtTim);
-        bar.add(Box.createHorizontalStrut(12));
+        bar.add(Box.createHorizontalStrut(8));
         bar.add(cbVaiTro);
-        bar.add(Box.createHorizontalStrut(12));
+        bar.add(Box.createHorizontalStrut(8));
         bar.add(cbTrangThai);
+        bar.add(Box.createHorizontalStrut(8));
+        bar.add(taoThanhHanhDong());
         bar.add(Box.createHorizontalGlue());
         bar.add(btnXuat);
         return bar;
@@ -255,7 +251,6 @@ public class NhanVienGUI extends JPanel {
         JPanel bar = new JPanel();
         bar.setLayout(new BoxLayout(bar, BoxLayout.X_AXIS));
         bar.setBackground(Color.WHITE);
-        bar.setBorder(new EmptyBorder(0, 18, 12, 18));
 
         btnXemChiTiet = taoNutHanhDong("Xem chi tiết");
         btnChinhSua = taoNutHanhDong("Chỉnh sửa");
@@ -297,6 +292,9 @@ public class NhanVienGUI extends JPanel {
     private JButton taoNutHanhDong(String text) {
         JButton button = new JButton(text);
         dinhDangNut(button, false);
+        button.setFont(RangBuocGiaoDien.fontDam(12));
+        button.setBorder(BorderFactory.createCompoundBorder(
+                new LineBorder(RangBuocGiaoDien.MAU_DUONG_VIEN, 1, true), new EmptyBorder(5, 7, 5, 7)));
         button.setEnabled(false);
         return button;
     }
@@ -366,21 +364,6 @@ public class NhanVienGUI extends JPanel {
         return sp;
     }
 
-    private JComponent taoChanTrang() {
-        JPanel chan = new JPanel(new BorderLayout());
-        chan.setBackground(Color.WHITE);
-        chan.setBorder(BorderFactory.createCompoundBorder(
-                new MatteBorder(1, 0, 0, 0, RangBuocGiaoDien.MAU_DUONG_VIEN),
-                new EmptyBorder(12, 18, 12, 18)));
-
-        lblHienThi = new JLabel(" ");
-        lblHienThi.setFont(RangBuocGiaoDien.fontThuong(12));
-        lblHienThi.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
-        chan.add(lblHienThi, BorderLayout.WEST);
-
-        return chan;
-    }
-
     private void lamMoi() {
         capNhatSoLieu();
         apDungLoc();
@@ -406,11 +389,7 @@ public class NhanVienGUI extends JPanel {
     }
 
     private void capNhatBang() {
-        int tong = daLoc.size();
         model.datHang(daLoc);
-        lblHienThi.setText(tong == 0
-                ? "Không có nhân viên phù hợp"
-                : "Hiển thị " + tong + " / " + tatCa.size() + " nhân viên");
         bang.getTableHeader().repaint();
     }
 
@@ -551,8 +530,8 @@ public class NhanVienGUI extends JPanel {
         cbChucVu.addActionListener(e -> apDungLuong.run());
         apDungLuong.run();
 
-        JComponent[] fields = { txtMa, txtTen, cbChucVu, txtSdt, txtDiaChi, txtNgay, cbGT, txtLuong, txtTongLuong,
-                cbTT };
+        JComponent[] fields = { txtMa, txtTen, cbChucVu, txtSdt, txtDiaChi, txtNgay, cbGT, txtLuong,
+                txtTongLuong, cbTT };
         for (JComponent f : fields) {
             f.setFont(RangBuocGiaoDien.fontDam(13));
             if (f instanceof JTextField) {
@@ -578,13 +557,13 @@ public class NhanVienGUI extends JPanel {
 
         String[] nhanLbl = {
                 "Mã nhân viên", "Họ và tên (*)",
-                "Số điện thoại (*)", "Ngày sinh (dd/MM/yyyy)",
-                "Giới tính", "Địa chỉ",
+                "Số điện thoại (*)", "Địa chỉ",
+                "Ngày sinh (dd/MM/yyyy)", "Giới tính",
                 "Chức vụ", "Lương cơ bản (VNĐ)",
                 "Trạng thái tài khoản", "Tổng lương tháng này"
         };
-        JComponent[] nhanCmp = { txtMa, txtTen, txtSdt, txtNgay, cbGT, txtDiaChi, cbChucVu, txtLuong, cbTT,
-                txtTongLuong };
+        JComponent[] nhanCmp = { txtMa, txtTen, txtSdt, txtDiaChi, txtNgay, cbGT, cbChucVu, txtLuong,
+                cbTT, txtTongLuong };
 
         for (int i = 0; i < nhanLbl.length; i++) {
             JPanel box = new JPanel(new BorderLayout(0, 6));

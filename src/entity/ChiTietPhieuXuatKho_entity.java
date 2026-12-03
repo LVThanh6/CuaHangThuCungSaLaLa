@@ -132,22 +132,6 @@ public class ChiTietPhieuXuatKho_entity {
         return (long) soLuong * donGia;
     }
 
-    // ===== Chuyển đổi với lớp lồng PhieuXuatKho_entity.ChiTiet =====
-    public PhieuXuatKho_entity.ChiTiet toChiTiet() {
-        return new PhieuXuatKho_entity.ChiTiet(maVT, tenVT, donVi, soLuong, donGia);
-    }
-
-    public static ChiTietPhieuXuatKho_entity fromChiTiet(String maPhieu, PhieuXuatKho_entity.ChiTiet d) {
-        ChiTietPhieuXuatKho_entity x = new ChiTietPhieuXuatKho_entity();
-        x.setMaPhieu(maPhieu);
-        x.maVT = d.getMaVT();
-        x.tenVT = d.getTenVT();
-        x.donVi = d.getDonVi();
-        x.soLuong = d.getSoLuong();
-        x.donGia = d.getDonGia();
-        return x;
-    }
-
     @Override
     public boolean equals(Object o) {
         if (this == o)

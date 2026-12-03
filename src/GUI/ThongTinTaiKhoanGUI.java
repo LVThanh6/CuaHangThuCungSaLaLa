@@ -92,16 +92,9 @@ public class ThongTinTaiKhoanGUI extends JPanel {
         lblTitle.setFont(RangBuocGiaoDien.fontDam(22));
         lblTitle.setForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
 
-        JLabel lblSub = new JLabel(
-                "Phân quyền tài khoản, cấp phát người dùng, đặt lại mật khẩu và kiểm soát trạng thái đăng nhập");
-        lblSub.setFont(RangBuocGiaoDien.fontThuong(12));
-        lblSub.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
-
         pTrai.add(lblBreadcrumb);
         pTrai.add(Box.createVerticalStrut(2));
         pTrai.add(lblTitle);
-        pTrai.add(Box.createVerticalStrut(2));
-        pTrai.add(lblSub);
         hangTieuDe.add(pTrai, BorderLayout.WEST);
 
         // Nút thêm mới & làm mới
@@ -297,15 +290,6 @@ public class ThongTinTaiKhoanGUI extends JPanel {
         scroll.getViewport().setBackground(Color.WHITE);
         card.add(scroll, BorderLayout.CENTER);
 
-        // Footer gợi ý
-        JPanel footer = new JPanel(new BorderLayout());
-        footer.setOpaque(false);
-        JLabel lblGoiY = new JLabel("Chọn một dòng rồi dùng các nút thao tác phía trên. Mật khẩu được mã hóa SHA-256.");
-        lblGoiY.setFont(RangBuocGiaoDien.fontThuong(11));
-        lblGoiY.setForeground(RangBuocGiaoDien.MAU_CHU_GOI_Y);
-        footer.add(lblGoiY, BorderLayout.WEST);
-
-        card.add(footer, BorderLayout.SOUTH);
         return card;
     }
 
@@ -459,6 +443,7 @@ public class ThongTinTaiKhoanGUI extends JPanel {
 
         JButton btnLuu = taoNutChinh("Lưu tài khoản");
         btnLuu.addActionListener(e -> {
+
             ThongTinTaiKhoanService.DoiTuongOption doiTuong = null;
             int lkIdx = cbLienKet.getSelectedIndex();
             if (lkIdx > 0)
@@ -467,7 +452,7 @@ public class ThongTinTaiKhoanGUI extends JPanel {
                     new ThongTinTaiKhoanService.ThongTinTaiKhoanMoi(maPhatSinh,
                             txtUser.getText(), new String(txtPass.getPassword()),
                             (String) cbVaiTro.getSelectedItem(), chkKichHoat.isSelected(),
-                            doiTuong));
+
             if (result.thanhCong) {
                 JOptionPane.showMessageDialog(dlg, "Tạo tài khoản thành công!", "Thông báo",
                         JOptionPane.INFORMATION_MESSAGE);
@@ -511,6 +496,7 @@ public class ThongTinTaiKhoanGUI extends JPanel {
         cbVaiTro.setSelectedItem(chon.getVaiTro());
         cbVaiTro.setPreferredSize(new Dimension(300, 36));
 
+
         JCheckBox chkKichHoat = new JCheckBox("Trạng thái: Đang hoạt động", chon.isTrangThai());
         chkKichHoat.setOpaque(false);
 
@@ -534,7 +520,6 @@ public class ThongTinTaiKhoanGUI extends JPanel {
             String vtMoi = (String) cbVaiTro.getSelectedItem();
             boolean ttMoi = chkKichHoat.isSelected();
 
-            boolean ok = service.capNhatTaiKhoan(chon.getMaTK(), chon.getTenDangNhap(), vtMoi, ttMoi);
             if (ok) {
                 JOptionPane.showMessageDialog(dlg, "Cập nhật tài khoản thành công!", "Thông báo",
                         JOptionPane.INFORMATION_MESSAGE);
@@ -741,6 +726,7 @@ public class ThongTinTaiKhoanGUI extends JPanel {
             themDongThongTin(pThongTin, "Mã tài khoản:", thongTin.maTK);
             themDongThongTin(pThongTin, "Tên đăng nhập:", thongTin.tenDangNhap);
             themDongThongTin(pThongTin, "Trạng thái:", thongTin.trangThai);
+
 
             p.add(pThongTin);
             p.add(Box.createVerticalStrut(20));

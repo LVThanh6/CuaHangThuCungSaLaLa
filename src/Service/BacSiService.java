@@ -177,7 +177,7 @@ public class BacSiService {
     // ====================== LỌC / SẮP XẾP ======================
 
     /**
-     * @param tuKhoa      tìm theo tên, mã, SĐT (không phân biệt hoa thường và dấu)
+     * @param tuKhoa      tìm theo mã, tên, email, SĐT (không phân biệt hoa thường và dấu)
      * @param chuyenNganh tên chuyên ngành, null = tất cả
      * @param trangThai   tên của {@link TrangThai}, null = tất cả
      * @param cotSapXep   {@link #COT_HO_TEN}, {@link #COT_SO_CA} hoặc -1 (không sắp
@@ -189,7 +189,8 @@ public class BacSiService {
         List<BacSi_entity> kq = new ArrayList<>();
         for (BacSi_entity bs : ds) {
             if (!kw.isEmpty()) {
-                String hay = boDau(nz(bs.getHoTen()) + " " + nz(bs.getMaBacSi()) + " " + nz(bs.getSdt()));
+                String hay = boDau(nz(bs.getMaBacSi()) + " " + nz(bs.getHoTen()) + " "
+                        + nz(bs.getEmail()) + " " + nz(bs.getSdt()));
                 if (!hay.contains(kw))
                     continue;
             }

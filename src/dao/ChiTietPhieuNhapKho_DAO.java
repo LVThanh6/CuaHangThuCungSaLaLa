@@ -8,7 +8,11 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * DAO "Chi tiết phiếu nhập kho" - khớp với SALALA_Database.sql:
@@ -55,6 +59,18 @@ public class ChiTietPhieuNhapKho_DAO {
             e.printStackTrace();
         }
         return ds;
+    }
+
+    /** Chi tiết của TẤT CẢ phiếu, gom theo maPNK (1 câu lệnh, dùng cho PhieuNhapKho_DAO.getAll). */
+    public Map<String, List<ChiTietPhieuNhapKho_entity>> getAllGroupByPhieu() throws SQLException {
+        Map<String, List<ChiTietPhieuNhapKho_entity>> theoPhieu = new LinkedHashMap<>();
+        try (PreparedStatement ps = conn().prepareStatement(SELECT_BASE + "ORDER BY c.maPNK, c.soDong");
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                theoPhieu.computeIfAbsent(rs.getString("maPNK"), k -> new ArrayList<>()).add(map(rs));
+            }
+        }
+        return theoPhieu;
     }
 
     /** Một dòng chi tiết theo (maPNK, maVT); không có -> null. */
@@ -132,7 +148,7 @@ public class ChiTietPhieuNhapKho_DAO {
                 + "SELECT ?, ?, ?, ?, ? WHERE " + PHIEU_CHO_XAC_NHAN;
         try {
             Connection c = conn();
-            int soDong = PhieuNhapKho_DAO.nextSoDong(c, maPNK);
+            int soDong = nextSoDong(c, maPNK);
             try (PreparedStatement ps = c.prepareStatement(sql)) {
                 ps.setString(1, maPNK);
                 ps.setInt(2, soDong);
@@ -162,21 +178,7 @@ public class ChiTietPhieuNhapKho_DAO {
                 c.rollback();
                 return false;
             }
-            int firstSoDong = PhieuNhapKho_DAO.nextSoDong(c, maPNK);
-            int nextSoDong = firstSoDong;
-            String sql = "INSERT INTO ChiTietPhieuNhapKho(maPNK, soDong, maVT, donGia, soLuong) VALUES (?,?,?,?,?)";
-            try (PreparedStatement ps = c.prepareStatement(sql)) {
-                for (ChiTietPhieuNhapKho_entity d : ds) {
-                    ps.setString(1, maPNK);
-                    ps.setInt(2, nextSoDong++);
-                    ps.setString(3, d.getMaVT() != null ? d.getMaVT().getMaVT() : null);
-                    ps.setLong(4, d.getDonGia());
-                    ps.setInt(5, d.getSoLuong());
-                    ps.addBatch();
-                }
-                ps.executeBatch();
-            }
-            for (ChiTietPhieuNhapKho_entity d : ds) d.setSoDong(firstSoDong++);
+            insertAll(c, maPNK, ds);
             c.commit();
             return true;
         } catch (SQLException e) {
@@ -186,6 +188,36 @@ public class ChiTietPhieuNhapKho_DAO {
         } finally {
             resetAutoCommit(c);
         }
+    }
+
+    /**
+     * Thêm nhiều dòng bằng connection đang dùng (chạy chung transaction với PhieuNhapKho_DAO).
+     * Không tự kiểm tra trạng thái phiếu; ném SQLException để nơi gọi rollback.
+     * maPNK của từng dòng được gán theo tham số maPNK; số dòng tăng dần từ dòng kế tiếp của phiếu.
+     */
+    public void insertAll(Connection c, String maPNK, List<ChiTietPhieuNhapKho_entity> ds) throws SQLException {
+        if (ds == null || ds.isEmpty()) return;
+        Set<String> daCo = new HashSet<>();
+        for (ChiTietPhieuNhapKho_entity d : ds) {
+            String maVT = d.getMaVT() != null ? d.getMaVT().getMaVT() : null;
+            if (!daCo.add(maVT))
+                throw new SQLException("Vật tư " + maVT + " xuất hiện nhiều lần trong phiếu " + maPNK + ".");
+        }
+        int firstSoDong = nextSoDong(c, maPNK);
+        int nextSoDong = firstSoDong;
+        String sql = "INSERT INTO ChiTietPhieuNhapKho(maPNK, soDong, maVT, donGia, soLuong) VALUES (?,?,?,?,?)";
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            for (ChiTietPhieuNhapKho_entity d : ds) {
+                ps.setString(1, maPNK);
+                ps.setInt(2, nextSoDong++);
+                ps.setString(3, d.getMaVT() != null ? d.getMaVT().getMaVT() : null);
+                ps.setLong(4, d.getDonGia());
+                ps.setInt(5, d.getSoLuong());
+                ps.addBatch();
+            }
+            ps.executeBatch();
+        }
+        for (ChiTietPhieuNhapKho_entity d : ds) d.setSoDong(firstSoDong++);
     }
 
     /** Sửa số lượng / đơn giá của một dòng (chỉ khi phiếu Chờ xác nhận). */
@@ -241,9 +273,28 @@ public class ChiTietPhieuNhapKho_DAO {
         }
     }
 
+    /** Xóa toàn bộ chi tiết của phiếu bằng connection đang dùng (không kiểm tra trạng thái; caller đã kiểm). */
+    public void deleteByMaPNK(Connection c, String maPNK) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement("DELETE FROM ChiTietPhieuNhapKho WHERE maPNK = ?")) {
+            ps.setString(1, maPNK);
+            ps.executeUpdate();
+        }
+    }
+
     // ===================================================================
     // Hàm hỗ trợ
     // ===================================================================
+
+    /** Số dòng kế tiếp trong một phiếu nhập. */
+    static int nextSoDong(Connection c, String maPNK) throws SQLException {
+        String sql = "SELECT COALESCE(MAX(soDong), 0) + 1 FROM ChiTietPhieuNhapKho WHERE maPNK = ?";
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, maPNK);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 1;
+            }
+        }
+    }
 
     private ChiTietPhieuNhapKho_entity map(ResultSet rs) throws SQLException {
         ChiTietPhieuNhapKho_entity e = new ChiTietPhieuNhapKho_entity(

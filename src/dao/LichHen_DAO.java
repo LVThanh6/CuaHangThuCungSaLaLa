@@ -133,7 +133,7 @@ public class LichHen_DAO {
     public boolean updateLichHen(LichHen_entity lh) {
         if (lh == null || lh.getMaLichHen() == null) return false;
         String sql = "UPDATE LichHen SET maTC = ?, maKH = ?, maNhanVien = ?, maDV = ?, "
-                   + "ngayGio = ?, lyDo = ?, trangThai = ?, ghiChu = ?, loaiHen = ? WHERE maLichHen = ?";
+                   + "ngayGio = ?, lyDo = ?, ghiChu = ?, loaiHen = ? WHERE maLichHen = ?";
 
         Connection con = ConnectDB.getCon();
         if (con == null) return false;
@@ -156,17 +156,35 @@ public class LichHen_DAO {
             }
 
             ps.setString(6, lh.getLyDo());
-            ps.setString(7, lh.getTrangThai());
 
             if (lh.getGhiChu() != null) {
-                ps.setString(8, lh.getGhiChu());
+                ps.setString(7, lh.getGhiChu());
             } else {
-                ps.setNull(8, Types.NVARCHAR);
+                ps.setNull(7, Types.NVARCHAR);
             }
 
-            ps.setString(9, lh.getLoaiHen());
-            ps.setString(10, lh.getMaLichHen());
+            ps.setString(8, lh.getLoaiHen());
+            ps.setString(9, lh.getMaLichHen());
 
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return false;
+    }
+
+    public boolean capNhatTrangThai(String maLichHen, String trangThaiHienTai, String trangThaiMoi) {
+        if (maLichHen == null || trangThaiHienTai == null || trangThaiMoi == null)
+            return false;
+        String sql = "UPDATE LichHen SET trangThai = ? WHERE maLichHen = ? AND trangThai = ?";
+        Connection con = ConnectDB.getCon();
+        if (con == null)
+            return false;
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, trangThaiMoi);
+            ps.setString(2, maLichHen);
+            ps.setString(3, trangThaiHienTai);
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
             e.printStackTrace();

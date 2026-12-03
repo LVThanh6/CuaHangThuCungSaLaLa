@@ -10,7 +10,7 @@ import java.util.Objects;
 /**
  * Entity "Phiếu nhập kho" - SALALA Pet Shop.
  * Bảng: PhieuNhapKho(maPNK, ngayNhap, ghiChu, trangThai, maNhanVien, maNCC)
- * + ChiTietPhieuNhapKho(maPNK, soDong, maVT, donGia, soLuong).
+ * Chi tiết phiếu nằm ở entity riêng: ChiTietPhieuNhapKho_entity.
  */
 public class PhieuNhapKho_entity {
 
@@ -43,77 +43,6 @@ public class PhieuNhapKho_entity {
         }
     }
 
-    // ===== Chi tiết phiếu (1 dòng vật tư) =====
-    public static class ChiTiet {
-        private VatTu_entity maVT;
-        private String tenVT, donVi;
-        private int soLuong;
-        private long donGia;
-
-        public ChiTiet() {
-        }
-
-        public ChiTiet(VatTu_entity maVT, String tenVT, String donVi, int soLuong, long donGia) {
-            this.maVT = maVT;
-            this.tenVT = tenVT;
-            this.donVi = donVi;
-            this.soLuong = soLuong;
-            this.donGia = donGia;
-        }
-
-        public ChiTiet(String maVT, String tenVT, String donVi, int soLuong, long donGia) {
-            this(maVT != null ? new VatTu_entity(maVT) : null, tenVT, donVi, soLuong, donGia);
-        }
-
-        public VatTu_entity getMaVT() {
-            return maVT;
-        }
-
-        public void setMaVT(VatTu_entity maVT) {
-            this.maVT = maVT;
-        }
-
-        public void setMaVT(String maVT) {
-            this.maVT = maVT != null ? new VatTu_entity(maVT) : null;
-        }
-
-        public String getTenVT() {
-            return tenVT;
-        }
-
-        public void setTenVT(String tenVT) {
-            this.tenVT = tenVT;
-        }
-
-        public String getDonVi() {
-            return donVi;
-        }
-
-        public void setDonVi(String donVi) {
-            this.donVi = donVi;
-        }
-
-        public int getSoLuong() {
-            return soLuong;
-        }
-
-        public void setSoLuong(int soLuong) {
-            this.soLuong = soLuong;
-        }
-
-        public long getDonGia() {
-            return donGia;
-        }
-
-        public void setDonGia(long donGia) {
-            this.donGia = donGia;
-        }
-
-        public long getThanhTien() {
-            return soLuong * donGia;
-        }
-    }
-
     // ===== Thuộc tính =====
     private String maPNK; // PNK001, PNK002, ...
     private LocalDate ngayNhap;
@@ -121,7 +50,7 @@ public class PhieuNhapKho_entity {
     private NhaCungCap_entity nhaCungCap;
     private String ghiChu = "";
     private TrangThai trangThai = TrangThai.CHO_XAC_NHAN;
-    private List<ChiTiet> chiTiet = new ArrayList<>();
+    private List<ChiTietPhieuNhapKho_entity> chiTiet = new ArrayList<>();
 
     public PhieuNhapKho_entity() {
     }
@@ -204,24 +133,25 @@ public class PhieuNhapKho_entity {
         this.trangThai = trangThai;
     }
 
-    public List<ChiTiet> getChiTiet() {
+    // ===== Liên kết tới chi tiết phiếu =====
+    public List<ChiTietPhieuNhapKho_entity> getChiTiet() {
         return chiTiet;
     }
 
-    public void setChiTiet(List<ChiTiet> chiTiet) {
+    public void setChiTiet(List<ChiTietPhieuNhapKho_entity> chiTiet) {
         this.chiTiet = chiTiet;
     }
 
     public int tongSL() {
         int t = 0;
-        for (ChiTiet d : chiTiet)
+        for (ChiTietPhieuNhapKho_entity d : chiTiet)
             t += d.getSoLuong();
         return t;
     }
 
     public long tongTien() {
         long t = 0;
-        for (ChiTiet d : chiTiet)
+        for (ChiTietPhieuNhapKho_entity d : chiTiet)
             t += d.getThanhTien();
         return t;
     }
