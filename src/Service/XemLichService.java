@@ -140,7 +140,7 @@ public class XemLichService {
         }
     }
 
-    //Cập nhật thông tin lịch hẹn, bao gồm ngày giờ, nhân viên, lý do, loại hẹn, dịch vụ, trạng thái và ghi chú. Kiểm tra điều kiện: ngày giờ phải ở tương lai, nhân viên, lý do và loại hẹn là bắt buộc.
+    //Cập nhật thông tin lịch hẹn, không thay đổi trạng thái tiến trình khám.
     public boolean capNhat(LichHen_entity lich, ThongTinCapNhat thongTin) {
         LocalDateTime ngayGio;
         try {
@@ -160,9 +160,31 @@ public class XemLichService {
         lich.setLyDo(lyDo);
         lich.setLoaiHen(loaiHen);
         lich.setDichVu(thongTin.dichVu);
-        lich.setTrangThai(thongTin.trangThai);
         lich.setGhiChu(thongTin.ghiChu.trim());
         return lichHenDao.updateLichHen(lich);
+    }
+
+    public KetQuaCapNhatTrangThai capNhatTrangThai(String maLichHen, String trangThaiHienTai) {
+        LichHen_entity lich = lichHenDao.getLichHenTheoMa(maLichHen);
+        if (lich == null)
+            return KetQuaCapNhatTrangThai.KHONG_TIM_THAY;
+        if (trangThaiHienTai == null || !trangThaiHienTai.equalsIgnoreCase(lich.getTrangThai()))
+            return KetQuaCapNhatTrangThai.TRANG_THAI_DA_THAY_DOI;
+
+        String trangThaiMoi = trangThaiTiepTheo(trangThaiHienTai);
+        if (trangThaiMoi == null)
+            return KetQuaCapNhatTrangThai.KHONG_THE_CHUYEN;
+        if (!lichHenDao.capNhatTrangThai(maLichHen, trangThaiHienTai, trangThaiMoi))
+            return KetQuaCapNhatTrangThai.THAT_BAI;
+        return KetQuaCapNhatTrangThai.THANH_CONG;
+    }
+
+    public static String trangThaiTiepTheo(String trangThai) {
+        if ("Chờ khám".equalsIgnoreCase(trangThai))
+            return "Đang khám";
+        if ("Đang khám".equalsIgnoreCase(trangThai))
+            return "Đã khám";
+        return null;
     }
 
     //Hủy lịch hẹn theo mã, kiểm tra điều kiện: lịch phải tồn tại và chưa bị hủy trước đó. Cập nhật trạng thái thành "Đã hủy" nếu hợp lệ.
@@ -170,12 +192,16 @@ public class XemLichService {
         LichHen_entity lich = lichHenDao.getLichHenTheoMa(maLichHen);
         if (lich == null) return KetQuaHuyLich.KHONG_TIM_THAY;
         if ("Đã hủy".equalsIgnoreCase(lich.getTrangThai())) return KetQuaHuyLich.DA_HUY;
-        lich.setTrangThai("Đã hủy");
-        return lichHenDao.updateLichHen(lich) ? KetQuaHuyLich.THANH_CONG : KetQuaHuyLich.THAT_BAI;
+        return lichHenDao.capNhatTrangThai(maLichHen, lich.getTrangThai(), "Đã hủy")
+                ? KetQuaHuyLich.THANH_CONG : KetQuaHuyLich.THAT_BAI;
     }
 
     public enum KetQuaHuyLich {
         KHONG_TIM_THAY, DA_HUY, THANH_CONG, THAT_BAI
+    }
+
+    public enum KetQuaCapNhatTrangThai {
+        KHONG_TIM_THAY, TRANG_THAI_DA_THAY_DOI, KHONG_THE_CHUYEN, THANH_CONG, THAT_BAI
     }
 
     public static final class DuLieuManHinh {
@@ -193,16 +219,14 @@ public class XemLichService {
         public final String lyDo;
         public final String loaiHen;
         public final DichVu_entity dichVu;
-        public final String trangThai;
         public final String ghiChu;
         public ThongTinCapNhat(String ngayGio, NhanVien_entity nhanVien, String lyDo, String loaiHen,
-                DichVu_entity dichVu, String trangThai, String ghiChu) {
+                DichVu_entity dichVu, String ghiChu) {
             this.ngayGio = ngayGio;
             this.nhanVien = nhanVien;
             this.lyDo = lyDo;
             this.loaiHen = loaiHen;
             this.dichVu = dichVu;
-            this.trangThai = trangThai;
             this.ghiChu = ghiChu;
         }
     }

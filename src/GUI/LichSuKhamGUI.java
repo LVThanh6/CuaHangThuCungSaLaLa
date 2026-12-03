@@ -43,7 +43,6 @@ public class LichSuKhamGUI extends JPanel {
     private static final int BAN_KINH_THE = 12;
     private static final int CHIEU_CAO_THE_THONG_KE = 80;
     private static final int CHIEU_CAO_O_NHAP = 38;
-    private static final int CHIEU_CAO_THANH_PHAN_TRANG = 56;
     private static final DateTimeFormatter DINH_DANG_NGAY_GIO = DateTimeFormatter.ofPattern("dd/MM/uuuu HH:mm");
     private static final DateTimeFormatter DINH_DANG_NGAY = DateTimeFormatter.ofPattern("dd/MM/uuuu");
 
@@ -85,9 +84,7 @@ public class LichSuKhamGUI extends JPanel {
     private TableMau bangLichSuKham;
     private JScrollPane thanhCuonBang;
 
-    // --- Thông tin dưới bảng ---
-    private JPanel panelPhanTrang;
-    private JLabel nhanThongTinTrang;
+    // --- Danh sách đang hiển thị ---
 
     // =========================================================================
     // CONSTRUCTOR
@@ -222,7 +219,7 @@ public class LichSuKhamGUI extends JPanel {
         return the;
     }
 
-    //Tạo khung bo tròn bọc thanh công cụ, bảng dữ liệu và thanh phân trang.
+    //Tạo khung bo tròn bọc thanh công cụ và bảng dữ liệu.
     private void khoiTaoTheBang() {
         panelTheBang = new PanelBoTron(new BorderLayout(), BAN_KINH_THE,
                 RangBuocGiaoDien.MAU_NEN_THE, RangBuocGiaoDien.MAU_DUONG_VIEN);
@@ -230,11 +227,8 @@ public class LichSuKhamGUI extends JPanel {
 
         khoiTaoThanhCongCu();
         khoiTaoBang();
-        khoiTaoPhanTrang();
-
         panelTheBang.add(panelCongCu, BorderLayout.NORTH);
         panelTheBang.add(thanhCuonBang, BorderLayout.CENTER);
-        panelTheBang.add(panelPhanTrang, BorderLayout.SOUTH);
     }
 
     //Tạo ô tìm kiếm, combobox lọc bác sĩ/thời gian, nút "Khoảng ngày", và nhóm nút thao tác (Xem chi tiết, Chỉnh sửa, Xóa, Xuất danh sách).
@@ -302,21 +296,6 @@ public class LichSuKhamGUI extends JPanel {
         thanhCuonBang.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, RangBuocGiaoDien.MAU_DUONG_VIEN));
         thanhCuonBang.getViewport().setBackground(RangBuocGiaoDien.MAU_NEN_THE);
         thanhCuonBang.getVerticalScrollBar().setUnitIncrement(16);
-    }
-
-    //Tạo dòng hiển thị tổng số lượt khám ở góc trái dưới cùng của bảng.
-    private void khoiTaoPhanTrang() {
-        panelPhanTrang = new JPanel(new BorderLayout());
-        panelPhanTrang.setOpaque(false);
-        panelPhanTrang.setPreferredSize(new Dimension(0, CHIEU_CAO_THANH_PHAN_TRANG));
-        panelPhanTrang.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(1, 0, 0, 0, RangBuocGiaoDien.MAU_DUONG_VIEN),
-                new EmptyBorder(0, 20, 0, 20)));
-
-        nhanThongTinTrang = new JLabel();
-        nhanThongTinTrang.setFont(RangBuocGiaoDien.fontThuong(12));
-        nhanThongTinTrang.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
-        panelPhanTrang.add(nhanThongTinTrang, BorderLayout.WEST);
     }
 
     // CÀI ĐẶT SỰ KIỆN CHO CỤM NÚT THAO TÁC
@@ -392,7 +371,6 @@ public class LichSuKhamGUI extends JPanel {
         }
         bangLichSuKham.clearSelection();
         capNhatTrangThaiNutHanhDong();
-        nhanThongTinTrang.setText("Hiển thị tất cả " + model.getRowCount() + " lượt khám");
     }
 
     //Cập nhật số liệu thống kê ở 4 thẻ trên cùng dựa theo danh sách hồ sơ hiện tại và ngày hiện tại.

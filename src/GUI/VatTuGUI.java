@@ -51,7 +51,6 @@ public class VatTuGUI extends JPanel {
     private JComboBox<String> cbDanhMuc, cbTrangThai;
     private JTable bang;
     private BangModel model;
-    private JLabel lblHienThi;
     private final JLabel[] lblSoLieu = new JLabel[4];
 
     public VatTuGUI() {
@@ -152,7 +151,6 @@ public class VatTuGUI extends JPanel {
         thanhTren.add(taoThanhBoLoc(), BorderLayout.NORTH);
         the.add(thanhTren, BorderLayout.NORTH);
         the.add(taoBang(), BorderLayout.CENTER);
-        the.add(taoChanTrang(), BorderLayout.SOUTH);
         return the;
     }
 
@@ -316,21 +314,6 @@ public class VatTuGUI extends JPanel {
         return sp;
     }
 
-    private JComponent taoChanTrang() {
-        JPanel chan = new JPanel(new BorderLayout());
-        chan.setOpaque(false); // nền trắng đã có ở thẻ bao ngoài, tránh chồng lớp
-        chan.setBorder(BorderFactory.createCompoundBorder(
-                new MatteBorder(1, 0, 0, 0, RangBuocGiaoDien.MAU_DUONG_VIEN),
-                new EmptyBorder(12, 18, 12, 18)));
-
-        lblHienThi = new JLabel(" ");
-        lblHienThi.setFont(RangBuocGiaoDien.fontThuong(12));
-        lblHienThi.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
-        chan.add(lblHienThi, BorderLayout.WEST);
-
-        return chan;
-    }
-
     private void locTuDau() {
         apDungLoc();
     }
@@ -362,11 +345,7 @@ public class VatTuGUI extends JPanel {
     }
 
     private void capNhatBang() {
-        int tong = daLoc.size();
         model.datHang(daLoc);
-        lblHienThi.setText(tong == 0
-                ? "Không có mặt hàng phù hợp"
-                : "Hiển thị tất cả " + tong + " mặt hàng");
         bang.getTableHeader().repaint();
     }
 

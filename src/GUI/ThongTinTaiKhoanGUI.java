@@ -297,15 +297,6 @@ public class ThongTinTaiKhoanGUI extends JPanel {
         scroll.getViewport().setBackground(Color.WHITE);
         card.add(scroll, BorderLayout.CENTER);
 
-        // Footer gợi ý
-        JPanel footer = new JPanel(new BorderLayout());
-        footer.setOpaque(false);
-        JLabel lblGoiY = new JLabel("Chọn một dòng rồi dùng các nút thao tác phía trên. Mật khẩu được mã hóa SHA-256.");
-        lblGoiY.setFont(RangBuocGiaoDien.fontThuong(11));
-        lblGoiY.setForeground(RangBuocGiaoDien.MAU_CHU_GOI_Y);
-        footer.add(lblGoiY, BorderLayout.WEST);
-
-        card.add(footer, BorderLayout.SOUTH);
         return card;
     }
 

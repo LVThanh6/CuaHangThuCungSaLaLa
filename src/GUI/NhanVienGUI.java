@@ -42,7 +42,6 @@ public class NhanVienGUI extends JPanel {
     private JComboBox<String> cbVaiTro, cbTrangThai;
     private JTable bang;
     private BangModel model;
-    private JLabel lblHienThi;
     private JButton btnXemChiTiet, btnChinhSua, btnDoiTrangThai, btnXoa;
     private final JLabel[] lblSoLieu = new JLabel[4];
 
@@ -187,7 +186,6 @@ public class NhanVienGUI extends JPanel {
         thanhTren.add(taoThanhBoLoc(), BorderLayout.NORTH);
         the.add(thanhTren, BorderLayout.NORTH);
         the.add(taoBang(), BorderLayout.CENTER);
-        the.add(taoChanTrang(), BorderLayout.SOUTH);
         return the;
     }
 
@@ -372,21 +370,6 @@ public class NhanVienGUI extends JPanel {
         return sp;
     }
 
-    private JComponent taoChanTrang() {
-        JPanel chan = new JPanel(new BorderLayout());
-        chan.setBackground(Color.WHITE);
-        chan.setBorder(BorderFactory.createCompoundBorder(
-                new MatteBorder(1, 0, 0, 0, RangBuocGiaoDien.MAU_DUONG_VIEN),
-                new EmptyBorder(12, 18, 12, 18)));
-
-        lblHienThi = new JLabel(" ");
-        lblHienThi.setFont(RangBuocGiaoDien.fontThuong(12));
-        lblHienThi.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
-        chan.add(lblHienThi, BorderLayout.WEST);
-
-        return chan;
-    }
-
     private void lamMoi() {
         capNhatSoLieu();
         apDungLoc();
@@ -412,11 +395,7 @@ public class NhanVienGUI extends JPanel {
     }
 
     private void capNhatBang() {
-        int tong = daLoc.size();
         model.datHang(daLoc);
-        lblHienThi.setText(tong == 0
-                ? "Không có nhân viên phù hợp"
-                : "Hiển thị " + tong + " / " + tatCa.size() + " nhân viên");
         bang.getTableHeader().repaint();
     }
 

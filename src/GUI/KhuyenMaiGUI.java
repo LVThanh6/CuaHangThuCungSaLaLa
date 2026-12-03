@@ -63,7 +63,7 @@ public class KhuyenMaiGUI extends JPanel {
     private boolean dangNap = false;
 
     // ===== Thành phần =====
-    private JLabel lblTong, lblDang, lblSap, lblTamHet, lblHienThi;
+    private JLabel lblTong, lblDang, lblSap, lblTamHet;
     private SearchField txtTim;
     private RoundButton btnThoiGian;
     private JComboBox<String> cboTrangThai;
@@ -315,33 +315,8 @@ public class KhuyenMaiGUI extends JPanel {
         sp.getViewport().setBackground(RangBuocGiaoDien.MAU_NEN_THE);
         sp.getVerticalScrollBar().setUnitIncrement(16);
 
-        // ---- chân bảng ----
-        lblHienThi = new JLabel();
-        lblHienThi.setFont(new Font(FONT, Font.PLAIN, 12));
-        lblHienThi.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
-        JLabel ghiChu = new JLabel(
-                "Trạng thái được cập nhật tự động theo thời gian; chương trình tạm dừng cần kích hoạt thủ công");
-        ghiChu.setFont(new Font(FONT, Font.PLAIN, 11));
-        ghiChu.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
-        JPanel chanTrai = new JPanel();
-        chanTrai.setOpaque(false);
-        chanTrai.setLayout(new BoxLayout(chanTrai, BoxLayout.Y_AXIS));
-        lblHienThi.setAlignmentX(LEFT_ALIGNMENT);
-        ghiChu.setAlignmentX(LEFT_ALIGNMENT);
-        chanTrai.add(lblHienThi);
-        chanTrai.add(Box.createVerticalStrut(2));
-        chanTrai.add(ghiChu);
-
-        JPanel chan = new JPanel(new BorderLayout());
-        chan.setOpaque(false);
-        chan.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(1, 0, 0, 0, RangBuocGiaoDien.MAU_DUONG_VIEN),
-                new EmptyBorder(10, 16, 10, 12)));
-        chan.add(chanTrai, BorderLayout.WEST);
-
         box.add(loc, BorderLayout.NORTH);
         box.add(sp, BorderLayout.CENTER);
-        box.add(chan, BorderLayout.SOUTH);
         return box;
     }
 
@@ -394,9 +369,6 @@ public class KhuyenMaiGUI extends JPanel {
                     ""
             });
         }
-        lblHienThi.setText(locRa.isEmpty()
-                ? "Không có khuyến mãi nào"
-                : "Hiển thị tất cả " + locRa.size() + " khuyến mãi");
         capNhatThongKe();
         dangNap = false;
     }

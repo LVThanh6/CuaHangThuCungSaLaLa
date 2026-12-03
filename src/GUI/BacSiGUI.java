@@ -52,7 +52,6 @@ public class BacSiGUI extends JPanel {
     private JButton btnChinhSua;
     private JButton btnDoiTrangThai;
     private JButton btnXoa;
-    private JLabel lblHienThi;
     private final JLabel[] lblSo = new JLabel[4];
     private final JLabel[] lblMo = new JLabel[4];
 
@@ -192,7 +191,6 @@ public class BacSiGUI extends JPanel {
         thanhTren.add(taoThanhBoLoc(), BorderLayout.NORTH);
         the.add(thanhTren, BorderLayout.NORTH);
         the.add(taoBang(), BorderLayout.CENTER);
-        the.add(taoChanTrang(), BorderLayout.SOUTH);
         return the;
     }
 
@@ -408,21 +406,6 @@ public class BacSiGUI extends JPanel {
         return sp;
     }
 
-    private JComponent taoChanTrang() {
-        JPanel chan = new JPanel(new BorderLayout());
-        chan.setBackground(Color.WHITE);
-        chan.setBorder(BorderFactory.createCompoundBorder(
-                new MatteBorder(1, 0, 0, 0, RangBuocGiaoDien.MAU_DUONG_VIEN),
-                new EmptyBorder(12, 18, 12, 18)));
-
-        lblHienThi = new JLabel(" ");
-        lblHienThi.setFont(RangBuocGiaoDien.fontThuong(12));
-        lblHienThi.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
-        chan.add(lblHienThi, BorderLayout.WEST);
-
-        return chan;
-    }
-
     private void lamMoi() {
         capNhatSoLieu();
         apDungLoc();
@@ -450,11 +433,7 @@ public class BacSiGUI extends JPanel {
     }
 
     private void capNhatBang() {
-        int tong = daLoc.size();
         model.datHang(daLoc);
-        lblHienThi.setText(tong == 0
-                ? "Không có bác sĩ phù hợp"
-                : "Hiển thị tất cả " + tong + " bác sĩ");
         bang.getTableHeader().repaint();
     }
 

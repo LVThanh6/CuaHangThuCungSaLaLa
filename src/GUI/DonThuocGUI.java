@@ -34,7 +34,6 @@ public class DonThuocGUI extends JPanel {
     private static final int BAN_KINH_THE = 12;
     private static final int CHIEU_CAO_THE_THONG_KE = 80;
     private static final int CHIEU_CAO_O_NHAP = 38;
-    private static final int CHIEU_CAO_THANH_PHAN_TRANG = 56;
     private static final DateTimeFormatter DINH_DANG_NGAY_GIO = DateTimeFormatter.ofPattern("dd/MM/uuuu HH:mm");
     private static final DateTimeFormatter DINH_DANG_NGAY = DateTimeFormatter.ofPattern("dd/MM/uuuu");
 
@@ -53,7 +52,7 @@ public class DonThuocGUI extends JPanel {
     
     private final DonThuocService service = new DonThuocService();
     
-    // --- DỮ LIỆU & PHÂN TRANG ---
+    // --- DỮ LIỆU & KẾT QUẢ LỌC ---
     private List<DonThuoc_entity> danhSachDonThuoc = new ArrayList<>();
     private List<DonThuoc_entity> daLoc = new ArrayList<>();
     
@@ -73,8 +72,6 @@ public class DonThuocGUI extends JPanel {
     private TableMau bangDonThuoc;
     private JScrollPane thanhCuonBang;
 
-    private JPanel panelPhanTrang;
-    private JLabel nhanThongTinTrang;
 
     public DonThuocGUI() {
         khoiTaoGiaoDien();
@@ -160,8 +157,8 @@ public class DonThuocGUI extends JPanel {
     private void khoiTaoTheBang() {
         panelTheBang = new PanelBoTron(new BorderLayout(), BAN_KINH_THE, RangBuocGiaoDien.MAU_NEN_THE, RangBuocGiaoDien.MAU_DUONG_VIEN);
         panelTheBang.setBorder(new EmptyBorder(1, 1, 1, 1));
-        khoiTaoThanhCongCu(); khoiTaoBang(); khoiTaoPhanTrang();
-        panelTheBang.add(panelCongCu, BorderLayout.NORTH); panelTheBang.add(thanhCuonBang, BorderLayout.CENTER); panelTheBang.add(panelPhanTrang, BorderLayout.SOUTH);
+        panelTheBang.add(panelCongCu, BorderLayout.NORTH);
+        panelTheBang.add(thanhCuonBang, BorderLayout.CENTER);
     }
     
     //Tạo ô tìm kiếm, combobox lọc trạng thái/thời gian và các nút chức năng (Xem chi tiết, Chỉnh sửa, Xuất thuốc, Xóa, Xuất danh sách).
@@ -208,20 +205,6 @@ public class DonThuocGUI extends JPanel {
          thanhCuonBang.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, RangBuocGiaoDien.MAU_DUONG_VIEN));
          thanhCuonBang.getViewport().setBackground(RangBuocGiaoDien.MAU_NEN_THE);
          thanhCuonBang.getVerticalScrollBar().setUnitIncrement(16);
-    }
-
-    //Vẽ thanh thông tin tổng số lượng đơn thuốc ở phía dưới cùng
-    private void khoiTaoPhanTrang() {
-        panelPhanTrang = new JPanel(new BorderLayout());
-        panelPhanTrang.setOpaque(false);
-        panelPhanTrang.setPreferredSize(new Dimension(0, CHIEU_CAO_THANH_PHAN_TRANG));
-        panelPhanTrang.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(1, 0, 0, 0, RangBuocGiaoDien.MAU_DUONG_VIEN),
-                new EmptyBorder(0, 20, 0, 20)));
-        nhanThongTinTrang = new JLabel();
-        nhanThongTinTrang.setFont(RangBuocGiaoDien.fontThuong(12));
-        nhanThongTinTrang.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
-        panelPhanTrang.add(nhanThongTinTrang, BorderLayout.WEST);
     }
 
     //Gắn các Listener cho nút bấm, combobox và ô tìm kiếm)
@@ -289,7 +272,6 @@ public class DonThuocGUI extends JPanel {
                     don.getSoLoaiThuoc(), value(don.getGhiChu()), don.getTrangThai() });
         }
         bangDonThuoc.clearSelection(); capNhatTrangThaiNutHanhDong();
-        nhanThongTinTrang.setText(tong == 0 ? "Không có đơn thuốc phù hợp" : "Hiển thị tất cả " + tong + " đơn thuốc");
     }
 
     private void capNhatThongKe() {
