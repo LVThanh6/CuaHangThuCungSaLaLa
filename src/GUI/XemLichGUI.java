@@ -19,6 +19,7 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
+import java.awt.Dialog;
 import java.awt.FlowLayout;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
@@ -28,7 +29,7 @@ import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.Rectangle;
-import java.awt.event.ActionListener;
+import java.awt.Toolkit;
 import java.awt.geom.RoundRectangle2D;
 
 import javax.swing.BorderFactory;
@@ -36,12 +37,14 @@ import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JDialog;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JOptionPane;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
+import javax.swing.SwingUtilities;
 import javax.swing.SwingConstants;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.JList;
@@ -102,13 +105,10 @@ public class XemLichGUI extends JPanel {
     private JLabel nhanNgayLoc;
     private ComboHienDai cboBacSi;
     private ComboHienDai cboTrangThai;
-    private TheBoGoc panelCheDoXem;
-    private NutBo nutThang;
-    private NutBo nutTuan;
-    private NutBo nutDanhSach;
     private NutBo nutXemChiTiet;
     private NutBo nutSuaLich;
     private NutBo nutHuyLich;
+    private NutBo nutXuatDanhSach;
 
     private TableMau bangLichKham;
     private JScrollPane khungCuonBang;
@@ -118,6 +118,8 @@ public class XemLichGUI extends JPanel {
     private JLabel nhanGoiYChon;
 
     public XemLichGUI() {
+        tuNgay = LocalDate.now().withDayOfMonth(1);
+        denNgay = tuNgay.withDayOfMonth(tuNgay.lengthOfMonth());
         khoiTaoGiaoDien();
         caiDatSuKien();
         loadDataToTable();
@@ -214,7 +216,7 @@ public class XemLichGUI extends JPanel {
         oChonNgay = new TheBoGoc(BAN_KINH_O, RangBuocGiaoDien.MAU_NEN_THE, RangBuocGiaoDien.MAU_DUONG_VIEN);
         oChonNgay.setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 12));
         oChonNgay.setPreferredSize(new Dimension(255, CHIEU_CAO_O));
-        nhanNgayLoc = new JLabel("Ngày: Tất cả");
+        nhanNgayLoc = new JLabel(moTaKhoangNgay());
         nhanNgayLoc.setFont(RangBuocGiaoDien.fontThuong(13));
         nhanNgayLoc.setForeground(RangBuocGiaoDien.MAU_TRUNG_TINH_CHU);
         oChonNgay.add(nhanNgayLoc, BorderLayout.CENTER);
@@ -244,31 +246,6 @@ public class XemLichGUI extends JPanel {
         nhomBoLoc.add(Box.createHorizontalStrut(12));
         nhomBoLoc.add(cboTrangThai);
 
-        panelCheDoXem = new TheBoGoc(BAN_KINH_O, RangBuocGiaoDien.MAU_NEN_THE, RangBuocGiaoDien.MAU_DUONG_VIEN);
-        panelCheDoXem.setLayout(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        panelCheDoXem.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
-
-        nutThang = new NutBo("Tháng", NutBo.KIEU_PHANG);
-        nutTuan = new NutBo("Tuần", NutBo.KIEU_PHANG);
-        nutDanhSach = new NutBo("Danh sách", NutBo.KIEU_PHANG);
-        nutThang.setPreferredSize(new Dimension(72, 30));
-        nutTuan.setPreferredSize(new Dimension(58, 30));
-        nutDanhSach.setPreferredSize(new Dimension(92, 30));
-        nutDanhSach.datChon(true);
-
-        ActionListener chonCheDoXem = e -> {
-            nutThang.datChon(e.getSource() == nutThang);
-            nutTuan.datChon(e.getSource() == nutTuan);
-            nutDanhSach.datChon(e.getSource() == nutDanhSach);
-        };
-        nutThang.addActionListener(chonCheDoXem);
-        nutTuan.addActionListener(chonCheDoXem);
-        nutDanhSach.addActionListener(chonCheDoXem);
-
-        panelCheDoXem.add(nutThang);
-        panelCheDoXem.add(nutTuan);
-        panelCheDoXem.add(nutDanhSach);
-
         nutXemChiTiet = new NutBo("Xem chi tiết", NutBo.KIEU_VIEN);
         nutSuaLich = new NutBo("Sửa lịch", NutBo.KIEU_VIEN);
         nutHuyLich = new NutBo("Hủy lịch", NutBo.KIEU_VIEN);
@@ -281,7 +258,6 @@ public class XemLichGUI extends JPanel {
         nutXemChiTiet.addActionListener(e -> xemChiTietLich());
         nutSuaLich.addActionListener(e -> suaLich());
         nutHuyLich.addActionListener(e -> huyLich());
-        nutDanhSach.addActionListener(e -> xuatDanhSach());
 
         JPanel nhomThaoTac = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
         nhomThaoTac.setOpaque(false);
@@ -292,7 +268,6 @@ public class XemLichGUI extends JPanel {
         JPanel khoiPhai = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         khoiPhai.setOpaque(false);
         khoiPhai.add(nhomThaoTac);
-        khoiPhai.add(panelCheDoXem);
 
         panelThanhCongCu.add(nhomBoLoc, BorderLayout.WEST);
         panelThanhCongCu.add(khoiPhai, BorderLayout.EAST);
@@ -351,6 +326,9 @@ public class XemLichGUI extends JPanel {
         khoiTrai.add(nhanGoiYChon, BorderLayout.CENTER);
 
         panelChanBang.add(khoiTrai, BorderLayout.WEST);
+        nutXuatDanhSach = new NutBo("Xuất danh sách", NutBo.KIEU_VIEN);
+        nutXuatDanhSach.setPreferredSize(new Dimension(140, 34));
+        panelChanBang.add(nutXuatDanhSach, BorderLayout.EAST);
         return panelChanBang;
     }
 
@@ -368,6 +346,7 @@ public class XemLichGUI extends JPanel {
     //Trung tâm gắn Listener (hành động) cho các nút bấm, combobox và thao tác double-click chuột.
     private void caiDatSuKien() {
         nutTaoLichKham.addActionListener(e -> moFormDatLich());
+        nutXuatDanhSach.addActionListener(e -> xuatDanhSach());
         cboBacSi.addActionListener(e -> locDuLieu());
         cboTrangThai.addActionListener(e -> locDuLieu());
         bangLichKham.addMouseListener(new java.awt.event.MouseAdapter() {
@@ -454,9 +433,7 @@ public class XemLichGUI extends JPanel {
             XemLichService.KhoangNgay khoang = service.khoangNgay(tu.getText(), den.getText());
             tuNgay = khoang.tuNgay;
             denNgay = khoang.denNgay;
-            nhanNgayLoc.setText(tuNgay == null && denNgay == null ? "Ngày: Tất cả"
-                    : "Ngày: " + (tuNgay == null ? "…" : DINH_DANG_NGAY.format(tuNgay))
-                            + " – " + (denNgay == null ? "…" : DINH_DANG_NGAY.format(denNgay)));
+            nhanNgayLoc.setText(moTaKhoangNgay());
             locDuLieu();
         } catch (IllegalArgumentException e) {
             JOptionPane.showMessageDialog(this, "Khoảng ngày không hợp lệ: " + e.getMessage(),
@@ -464,11 +441,29 @@ public class XemLichGUI extends JPanel {
         }
     }
 
+    private String moTaKhoangNgay() {
+        if (tuNgay == null && denNgay == null) return "Ngày: Tất cả";
+        return "Ngày: " + (tuNgay == null ? "…" : DINH_DANG_NGAY.format(tuNgay))
+                + " – " + (denNgay == null ? "…" : DINH_DANG_NGAY.format(denNgay));
+    }
+
     //Mở giao diện DatLichMoiGUI để người dùng thêm lịch khám mới.
     private void moFormDatLich() {
         DatLichMoiGUI form = new DatLichMoiGUI();
         form.setXuLySauKhiDatLich(this::loadDataToTable);
-        JOptionPane.showMessageDialog(this, form, "Tạo lịch khám", JOptionPane.PLAIN_MESSAGE);
+        JDialog dialog = new JDialog(
+                SwingUtilities.getWindowAncestor(this), "Tạo lịch khám", Dialog.ModalityType.APPLICATION_MODAL);
+        dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+        dialog.setContentPane(form);
+        dialog.setResizable(true);
+
+        Dimension screen = Toolkit.getDefaultToolkit().getScreenSize();
+        int width = Math.min(1200, (int) (screen.width * 0.9));
+        int height = Math.min(850, (int) (screen.height * 0.9));
+        dialog.setMinimumSize(new Dimension(Math.min(900, width), Math.min(600, height)));
+        dialog.setSize(width, height);
+        dialog.setLocationRelativeTo(this);
+        dialog.setVisible(true);
     }
 
     //Lấy dòng đã chọn

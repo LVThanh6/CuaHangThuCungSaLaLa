@@ -14,7 +14,7 @@ public class TaiKhoan_entity implements Serializable {
     private String matKhau;
     private String vaiTro;
     private boolean trangThai;
-    private QuanLyCuaHang_entity maQuanLy;
+    private String maNhanVienQuanLy;
 
     public TaiKhoan_entity() {
     }
@@ -24,18 +24,13 @@ public class TaiKhoan_entity implements Serializable {
     }
 
     public TaiKhoan_entity(String maTK, String tenDangNhap, String matKhau, String vaiTro, boolean trangThai,
-            QuanLyCuaHang_entity maQuanLy) {
+            String maNhanVienQuanLy) {
         this.maTK = maTK;
         this.tenDangNhap = tenDangNhap;
         this.matKhau = matKhau;
         this.vaiTro = vaiTro;
         this.trangThai = trangThai;
-        this.maQuanLy = maQuanLy;
-    }
-
-    public TaiKhoan_entity(String maTK, String tenDangNhap, String matKhau, String vaiTro, boolean trangThai,
-            String maQuanLy) {
-        this(maTK, tenDangNhap, matKhau, vaiTro, trangThai, maQuanLy != null ? new QuanLyCuaHang_entity(maQuanLy) : null);
+        this.maNhanVienQuanLy = maNhanVienQuanLy;
     }
 
     public String getMaTK() {
@@ -78,16 +73,12 @@ public class TaiKhoan_entity implements Serializable {
         this.trangThai = trangThai;
     }
 
-    public QuanLyCuaHang_entity getMaQuanLy() {
-        return maQuanLy;
+    public String getMaNhanVienQuanLy() {
+        return maNhanVienQuanLy;
     }
 
-    public void setMaQuanLy(QuanLyCuaHang_entity maQuanLy) {
-        this.maQuanLy = maQuanLy;
-    }
-
-    public void setMaQuanLy(String maQuanLy) {
-        this.maQuanLy = maQuanLy != null ? new QuanLyCuaHang_entity(maQuanLy) : null;
+    public void setMaNhanVienQuanLy(String maNhanVienQuanLy) {
+        this.maNhanVienQuanLy = maNhanVienQuanLy;
     }
 
     @Override

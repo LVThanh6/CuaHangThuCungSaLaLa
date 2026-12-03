@@ -471,10 +471,10 @@ public class ThongTinTaiKhoanGUI extends JPanel {
 
         JButton btnLuu = taoNutChinh("Lưu tài khoản");
         btnLuu.addActionListener(e -> {
-            String maQLChon = null;
+            String maNhanVienQuanLyChon = null;
             int qlIdx = cbQL.getSelectedIndex();
             if (qlIdx > 0)
-                maQLChon = dsQL.get(qlIdx - 1).ma;
+                maNhanVienQuanLyChon = dsQL.get(qlIdx - 1).ma;
             ThongTinTaiKhoanService.DoiTuongOption doiTuong = null;
             int lkIdx = cbLienKet.getSelectedIndex();
             if (lkIdx > 0)
@@ -483,7 +483,7 @@ public class ThongTinTaiKhoanGUI extends JPanel {
                     new ThongTinTaiKhoanService.ThongTinTaiKhoanMoi(maPhatSinh,
                             txtUser.getText(), new String(txtPass.getPassword()),
                             (String) cbVaiTro.getSelectedItem(), chkKichHoat.isSelected(),
-                            maQLChon, doiTuong));
+                            maNhanVienQuanLyChon, doiTuong));
             if (result.thanhCong) {
                 JOptionPane.showMessageDialog(dlg, "Tạo tài khoản thành công!", "Thông báo",
                         JOptionPane.INFORMATION_MESSAGE);
@@ -535,7 +535,7 @@ public class ThongTinTaiKhoanGUI extends JPanel {
         for (int i = 0; i < dsQL.size(); i++) {
             ThongTinTaiKhoanService.QuanLyOption ql = dsQL.get(i);
             modelQL.addElement(ql.hoTen + " (" + ql.ma + ")");
-            if (ql.ma.equals(chon.getMaQuanLy())) {
+            if (ql.ma.equals(chon.getMaNhanVienQuanLy())) {
                 selectQLIdx = i + 1;
             }
         }
@@ -567,12 +567,13 @@ public class ThongTinTaiKhoanGUI extends JPanel {
         btnLuu.addActionListener(e -> {
             String vtMoi = (String) cbVaiTro.getSelectedItem();
             boolean ttMoi = chkKichHoat.isSelected();
-            String maQLMoi = null;
+            String maNhanVienQuanLyMoi = null;
             if (cbQL.getSelectedIndex() > 0) {
-                maQLMoi = dsQL.get(cbQL.getSelectedIndex() - 1).ma;
+                maNhanVienQuanLyMoi = dsQL.get(cbQL.getSelectedIndex() - 1).ma;
             }
 
-            boolean ok = service.capNhatTaiKhoan(chon.getMaTK(), chon.getTenDangNhap(), vtMoi, ttMoi, maQLMoi);
+            boolean ok = service.capNhatTaiKhoan(
+                    chon.getMaTK(), chon.getTenDangNhap(), vtMoi, ttMoi, maNhanVienQuanLyMoi);
             if (ok) {
                 JOptionPane.showMessageDialog(dlg, "Cập nhật tài khoản thành công!", "Thông báo",
                         JOptionPane.INFORMATION_MESSAGE);
@@ -779,7 +780,7 @@ public class ThongTinTaiKhoanGUI extends JPanel {
             themDongThongTin(pThongTin, "Mã tài khoản:", thongTin.maTK);
             themDongThongTin(pThongTin, "Tên đăng nhập:", thongTin.tenDangNhap);
             themDongThongTin(pThongTin, "Trạng thái:", thongTin.trangThai);
-            themDongThongTin(pThongTin, "Mã quản lý:", thongTin.maQuanLy);
+            themDongThongTin(pThongTin, "Mã nhân viên quản lý:", thongTin.maNhanVienQuanLy);
 
             p.add(pThongTin);
             p.add(Box.createVerticalStrut(20));

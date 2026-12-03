@@ -190,7 +190,6 @@ public class BacSiGUI extends JPanel {
         JPanel thanhTren = new JPanel(new BorderLayout());
         thanhTren.setOpaque(false);
         thanhTren.add(taoThanhBoLoc(), BorderLayout.NORTH);
-        thanhTren.add(taoThanhHanhDong(), BorderLayout.SOUTH);
         the.add(thanhTren, BorderLayout.NORTH);
         the.add(taoBang(), BorderLayout.CENTER);
         the.add(taoChanTrang(), BorderLayout.SOUTH);
@@ -201,11 +200,11 @@ public class BacSiGUI extends JPanel {
         JPanel bar = new JPanel();
         bar.setLayout(new BoxLayout(bar, BoxLayout.X_AXIS));
         bar.setBackground(Color.WHITE);
-        bar.setBorder(new EmptyBorder(16, 18, 16, 18));
+        bar.setBorder(new EmptyBorder(10, 18, 10, 18));
 
-        txtTim = new OTimKiem("Tìm theo tên, mã bác sĩ, số điện thoại...");
-        txtTim.setPreferredSize(new Dimension(400, 38));
-        txtTim.setMaximumSize(new Dimension(400, 38));
+        txtTim = new OTimKiem("Tìm theo mã, tên, email, số điện thoại...");
+        txtTim.setPreferredSize(new Dimension(250, 34));
+        txtTim.setMaximumSize(new Dimension(250, 34));
         txtTim.getDocument().addDocumentListener(new DocumentListener() {
             @Override
             public void insertUpdate(DocumentEvent e) {
@@ -234,20 +233,25 @@ public class BacSiGUI extends JPanel {
 
         for (JComboBox<String> cb : java.util.List.of(cbChuyenNganh, cbTrangThai)) {
             cb.setFont(RangBuocGiaoDien.fontThuong(13));
-            cb.setMaximumSize(new Dimension(230, 38));
-            cb.setPreferredSize(new Dimension(220, 38));
+            cb.setMaximumSize(new Dimension(175, 34));
+            cb.setPreferredSize(new Dimension(175, 34));
             cb.addActionListener(e -> apDungLoc());
         }
 
         JButton btnXuat = new JButton("Xuất danh sách");
         dinhDangNut(btnXuat, false);
+        btnXuat.setFont(RangBuocGiaoDien.fontDam(12));
+        btnXuat.setBorder(BorderFactory.createCompoundBorder(
+                new LineBorder(RangBuocGiaoDien.MAU_DUONG_VIEN, 1, true), new EmptyBorder(5, 8, 5, 8)));
         btnXuat.addActionListener(e -> xuatCsv());
 
         bar.add(txtTim);
-        bar.add(Box.createHorizontalStrut(12));
+        bar.add(Box.createHorizontalStrut(8));
         bar.add(cbChuyenNganh);
-        bar.add(Box.createHorizontalStrut(12));
+        bar.add(Box.createHorizontalStrut(8));
         bar.add(cbTrangThai);
+        bar.add(Box.createHorizontalStrut(8));
+        bar.add(taoThanhHanhDong());
         bar.add(Box.createHorizontalGlue());
         bar.add(btnXuat);
         return bar;
@@ -257,7 +261,6 @@ public class BacSiGUI extends JPanel {
         JPanel bar = new JPanel();
         bar.setLayout(new BoxLayout(bar, BoxLayout.X_AXIS));
         bar.setBackground(Color.WHITE);
-        bar.setBorder(new EmptyBorder(0, 18, 12, 18));
 
         btnXemChiTiet = taoNutHanhDong("Xem chi tiết");
         btnLichLamViec = taoNutHanhDong("Lịch làm việc");
@@ -307,6 +310,9 @@ public class BacSiGUI extends JPanel {
     private JButton taoNutHanhDong(String text) {
         JButton button = new JButton(text);
         dinhDangNut(button, false);
+        button.setFont(RangBuocGiaoDien.fontDam(12));
+        button.setBorder(BorderFactory.createCompoundBorder(
+                new LineBorder(RangBuocGiaoDien.MAU_DUONG_VIEN, 1, true), new EmptyBorder(5, 7, 5, 7)));
         button.setEnabled(false);
         return button;
     }
