@@ -97,22 +97,6 @@ public class DonThuocService {
         return chiTietDao.taoMaThuocMoi();
     }
 
-    public Thuoc_entity themThuoc(String tenThuoc, String donViTinh, String huongDan) throws SQLException {
-        if (tenThuoc == null || tenThuoc.isBlank()) {
-            throw new IllegalArgumentException("Tên thuốc không được để trống.");
-        }
-        if (donViTinh == null || donViTinh.isBlank()) {
-            throw new IllegalArgumentException("Đơn vị tính không được để trống.");
-        }
-        Thuoc_entity thuoc = new Thuoc_entity(
-                chiTietDao.taoMaThuocMoi(), tenThuoc.trim(), donViTinh.trim(),
-                huongDan == null ? "" : huongDan.trim());
-        if (!chiTietDao.themThuoc(thuoc)) {
-            throw new IllegalStateException("Không thể thêm thuốc vào cơ sở dữ liệu.");
-        }
-        return thuoc;
-    }
-
     public List<Thuoc_entity> locThuoc(List<Thuoc_entity> danhSach, String tuKhoa) {
         List<Thuoc_entity> ketQua = new ArrayList<>();
         if (danhSach == null) {

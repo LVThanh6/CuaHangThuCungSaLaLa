@@ -425,20 +425,14 @@ public class DonThuocGUI extends JPanel {
             NutBoTron nutThemThuoc = new NutBoTron("Thêm thuốc",
                     RangBuocGiaoDien.MAU_CHU_DAO,
                     RangBuocGiaoDien.MAU_CHU_DAO_RE_CHUOT, null, Color.WHITE, 8);
-            NutBoTron nutThemThuocMoi = new NutBoTron("Thêm thuốc mới",
-                    RangBuocGiaoDien.MAU_NEN_THE,
-                    RangBuocGiaoDien.MAU_DONG_RE_CHUOT,
-                    RangBuocGiaoDien.MAU_DUONG_VIEN,
-                    RangBuocGiaoDien.MAU_CHU_CHINH, 8);
             NutBoTron nutXoaThuoc = new NutBoTron("Xóa",
                     RangBuocGiaoDien.MAU_NEN_THE,
                     RangBuocGiaoDien.MAU_DONG_RE_CHUOT,
                     RangBuocGiaoDien.MAU_DUONG_VIEN,
                     RangBuocGiaoDien.MAU_NGUY_HIEM_CHU, 8);
-            for (JButton nut : new JButton[] { nutThemThuoc, nutThemThuocMoi, nutXoaThuoc })
+            for (JButton nut : new JButton[] { nutThemThuoc, nutXoaThuoc })
                 nut.setPreferredSize(new Dimension(130, 36));
             nutThemThuoc.addActionListener(e -> themChiTietThuoc(chiTietModel, thuocList));
-            nutThemThuocMoi.addActionListener(e -> themThuocMoi(thuocList));
             nutXoaThuoc.addActionListener(e -> {
                 int r = bangChiTiet.getSelectedRow();
                 if (r >= 0) chiTietModel.removeRow(bangChiTiet.convertRowIndexToModel(r));
@@ -447,7 +441,6 @@ public class DonThuocGUI extends JPanel {
             JPanel panelNutThuoc = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
             panelNutThuoc.setOpaque(false);
             panelNutThuoc.add(nutThemThuoc);
-            panelNutThuoc.add(nutThemThuocMoi);
             panelNutThuoc.add(nutXoaThuoc);
 
             JPanel panelThuoc = new JPanel(new BorderLayout(0, 8));
@@ -656,96 +649,6 @@ public class DonThuocGUI extends JPanel {
         pnlTruong.add(truong, BorderLayout.CENTER);
         card.add(pnlTruong);
         card.add(Box.createVerticalStrut(12));
-    }
-
-    private void themThuocMoi(List<Thuoc_entity> thuocList) {
-        JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(this),
-                "Thêm thuốc mới", Dialog.ModalityType.APPLICATION_MODAL);
-        dialog.setLayout(new BorderLayout());
-        dialog.getContentPane().setBackground(RangBuocGiaoDien.MAU_NEN_TRANG);
-
-        JPanel header = new JPanel();
-        header.setOpaque(false);
-        header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
-        header.setBorder(new EmptyBorder(18, 24, 12, 24));
-        JLabel lblTieuDe = new JLabel("Thêm thuốc vào danh mục");
-        lblTieuDe.setFont(RangBuocGiaoDien.fontDam(20));
-        lblTieuDe.setForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
-        JLabel lblMoTa = new JLabel("Thông tin thuốc sẽ dùng cho các đơn kê sau này.");
-        lblMoTa.setFont(RangBuocGiaoDien.fontThuong(12));
-        lblMoTa.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
-        header.add(lblTieuDe);
-        header.add(Box.createVerticalStrut(4));
-        header.add(lblMoTa);
-
-        JTextField txtTen = new JTextField();
-        JTextField txtDonVi = new JTextField("Viên");
-        JTextArea txtHuongDan = new JTextArea(4, 28);
-        txtHuongDan.setLineWrap(true);
-        txtHuongDan.setWrapStyleWord(true);
-        for (JComponent component : new JComponent[] { txtTen, txtDonVi, txtHuongDan }) {
-            component.setFont(RangBuocGiaoDien.fontThuong(13));
-            component.setBorder(BorderFactory.createCompoundBorder(
-                    BorderFactory.createLineBorder(RangBuocGiaoDien.MAU_DUONG_VIEN, 1, true),
-                    new EmptyBorder(8, 10, 8, 10)));
-        }
-
-        JPanel card = taoTheDonThuoc("THÔNG TIN THUỐC");
-        themTruongDonThuoc(card, "Tên thuốc *", txtTen);
-        themTruongDonThuoc(card, "Đơn vị tính *", txtDonVi);
-        JScrollPane cuonHuongDan = new JScrollPane(txtHuongDan);
-        cuonHuongDan.setBorder(BorderFactory.createLineBorder(
-                RangBuocGiaoDien.MAU_DUONG_VIEN, 1, true));
-        themTruongDonThuoc(card, "Hướng dẫn sử dụng", cuonHuongDan);
-
-        JLabel lblLoi = new JLabel(" ");
-        lblLoi.setFont(RangBuocGiaoDien.fontThuong(12));
-        lblLoi.setForeground(RangBuocGiaoDien.MAU_NGUY_HIEM_CHU);
-        NutBoTron nutHuy = new NutBoTron("Hủy", Color.WHITE,
-                RangBuocGiaoDien.MAU_DONG_RE_CHUOT,
-                RangBuocGiaoDien.MAU_DUONG_VIEN,
-                RangBuocGiaoDien.MAU_CHU_CHINH, 8);
-        NutBoTron nutLuu = new NutBoTron("Thêm thuốc",
-                RangBuocGiaoDien.MAU_CHU_DAO,
-                RangBuocGiaoDien.MAU_CHU_DAO_RE_CHUOT, null, Color.WHITE, 8);
-        nutHuy.setPreferredSize(new Dimension(90, 38));
-        nutLuu.setPreferredSize(new Dimension(130, 38));
-        nutHuy.addActionListener(e -> dialog.dispose());
-        nutLuu.addActionListener(e -> {
-            try {
-                Thuoc_entity thuoc = service.themThuoc(
-                        txtTen.getText(), txtDonVi.getText(), txtHuongDan.getText());
-                thuocList.add(thuoc);
-                dialog.dispose();
-                JOptionPane.showMessageDialog(this,
-                        "Đã thêm thuốc " + thuoc.getMaThuoc() + " - " + thuoc.getTenThuoc() + ".");
-            } catch (IllegalArgumentException | SQLException ex) {
-                lblLoi.setText(ex.getMessage());
-            }
-        });
-
-        JPanel nutBam = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
-        nutBam.setOpaque(false);
-        nutBam.add(nutHuy);
-        nutBam.add(nutLuu);
-        JPanel footer = new JPanel(new BorderLayout(12, 0));
-        footer.setBackground(Color.WHITE);
-        footer.setBorder(new EmptyBorder(12, 24, 18, 24));
-        footer.add(lblLoi, BorderLayout.CENTER);
-        footer.add(nutBam, BorderLayout.EAST);
-
-        JPanel noiDung = new JPanel(new BorderLayout());
-        noiDung.setOpaque(false);
-        noiDung.setBorder(new EmptyBorder(8, 22, 8, 22));
-        noiDung.add(card, BorderLayout.CENTER);
-        dialog.add(header, BorderLayout.NORTH);
-        dialog.add(noiDung, BorderLayout.CENTER);
-        dialog.add(footer, BorderLayout.SOUTH);
-        dialog.getRootPane().setDefaultButton(nutLuu);
-        dialog.setMinimumSize(new Dimension(560, 520));
-        dialog.setSize(620, 560);
-        dialog.setLocationRelativeTo(this);
-        dialog.setVisible(true);
     }
 
     private void themChiTietThuoc(DefaultTableModel model, List<Thuoc_entity> ds) {
