@@ -1,7 +1,7 @@
 package dao;
 
 import connectDB.ConnectDB;
-import model.TaiKhoan;
+import entity.TaiKhoan_entity;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -50,11 +50,11 @@ public class TaiKhoan_DAO {
     public static class KetQuaDangNhap {
         private boolean thanhCong;
         private String thongBao;
-        private TaiKhoan taiKhoan;
+        private TaiKhoan_entity taiKhoan;
         private String tenNguoiDung;
         private String maDoiTuong;
 
-        public KetQuaDangNhap(boolean thanhCong, String thongBao, TaiKhoan taiKhoan, String tenNguoiDung, String maDoiTuong) {
+        public KetQuaDangNhap(boolean thanhCong, String thongBao, TaiKhoan_entity taiKhoan, String tenNguoiDung, String maDoiTuong) {
             this.thanhCong = thanhCong;
             this.thongBao = thongBao;
             this.taiKhoan = taiKhoan;
@@ -64,7 +64,7 @@ public class TaiKhoan_DAO {
 
         public boolean isThanhCong() { return thanhCong; }
         public String getThongBao() { return thongBao; }
-        public TaiKhoan getTaiKhoan() { return taiKhoan; }
+        public TaiKhoan_entity getTaiKhoan() { return taiKhoan; }
         public String getTenNguoiDung() { return tenNguoiDung; }
         public String getMaDoiTuong() { return maDoiTuong; }
     }
@@ -84,8 +84,8 @@ public class TaiKhoan_DAO {
         if (con == null) {
             return new KetQuaDangNhap(false, "Không thể kết nối đến Cơ sở dữ liệu SALALA!", null, null, null);
         }
-
-        String sql = "SELECT maTK, tenDangNhap, matKhau, vaiTro, trangThai, maQuanLy FROM TaiKhoan WHERE tenDangNhap = ?";
+        String sql = "SELECT maTK, tenDangNhap, matKhau, vaiTro, trangThai "
+                + "FROM TaiKhoan WHERE tenDangNhap = ?";
         try (PreparedStatement pstmt = con.prepareStatement(sql)) {
             pstmt.setString(1, tenDangNhap.trim());
             try (ResultSet rs = pstmt.executeQuery()) {
@@ -105,13 +105,12 @@ public class TaiKhoan_DAO {
                         return new KetQuaDangNhap(false, "Tài khoản này đang bị khóa. Vui lòng liên hệ Quản lý!", null, null, null);
                     }
 
-                    TaiKhoan tk = new TaiKhoan(
+                    TaiKhoan_entity tk = new TaiKhoan_entity(
                             rs.getString("maTK"),
                             rs.getString("tenDangNhap"),
                             dbMatKhau,
                             rs.getString("vaiTro"),
-                            trangThai,
-                            rs.getString("maQuanLy")
+                            trangThai
                     );
 
                     // Truy vấn họ tên thực tế của chủ sở hữu tài khoản
@@ -131,25 +130,14 @@ public class TaiKhoan_DAO {
     }
 
     /**
-     * Lấy họ tên và mã đối tượng (QL, NV, BS) của tài khoản
+
      * @return String[2] = { hoTen, maDoiTuong }
      */
     public String[] getThongTinChuSoHuu(String maTK) {
         Connection con = ConnectDB.getInstance().getConnection();
         if (con == null || maTK == null) return new String[]{"Người dùng", ""};
 
-        // 1. Kiểm tra trong QuanLyCuaHang
-        String sqlQL = "SELECT maQuanLy, hoTenQuanLy FROM QuanLyCuaHang WHERE maTK = ?";
-        try (PreparedStatement ps = con.prepareStatement(sqlQL)) {
-            ps.setString(1, maTK);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    return new String[]{rs.getString("hoTenQuanLy"), rs.getString("maQuanLy")};
-                }
-            }
-        } catch (SQLException ignored) {}
 
-        // 2. Kiểm tra trong NhanVien
         String sqlNV = "SELECT maNhanVien, hoTen FROM NhanVien WHERE maTK = ?";
         try (PreparedStatement ps = con.prepareStatement(sqlNV)) {
             ps.setString(1, maTK);
@@ -160,7 +148,7 @@ public class TaiKhoan_DAO {
             }
         } catch (SQLException ignored) {}
 
-        // 3. Kiểm tra trong BacSyThuY
+
         String sqlBS = "SELECT maBacSi, hoTen FROM BacSyThuY WHERE maTK = ?";
         try (PreparedStatement ps = con.prepareStatement(sqlBS)) {
             ps.setString(1, maTK);
@@ -182,21 +170,18 @@ public class TaiKhoan_DAO {
         private String tenDangNhap;
         private String vaiTro;
         private boolean trangThai;
-        private String maQuanLy;
-        private String tenQuanLy;
+
         private String hoTenNguoiDung;
         private String maDoiTuong;
         private String sdtNguoiDung;
 
         public TaiKhoanChiTiet(String maTK, String tenDangNhap, String vaiTro, boolean trangThai,
-                               String maQuanLy, String tenQuanLy, String hoTenNguoiDung,
-                               String maDoiTuong, String sdtNguoiDung) {
+                String hoTenNguoiDung, String maDoiTuong, String sdtNguoiDung) {
             this.maTK = maTK;
             this.tenDangNhap = tenDangNhap;
             this.vaiTro = vaiTro;
             this.trangThai = trangThai;
-            this.maQuanLy = maQuanLy;
-            this.tenQuanLy = tenQuanLy;
+
             this.hoTenNguoiDung = hoTenNguoiDung;
             this.maDoiTuong = maDoiTuong;
             this.sdtNguoiDung = sdtNguoiDung;
@@ -206,29 +191,26 @@ public class TaiKhoan_DAO {
         public String getTenDangNhap() { return tenDangNhap; }
         public String getVaiTro() { return vaiTro; }
         public boolean isTrangThai() { return trangThai; }
-        public String getMaQuanLy() { return maQuanLy; }
-        public String getTenQuanLy() { return tenQuanLy; }
+
         public String getHoTenNguoiDung() { return hoTenNguoiDung; }
         public String getMaDoiTuong() { return maDoiTuong; }
         public String getSdtNguoiDung() { return sdtNguoiDung; }
     }
 
     /**
-     * Lấy toàn bộ danh sách tài khoản kèm họ tên người sở hữu và tên quản lý
+     * Lấy toàn bộ danh sách tài khoản kèm họ tên người sở hữu
      */
     public List<TaiKhoanChiTiet> getAllTaiKhoanChiTiet() {
         List<TaiKhoanChiTiet> list = new ArrayList<>();
         Connection con = ConnectDB.getInstance().getConnection();
         if (con == null) return list;
 
-        String sql = "SELECT tk.maTK, tk.tenDangNhap, tk.vaiTro, tk.trangThai, tk.maQuanLy, " +
-                "ql.hoTenQuanLy AS tenQuanLy, " +
-                "COALESCE(ql2.hoTenQuanLy, nv.hoTen, bs.hoTen, N'Chưa liên kết') AS hoTenNguoiDung, " +
-                "COALESCE(ql2.maQuanLy, nv.maNhanVien, bs.maBacSi, '') AS maDoiTuong, " +
-                "COALESCE(ql2.sdt, nv.sdt, bs.sdt, '') AS sdtNguoiDung " +
+        String sql = "SELECT tk.maTK, tk.tenDangNhap, tk.vaiTro, tk.trangThai, " +
+                "COALESCE(nv.hoTen, bs.hoTen, N'Chưa liên kết') AS hoTenNguoiDung, " +
+                "COALESCE(nv.maNhanVien, bs.maBacSi, '') AS maDoiTuong, " +
+                "COALESCE(nv.sdt, bs.sdt, '') AS sdtNguoiDung " +
                 "FROM TaiKhoan tk " +
-                "LEFT JOIN QuanLyCuaHang ql ON tk.maQuanLy = ql.maQuanLy " +
-                "LEFT JOIN QuanLyCuaHang ql2 ON tk.maTK = ql2.maTK " +
+
                 "LEFT JOIN NhanVien nv ON tk.maTK = nv.maTK " +
                 "LEFT JOIN BacSyThuY bs ON tk.maTK = bs.maTK " +
                 "ORDER BY tk.maTK ASC";
@@ -241,8 +223,7 @@ public class TaiKhoan_DAO {
                         rs.getString("tenDangNhap"),
                         rs.getString("vaiTro"),
                         rs.getBoolean("trangThai"),
-                        rs.getString("maQuanLy"),
-                        rs.getString("tenQuanLy"),
+
                         rs.getString("hoTenNguoiDung"),
                         rs.getString("maDoiTuong"),
                         rs.getString("sdtNguoiDung")
@@ -260,13 +241,13 @@ public class TaiKhoan_DAO {
     /**
      * Thêm tài khoản mới, hỗ trợ băm mật khẩu và liên kết trực tiếp đối tượng
      */
-    public boolean themTaiKhoan(TaiKhoan tk, String loaiDoiTuong, String maDoiTuong) {
+    public boolean themTaiKhoan(TaiKhoan_entity tk, String loaiDoiTuong, String maDoiTuong) {
         Connection con = ConnectDB.getInstance().getConnection();
         if (con == null) return false;
 
         String hashed = hashPassword(tk.getMatKhau());
-        String sql = "INSERT INTO TaiKhoan (maTK, tenDangNhap, matKhau, vaiTro, trangThai, maQuanLy) VALUES (?, ?, ?, ?, ?, ?)";
-
+        String sql = "INSERT INTO TaiKhoan (maTK, tenDangNhap, matKhau, vaiTro, trangThai) "
+                + "VALUES (?, ?, ?, ?, ?)";
         try {
             con.setAutoCommit(false);
             try (PreparedStatement pstmt = con.prepareStatement(sql)) {
@@ -275,11 +256,7 @@ public class TaiKhoan_DAO {
                 pstmt.setString(3, hashed);
                 pstmt.setString(4, tk.getVaiTro());
                 pstmt.setBoolean(5, tk.isTrangThai());
-                if (tk.getMaQuanLy() != null && !tk.getMaQuanLy().trim().isEmpty()) {
-                    pstmt.setString(6, tk.getMaQuanLy());
-                } else {
-                    pstmt.setNull(6, Types.VARCHAR);
-                }
+
                 pstmt.executeUpdate();
             }
 
@@ -287,17 +264,20 @@ public class TaiKhoan_DAO {
             if (maDoiTuong != null && !maDoiTuong.trim().isEmpty()) {
                 String sqlLink = null;
                 if ("NhanVien".equalsIgnoreCase(loaiDoiTuong)) {
-                    sqlLink = "UPDATE NhanVien SET maTK = ? WHERE maNhanVien = ?";
+                    sqlLink = "UPDATE NhanVien SET maTK = ?, chucVu = ? WHERE maNhanVien = ?";
                 } else if ("BacSy".equalsIgnoreCase(loaiDoiTuong)) {
                     sqlLink = "UPDATE BacSyThuY SET maTK = ? WHERE maBacSi = ?";
-                } else if ("QuanLy".equalsIgnoreCase(loaiDoiTuong)) {
-                    sqlLink = "UPDATE QuanLyCuaHang SET maTK = ? WHERE maQuanLy = ?";
                 }
 
                 if (sqlLink != null) {
                     try (PreparedStatement psLink = con.prepareStatement(sqlLink)) {
                         psLink.setString(1, tk.getMaTK());
-                        psLink.setString(2, maDoiTuong);
+                        if ("NhanVien".equalsIgnoreCase(loaiDoiTuong)) {
+                            psLink.setString(2, tk.getVaiTro());
+                            psLink.setString(3, maDoiTuong);
+                        } else {
+                            psLink.setString(2, maDoiTuong);
+                        }
                         psLink.executeUpdate();
                     }
                 }
@@ -314,25 +294,21 @@ public class TaiKhoan_DAO {
     }
 
     /**
-     * Cập nhật thông tin vai trò, trạng thái và quản lý của tài khoản
+
      */
-    public boolean capNhatTaiKhoan(TaiKhoan tk) {
+    public boolean capNhatTaiKhoan(TaiKhoan_entity tk) {
         Connection con = ConnectDB.getInstance().getConnection();
         if (con == null) return false;
 
-        String sql = "UPDATE TaiKhoan SET vaiTro = ?, trangThai = ?, maQuanLy = ? WHERE maTK = ?";
+        String sql = "UPDATE TaiKhoan SET vaiTro = ?, trangThai = ? WHERE maTK = ?";
         try (PreparedStatement pstmt = con.prepareStatement(sql)) {
             pstmt.setString(1, tk.getVaiTro());
             pstmt.setBoolean(2, tk.isTrangThai());
-            if (tk.getMaQuanLy() != null && !tk.getMaQuanLy().trim().isEmpty()) {
-                pstmt.setString(3, tk.getMaQuanLy());
-            } else {
-                pstmt.setNull(3, Types.VARCHAR);
-            }
-            pstmt.setString(4, tk.getMaTK());
+            pstmt.setString(3, tk.getMaTK());
             return pstmt.executeUpdate() > 0;
         } catch (SQLException e) {
             System.err.println("Lỗi cập nhật tài khoản: " + e.getMessage());
+            try { con.rollback(); con.setAutoCommit(true); } catch (SQLException ignored) {}
             return false;
         }
     }
@@ -375,7 +351,7 @@ public class TaiKhoan_DAO {
     }
 
     /**
-     * Xóa tài khoản, tự động gỡ liên kết từ NhanVien/BacSy/QuanLy trước khi xóa
+     * Xóa tài khoản, tự động gỡ liên kết từ NhanVien/BacSy trước khi xóa
      */
     public boolean xoaTaiKhoan(String maTK) {
         Connection con = ConnectDB.getInstance().getConnection();
@@ -412,23 +388,22 @@ public class TaiKhoan_DAO {
      * Tự động phát sinh mã tài khoản tiếp theo dạng TK046, TK047...
      */
     public String phatSinhMaTK() {
+        String sql = "SELECT ISNULL(MAX(TRY_CAST(SUBSTRING(maTK, 3, LEN(maTK)) AS INT)), 0) "
+                   + "FROM TaiKhoan WHERE maTK LIKE 'TK%'";
+                   
         Connection con = ConnectDB.getInstance().getConnection();
         if (con != null) {
-            String sql = "SELECT TOP 1 maTK FROM TaiKhoan ORDER BY maTK DESC";
             try (Statement stmt = con.createStatement();
                  ResultSet rs = stmt.executeQuery(sql)) {
                 if (rs.next()) {
-                    String lastMa = rs.getString(1);
-                    if (lastMa != null && lastMa.startsWith("TK")) {
-                        try {
-                            int num = Integer.parseInt(lastMa.substring(2));
-                            return String.format("TK%03d", num + 1);
-                        } catch (NumberFormatException ignored) {}
-                    }
+                    int nextNum = rs.getInt(1) + 1;
+                    return String.format("TK%03d", nextNum);
                 }
-            } catch (SQLException ignored) {}
+            } catch (SQLException e) {
+                System.err.println("Lỗi phát sinh mã tài khoản: " + e.getMessage());
+            }
         }
-        return "TK046";
+        return "TK001"; // Mặc định chuẩn cho dữ liệu đầu tiên
     }
 
     /**
@@ -455,27 +430,7 @@ public class TaiKhoan_DAO {
     }
 
     /**
-     * Lấy danh sách Quản lý để chọn trong ComboBox maQuanLy
-     */
-    public List<Map<String, String>> getDanhSachQuanLy() {
-        List<Map<String, String>> list = new ArrayList<>();
-        Connection con = ConnectDB.getInstance().getConnection();
-        if (con == null) return list;
 
-        String sql = "SELECT maQuanLy, hoTenQuanLy FROM QuanLyCuaHang ORDER BY maQuanLy ASC";
-        try (Statement stmt = con.createStatement();
-             ResultSet rs = stmt.executeQuery(sql)) {
-            while (rs.next()) {
-                Map<String, String> m = new HashMap<>();
-                m.put("maQuanLy", rs.getString("maQuanLy"));
-                m.put("hoTen", rs.getString("hoTenQuanLy"));
-                list.add(m);
-            }
-        } catch (SQLException ignored) {}
-        return list;
-    }
-
-    /**
      * Lấy danh sách Nhân viên chưa có tài khoản
      */
     public List<Map<String, String>> getNhanVienChuaCoTaiKhoan() {
