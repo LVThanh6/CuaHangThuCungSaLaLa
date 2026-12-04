@@ -98,38 +98,4 @@ public class TableMau extends JTable {
         model.setDataVector(duLieuMoi, tenCotMoi);
     }
 
-    // --- HÀM MAIN CHẠY THỬ ĐỘC LẬP ---
-    public static void main(String[] args) {
-        try {
-            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-        } catch (Exception ignored) {
-        }
-
-        SwingUtilities.invokeLater(() -> {
-            JFrame frame = new JFrame("Kiểm thử độc lập - TableMau");
-            frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-            frame.setSize(800, 400);
-            frame.setLocationRelativeTo(null);
-
-            // 1. Chuẩn bị dữ liệu mẫu
-            String[] tieuDe = { "Mã NV", "Họ và tên", "Chức vụ", "Trạng thái" };
-            Object[][] duLieu = {
-                    { "NV001", "Lê Văn Thành", "Quản lý", "Đang làm việc" },
-                    { "NV002", "Nguyễn Văn A", "Nhân viên", "Tạm nghỉ" },
-                    { "NV003", "Trần Thị B", "Lễ tân", "Đang làm việc" }
-            };
-
-            // 2. Khởi tạo TableMau
-            TableMau bangNhanVien = new TableMau(tieuDe, duLieu);
-
-            // 3. Bọc bảng vào JScrollPane để hiển thị Tiêu đề (Header) và thanh cuộn
-            JScrollPane thanhCuon = new JScrollPane(bangNhanVien);
-            thanhCuon.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
-            thanhCuon.getViewport().setBackground(Color.WHITE);
-
-            // 4. Đưa lên JFrame và hiển thị
-            frame.add(thanhCuon, BorderLayout.CENTER);
-            frame.setVisible(true);
-        });
-    }
 }

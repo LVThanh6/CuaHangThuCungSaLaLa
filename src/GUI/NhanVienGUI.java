@@ -662,21 +662,6 @@ public class NhanVienGUI extends JPanel {
         return s == null ? "" : s;
     }
 
-    public static void main(String[] args) {
-        try {
-            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-        } catch (Exception ex) {
-        }
-        SwingUtilities.invokeLater(() -> {
-            JFrame frame = new JFrame("Kiểm thử Quản lý nhân viên SALALA");
-            frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-            frame.setSize(1280, 720);
-            frame.setLocationRelativeTo(null);
-            frame.add(new NhanVienGUI());
-            frame.setVisible(true);
-        });
-    }
-
     private class BangModel extends AbstractTableModel {
         private final String[] cot = { "Mã nhân viên", "Họ và tên", "Chức vụ", "Liên hệ", "Ngày sinh", "Trạng thái" };
         private List<NhanVien_entity> hang = new ArrayList<>();

@@ -631,17 +631,4 @@ public class NhaCungCapGUI extends JPanel {
         }
     }
 
-    // =====================================================================
-    // Chay thu doc lap
-    // =====================================================================
-    public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> {
-            JFrame f = new JFrame("SALALA Pet Shop - Nhà cung cấp");
-            f.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-            f.setSize(1100, 700);
-            f.setLocationRelativeTo(null);
-            f.setContentPane(new NhaCungCapGUI());
-            f.setVisible(true);
-        });
-    }
 }
