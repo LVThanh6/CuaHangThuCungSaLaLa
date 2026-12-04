@@ -15,7 +15,7 @@ import Service.NhaCungCapService.Supplier;
 import Service.NhaCungCapService.SupplierInput;
 
 /**
- * Giao dien "Quan ly Nha cung cap" - SALALA Pet Shop.
+ * Giao diện "Quản lý Nhà cung cấp" - SALALA Pet Shop.
  * JPanel doc lap voi chuc nang CRUD day du.
  */
 public class NhaCungCapGUI extends JPanel {
@@ -66,7 +66,7 @@ public class NhaCungCapGUI extends JPanel {
         t.setAlignmentX(LEFT_ALIGNMENT);
         left.add(t);
 
-        lblTongNCC = new JLabel("0 nha cung cap");
+        lblTongNCC = new JLabel("0 nhà cung cấp");
         lblTongNCC.setFont(new Font(FONT, Font.BOLD, 13));
         lblTongNCC.setForeground(RangBuocGiaoDien.MAU_CHU_DAO);
 
@@ -189,7 +189,7 @@ public class NhaCungCapGUI extends JPanel {
                     supplier.getPhone(), supplier.getEmail()
             });
         }
-        lblTongNCC.setText(suppliers.size() + " nha cung cap");
+        lblTongNCC.setText(suppliers.size() + " nhà cung cấp");
         capNhatNutThaoTac();
     }
 
@@ -201,7 +201,7 @@ public class NhaCungCapGUI extends JPanel {
         if (ncc != null) {
             OperationResult result = service.tao(ncc);
             if (result.isSuccessful()) {
-                JOptionPane.showMessageDialog(this, "Them nha cung cap thanh cong!", "Thanh cong",
+                JOptionPane.showMessageDialog(this, "Thêm nhà cung cấp thành công!", "Thành công",
                         JOptionPane.INFORMATION_MESSAGE);
                 loadData();
             } else {
@@ -222,7 +222,7 @@ public class NhaCungCapGUI extends JPanel {
         if (updated != null) {
             OperationResult result = service.capNhat(updated);
             if (result.isSuccessful()) {
-                JOptionPane.showMessageDialog(this, "Cap nhat nha cung cap thanh cong!", "Thanh cong",
+                JOptionPane.showMessageDialog(this, "Cập nhật nhà cung cấp thành công!", "Thành công",
                         JOptionPane.INFORMATION_MESSAGE);
                 loadData();
             } else {
@@ -234,15 +234,15 @@ public class NhaCungCapGUI extends JPanel {
     private void xoaNhaCungCap(int modelRow, String maNCC) {
         String tenNCC = (String) model.getValueAt(modelRow, 1);
         int ok = JOptionPane.showConfirmDialog(this,
-                "Ban co chac chan muon xoa nha cung cap \"" + tenNCC + "\" (Ma: " + maNCC
-                        + ")?\nThao tac nay khong the hoan tac.",
-                "Xac nhan xoa", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+                "Bạn có chắc chắn muốn xóa nhà cung cấp \"" + tenNCC + "\" (Mã: " + maNCC
+                        + ")?\nThao tác này không thể hoàn tác.",
+                "Xác nhận xóa", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
         if (ok != JOptionPane.YES_OPTION)
             return;
 
         OperationResult result = service.xoa(maNCC);
         if (result.isSuccessful()) {
-            JOptionPane.showMessageDialog(this, "Da xoa nha cung cap thanh cong!", "Thanh cong",
+            JOptionPane.showMessageDialog(this, "Đã xóa nhà cung cấp thành công!", "Thành công",
                     JOptionPane.INFORMATION_MESSAGE);
             loadData();
         } else {
@@ -288,34 +288,90 @@ public class NhaCungCapGUI extends JPanel {
         boolean isNew = (src == null);
 
         JDialog d = new JDialog(SwingUtilities.getWindowAncestor(this),
-                isNew ? "Them nha cung cap moi" : "Sua nha cung cap", Dialog.ModalityType.APPLICATION_MODAL);
+                isNew ? "Thêm nhà cung cấp mới" : "Sửa nhà cung cấp", Dialog.ModalityType.APPLICATION_MODAL);
+        d.setLayout(new BorderLayout());
+        d.getContentPane().setBackground(RangBuocGiaoDien.MAU_NEN_TRANG);
 
         JTextField txtMa = new JTextField(isNew ? service.taoMaMoi(suppliersFromModel()) : src.getMa());
-        txtMa.setEditable(isNew);
+        txtMa.setEditable(false);
         JTextField txtTen = new JTextField(isNew ? "" : src.getTen());
         JTextField txtDiaChi = new JTextField(isNew ? "" : src.getDiaChi());
         JTextField txtSDT = new JTextField(isNew ? "" : src.getSdt());
         JTextField txtEmail = new JTextField(isNew ? "" : src.getEmail());
 
-        JPanel form = new JPanel(new GridBagLayout());
-        form.setBorder(new EmptyBorder(16, 20, 10, 20));
-        addFormRow(form, 0, "Ma NCC", txtMa);
-        addFormRow(form, 1, "Ten nha cung cap (*)", txtTen);
-        addFormRow(form, 2, "Dia chi", txtDiaChi);
-        addFormRow(form, 3, "So dien thoai", txtSDT);
-        addFormRow(form, 4, "Email", txtEmail);
+        for (JComponent component : new JComponent[] {
+                txtMa, txtTen, txtDiaChi, txtSDT, txtEmail
+        }) {
+            component.setFont(new Font(FONT, Font.PLAIN, 13));
+            component.setForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
+            component.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(RangBuocGiaoDien.MAU_DUONG_VIEN, 1, true),
+                    new EmptyBorder(8, 10, 8, 10)));
+            component.setPreferredSize(new Dimension(360, 38));
+        }
+        txtMa.setBackground(RangBuocGiaoDien.MAU_NEN_TRANG);
+        txtMa.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
 
-        JButton btnLuu = new JButton(isNew ? "Them moi" : "Luu thay doi");
+        JPanel header = new JPanel();
+        header.setOpaque(false);
+        header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
+        header.setBorder(new EmptyBorder(20, 24, 14, 24));
+        JLabel lblTitle = new JLabel(isNew ? "Thêm nhà cung cấp mới"
+                : "Cập nhật nhà cung cấp");
+        lblTitle.setFont(new Font(FONT, Font.BOLD, 22));
+        lblTitle.setForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
+        JLabel lblDesc = new JLabel(isNew
+                ? "Nhập thông tin nhà cung cấp để tạo hồ sơ mới."
+                : "Chỉnh sửa thông tin nhà cung cấp hiện tại.");
+        lblDesc.setFont(new Font(FONT, Font.PLAIN, 12));
+        lblDesc.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
+        header.add(lblTitle);
+        header.add(Box.createVerticalStrut(5));
+        header.add(lblDesc);
+
+        JPanel card = new JPanel();
+        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+        card.setBackground(Color.WHITE);
+        card.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(RangBuocGiaoDien.MAU_DUONG_VIEN, 1, true),
+                new EmptyBorder(18, 20, 18, 20)));
+
+        JLabel lblCard = new JLabel("THÔNG TIN NHÀ CUNG CẤP");
+        lblCard.setFont(new Font(FONT, Font.BOLD, 13));
+        lblCard.setForeground(RangBuocGiaoDien.MAU_CHU_DAO);
+        lblCard.setAlignmentX(Component.LEFT_ALIGNMENT);
+        card.add(lblCard);
+        card.add(Box.createVerticalStrut(14));
+        themTruongNhaCungCap(card, "Mã nhà cung cấp", txtMa);
+        themTruongNhaCungCap(card, "Tên nhà cung cấp *", txtTen);
+        themTruongNhaCungCap(card, "Địa chỉ", txtDiaChi);
+        themTruongNhaCungCap(card, "Số điện thoại", txtSDT);
+        themTruongNhaCungCap(card, "Email", txtEmail);
+
+        JPanel content = new JPanel(new BorderLayout());
+        content.setOpaque(false);
+        content.setBorder(new EmptyBorder(6, 24, 16, 24));
+        content.add(card, BorderLayout.CENTER);
+
+        JLabel lblError = new JLabel(" ");
+        lblError.setFont(new Font(FONT, Font.PLAIN, 12));
+        lblError.setForeground(RangBuocGiaoDien.MAU_NGUY_HIEM_CHU);
+
+        JButton btnLuu = new JButton(isNew ? "Thêm mới" : "Lưu thay đổi");
         btnLuu.setFont(new Font(FONT, Font.BOLD, 13));
         btnLuu.setBackground(RangBuocGiaoDien.MAU_CHU_DAO);
-        btnLuu.setForeground(RangBuocGiaoDien.MAU_NEN_THE);
+        btnLuu.setForeground(Color.WHITE);
         btnLuu.setFocusPainted(false);
+        btnLuu.setOpaque(true);
+        btnLuu.setBorderPainted(false);
         btnLuu.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
-        JButton btnHuy = new JButton("Huy");
+        JButton btnHuy = new JButton("Hủy");
         btnHuy.setFont(new Font(FONT, Font.PLAIN, 13));
         btnHuy.setFocusPainted(false);
         btnHuy.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        btnLuu.setPreferredSize(new Dimension(isNew ? 120 : 150, 38));
+        btnHuy.setPreferredSize(new Dimension(90, 38));
 
         btnHuy.addActionListener(e -> d.dispose());
         btnLuu.addActionListener(e -> {
@@ -328,7 +384,7 @@ public class NhaCungCapGUI extends JPanel {
             String validationError = NhaCungCapService.validate(
                     new SupplierInput(ma, ten, diaChi, sdt, email));
             if (validationError != null) {
-                JOptionPane.showMessageDialog(d, validationError, "Lỗi", JOptionPane.WARNING_MESSAGE);
+                lblError.setText(validationError);
                 return;
             }
 
@@ -336,14 +392,23 @@ public class NhaCungCapGUI extends JPanel {
             d.dispose();
         });
 
-        JPanel btns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 10));
-        btns.add(btnLuu);
-        btns.add(btnHuy);
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        actions.setOpaque(false);
+        actions.add(btnHuy);
+        actions.add(btnLuu);
+        JPanel footer = new JPanel(new BorderLayout(12, 0));
+        footer.setBackground(Color.WHITE);
+        footer.setBorder(new EmptyBorder(12, 24, 18, 24));
+        footer.add(lblError, BorderLayout.CENTER);
+        footer.add(actions, BorderLayout.EAST);
 
-        d.setLayout(new BorderLayout());
-        d.add(form, BorderLayout.CENTER);
-        d.add(btns, BorderLayout.SOUTH);
-        d.setSize(500, 320);
+        d.add(header, BorderLayout.NORTH);
+        d.add(content, BorderLayout.CENTER);
+        d.add(footer, BorderLayout.SOUTH);
+        d.getRootPane().setDefaultButton(btnLuu);
+        d.setResizable(false);
+        d.setMinimumSize(new Dimension(620, 650));
+        d.setSize(680, 680);
         d.setLocationRelativeTo(this);
         d.setVisible(true);
 
@@ -376,6 +441,25 @@ public class NhaCungCapGUI extends JPanel {
         gc.insets = new Insets(4, 0, 4, 0);
         comp.setFont(new Font(FONT, Font.PLAIN, 12));
         form.add(comp, gc);
+    }
+
+    private static void themTruongNhaCungCap(JPanel card, String nhan, JComponent truong) {
+        JLabel lbl = new JLabel(nhan);
+        lbl.setFont(new Font(FONT, Font.BOLD, 12));
+        lbl.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
+        lbl.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        truong.setAlignmentX(Component.LEFT_ALIGNMENT);
+        truong.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+
+        JPanel field = new JPanel(new BorderLayout(0, 6));
+        field.setOpaque(false);
+        field.setAlignmentX(Component.LEFT_ALIGNMENT);
+        field.setMaximumSize(new Dimension(Integer.MAX_VALUE, 72));
+        field.add(lbl, BorderLayout.NORTH);
+        field.add(truong, BorderLayout.CENTER);
+        card.add(field);
+        card.add(Box.createVerticalStrut(10));
     }
 
     // =====================================================================
@@ -552,7 +636,7 @@ public class NhaCungCapGUI extends JPanel {
     // =====================================================================
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
-            JFrame f = new JFrame("SALALA Pet Shop - Nha cung cap");
+            JFrame f = new JFrame("SALALA Pet Shop - Nhà cung cấp");
             f.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
             f.setSize(1100, 700);
             f.setLocationRelativeTo(null);

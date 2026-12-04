@@ -99,7 +99,6 @@ public class XemLichGUI extends JPanel {
     private JPanel panelDauTrang;
     private JLabel nhanDuongDan;
     private JLabel nhanTieuDe;
-    private NutBo nutTaoLichKham;
 
     private JPanel panelThongKe;
     private TheThongKe theLichHomNay;
@@ -149,7 +148,7 @@ public class XemLichGUI extends JPanel {
         add(taoTheDanhSach(), BorderLayout.CENTER);
     }
 
-    //Tạo dòng chữ "Lịch khám sức khỏe" và đặt nút bấm "Tạo lịch khám" ở góc phải.
+    //Tạo dòng chữ "Lịch khám sức khỏe".
     private JPanel taoPhanDauTrang() {
         panelDauTrang = new JPanel(new BorderLayout(0, 8));
         panelDauTrang.setOpaque(false);
@@ -166,17 +165,12 @@ public class XemLichGUI extends JPanel {
         khoiTieuDe.setOpaque(false);
         khoiTieuDe.add(nhanTieuDe, BorderLayout.NORTH);
 
-        nutTaoLichKham = new NutBo("Tạo lịch khám", NutBo.KIEU_CHINH);
-        nutTaoLichKham.setFont(RangBuocGiaoDien.fontDam(13));
-        nutTaoLichKham.setPreferredSize(new Dimension(135, 40));
-
         nutXuatDanhSach = new NutBo("Xuất danh sách", NutBo.KIEU_VIEN);
         nutXuatDanhSach.setPreferredSize(new Dimension(140, 40));
 
         JPanel khoiNut = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         khoiNut.setOpaque(false);
         khoiNut.add(nutXuatDanhSach);
-        khoiNut.add(nutTaoLichKham);
 
         JPanel hangTieuDe = new JPanel(new BorderLayout());
         hangTieuDe.setOpaque(false);
@@ -338,7 +332,6 @@ public class XemLichGUI extends JPanel {
 
     //Trung tâm gắn Listener (hành động) cho các nút bấm, combobox và thao tác double-click chuột.
     private void caiDatSuKien() {
-        nutTaoLichKham.addActionListener(e -> moFormDatLich());
         nutXuatDanhSach.addActionListener(e -> xuatDanhSach());
         cboBacSi.addActionListener(e -> locDuLieu());
         cboTrangThai.addActionListener(e -> locDuLieu());
@@ -535,25 +528,6 @@ public class XemLichGUI extends JPanel {
         if (tuNgay == null && denNgay == null) return "Ngày: Tất cả";
         return "Ngày: " + (tuNgay == null ? "…" : DINH_DANG_NGAY.format(tuNgay))
                 + " – " + (denNgay == null ? "…" : DINH_DANG_NGAY.format(denNgay));
-    }
-
-    //Mở giao diện DatLichMoiGUI để người dùng thêm lịch khám mới.
-    private void moFormDatLich() {
-        DatLichMoiGUI form = new DatLichMoiGUI();
-        form.setXuLySauKhiDatLich(this::loadDataToTable);
-        JDialog dialog = new JDialog(
-                SwingUtilities.getWindowAncestor(this), "Tạo lịch khám", Dialog.ModalityType.APPLICATION_MODAL);
-        dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
-        dialog.setContentPane(form);
-        dialog.setResizable(true);
-
-        Dimension screen = Toolkit.getDefaultToolkit().getScreenSize();
-        int width = Math.min(1200, (int) (screen.width * 0.9));
-        int height = Math.min(850, (int) (screen.height * 0.9));
-        dialog.setMinimumSize(new Dimension(Math.min(900, width), Math.min(600, height)));
-        dialog.setSize(width, height);
-        dialog.setLocationRelativeTo(this);
-        dialog.setVisible(true);
     }
 
     //Lấy dòng đã chọn
@@ -1153,10 +1127,6 @@ public class XemLichGUI extends JPanel {
 
     public TableMau getBangLichKham() {
         return bangLichKham;
-    }
-
-    public JButton getNutTaoLichKham() {
-        return nutTaoLichKham;
     }
 
     public JComboBox<String> getCboBacSi() {
