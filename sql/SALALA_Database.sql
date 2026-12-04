@@ -297,7 +297,7 @@ CREATE TABLE KhuyenMai
     dieuKien     NVARCHAR(500),
 
     CONSTRAINT PK_KhuyenMai PRIMARY KEY (maKM),
-    CONSTRAINT CK_KhuyenMai_Muc CHECK (mucKM > 0 AND mucKM <= 100),
+    CONSTRAINT CK_KhuyenMai_Muc CHECK (mucKM > 0),
     CONSTRAINT CK_KhuyenMai_Ngay CHECK (ngayKetThuc >= ngayBatDau)
 );
 GO
@@ -716,6 +716,24 @@ CREATE TABLE QuanLyHangThanhVien
 );
 GO
 
+USE SALALA;
+GO
+
+IF EXISTS (
+    SELECT 1
+    FROM sys.check_constraints
+    WHERE name = 'CK_KhuyenMai_Muc'
+      AND parent_object_id = OBJECT_ID('dbo.KhuyenMai')
+)
+BEGIN
+    ALTER TABLE dbo.KhuyenMai
+    DROP CONSTRAINT CK_KhuyenMai_Muc;
+END
+GO
+
+ALTER TABLE dbo.KhuyenMai
+ADD CONSTRAINT CK_KhuyenMai_Muc CHECK (mucKM > 0);
+GO
 
 /* =========================================================
    PHẦN 2: VIEW TỔNG TIỀN HÓA ĐƠN

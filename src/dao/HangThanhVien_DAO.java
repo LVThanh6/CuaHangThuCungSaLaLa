@@ -500,10 +500,16 @@ public class HangThanhVien_DAO {
     public double getTongGiamGiaDaApDung() {
         Connection con = ConnectDB.getCon();
         if (con != null) {
-            String sql = "SELECT ISNULL(SUM(c.soLuong * c.donGia * (ISNULL(km.mucKM, 0) / 100.0)), 0) " +
+            String sql = "SELECT ISNULL(SUM(CASE " +
+                    "WHEN km.mucKM <= 100 THEN x.tongTien * km.mucKM / 100.0 " +
+                    "WHEN km.mucKM >= x.tongTien THEN x.tongTien " +
+                    "ELSE km.mucKM END), 0) " +
+                    "FROM (SELECT h.maHD, h.maKM, SUM(c.soLuong * c.donGia) AS tongTien " +
                     "FROM HoaDon h " +
                     "JOIN ChiTietHoaDon c ON c.maHD = h.maHD " +
-                    "JOIN KhuyenMai km ON km.maKM = h.maKM";
+                    "WHERE h.maKM IS NOT NULL " +
+                    "GROUP BY h.maHD, h.maKM) x " +
+                    "JOIN KhuyenMai km ON km.maKM = x.maKM";
             try (Statement stmt = con.createStatement();
                  ResultSet rs = stmt.executeQuery(sql)) {
                 if (rs.next()) {

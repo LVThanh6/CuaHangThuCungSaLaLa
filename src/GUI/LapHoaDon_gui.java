@@ -27,6 +27,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import Service.LapHoaDonService;
+import Service.KhuyenMaiService;
 import Service.LapHoaDonService.InvoiceInput;
 import Service.LapHoaDonService.InvoiceLine;
 import Service.LapHoaDonService.InvoiceTotals;
@@ -240,8 +241,7 @@ public class LapHoaDon_gui extends JPanel {
                     setText(
                             km.getTenKM()
                                     + " - Giảm "
-                                    + km.getMucKM()
-                                    + "%");
+                                    + KhuyenMaiService.formatAmount(km.getMucKM()));
                 } else {
                     setText("-- Không áp dụng khuyến mãi --");
                 }

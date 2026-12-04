@@ -85,12 +85,27 @@ public class KhuyenMaiService {
         return amount <= 100;
     }
 
+    public static double calculateDiscountAmount(double subtotal, double promotionAmount) {
+        double eligibleSubtotal = Math.max(0, subtotal);
+        if (eligibleSubtotal == 0 || promotionAmount <= 0) {
+            return 0;
+        }
+
+        double discount = isPercentageValue(promotionAmount)
+                ? eligibleSubtotal * promotionAmount / 100.0
+                : promotionAmount;
+        return Math.min(discount, eligibleSubtotal);
+    }
+
     public static String formatNumber(double amount) {
         return plainNumber(amount);
     }
 
     public String formatAmount(KhuyenMai_Entity promotion) {
-        double amount = promotion.getMucKM();
+        return formatAmount(promotion.getMucKM());
+    }
+
+    public static String formatAmount(double amount) {
         return amount <= 100 ? plainNumber(amount) + "%" : MONEY.format((long) amount) + " ₫";
     }
 

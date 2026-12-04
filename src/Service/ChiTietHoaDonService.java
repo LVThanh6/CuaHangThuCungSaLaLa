@@ -85,7 +85,7 @@ public class ChiTietHoaDonService {
             }
         }
 
-        double tienKhuyenMai = tongTien * mucKhuyenMai / 100.0;
+        double tienKhuyenMai = KhuyenMaiService.calculateDiscountAmount(tongTien, mucKhuyenMai);
         double tienThue = (tongTien - tienKhuyenMai) * mucThue / 100.0;
         double thanhTien = tongTien - tienKhuyenMai + tienThue;
 
@@ -107,7 +107,7 @@ public class ChiTietHoaDonService {
      * GUI chỉ nhận Object[] và đưa vào JTable, không tự tính nghiệp vụ.
      */
     public Object[] taoDongChiTietHienThi(
-            ChiTietHoaDon_entity chiTiet, double mucKhuyenMai) {
+            ChiTietHoaDon_entity chiTiet, double tongTienHang, double tongTienKhuyenMai) {
 
         String ma;
         String ten;
@@ -129,7 +129,9 @@ public class ChiTietHoaDonService {
         }
 
         double tienGoc = chiTiet.getSoLuong() * chiTiet.getDonGia();
-        double tienKhuyenMai = tienGoc * mucKhuyenMai / 100.0;
+        double tienKhuyenMai = tongTienHang <= 0
+                ? 0
+                : Math.min(tienGoc, Math.max(0, tongTienKhuyenMai) * tienGoc / tongTienHang);
         double thanhTienDong = tienGoc - tienKhuyenMai;
 
         return new Object[] {

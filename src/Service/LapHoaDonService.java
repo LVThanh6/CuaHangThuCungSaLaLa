@@ -378,7 +378,7 @@ public class LapHoaDonService {
         }
         double tienGiam = khuyenMai == null
                 ? 0
-                : Math.max(0, Math.min(tienHang * khuyenMai.getMucKM() / 100.0, tienHang));
+                : KhuyenMaiService.calculateDiscountAmount(tienHang, khuyenMai.getMucKM());
         double tienSauGiam = tienHang - tienGiam;
         double tienThue = thue == null
                 ? 0
