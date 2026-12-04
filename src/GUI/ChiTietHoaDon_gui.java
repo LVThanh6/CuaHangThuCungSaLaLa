@@ -531,8 +531,14 @@ public class ChiTietHoaDon_gui extends JPanel {
 
         };
 
+        double tongTienHang = 0;
         for (ChiTietHoaDon_entity c : dong) {
-            Object[] duLieuDong = service.taoDongChiTietHienThi(c, mucKM);
+            if (c != null) {
+                tongTienHang += c.getSoLuong() * c.getDonGia();
+            }
+        }
+        for (ChiTietHoaDon_entity c : dong) {
+            Object[] duLieuDong = service.taoDongChiTietHienThi(c, tongTienHang, tienKM);
 
             // Định dạng các cột tiền theo cách trình bày của GUI.
             duLieuDong[4] = tien((double) duLieuDong[4]);
@@ -796,11 +802,10 @@ public class ChiTietHoaDon_gui extends JPanel {
 
         noi.add(taoDong("Tổng tiền", tien(tongTien)));
 
-        noi.add(taoDong(
-
-                "Khuyến mãi (" + phanTram(mucKM) + "%)",
-
-                tienKM > 0 ? "-" + tien(tienKM) : tien(0)));
+        String nhanKhuyenMai = mucKM <= 100
+                ? "Khuyến mãi (" + phanTram(mucKM) + "%)"
+                : "Khuyến mãi (" + tien(mucKM) + ")";
+        noi.add(taoDong(nhanKhuyenMai, tienKM > 0 ? "-" + tien(tienKM) : tien(0)));
 
         noi.add(taoDong(
 
