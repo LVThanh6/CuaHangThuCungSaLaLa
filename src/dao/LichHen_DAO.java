@@ -61,6 +61,39 @@ public class LichHen_DAO {
         return dsLichHen;
     }
 
+    public LichHen_entity getLichHenDangKhamTheoThuCung(String maTC) throws SQLException {
+        if (maTC == null || maTC.isBlank()) return null;
+        Connection con = ConnectDB.getCon();
+        if (con == null) throw new SQLException("Không thể kết nối cơ sở dữ liệu.");
+
+        String sql = SELECT_BASE
+                + "WHERE lh.maTC = ? AND lh.trangThai IN (N'Đang khám', N'Đã khám') "
+                + "AND lh.loaiHen = N'Khám' "
+                + "ORDER BY lh.ngayGio DESC";
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, maTC.trim());
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return mapRowToEntity(rs);
+            }
+        }
+        return null;
+    }
+
+    public ArrayList<LichHen_entity> getLichHenDangKhamHienTai() throws SQLException {
+        ArrayList<LichHen_entity> ds = new ArrayList<>();
+        Connection con = ConnectDB.getCon();
+        if (con == null) throw new SQLException("Không thể kết nối cơ sở dữ liệu.");
+
+        String sql = SELECT_BASE
+                + "WHERE lh.trangThai = N'Đang khám' AND lh.loaiHen = N'Khám' "
+                + "ORDER BY lh.ngayGio DESC";
+        try (PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) ds.add(mapRowToEntity(rs));
+        }
+        return ds;
+    }
+
     /**
      * Tìm một lịch hẹn theo mã
      */
