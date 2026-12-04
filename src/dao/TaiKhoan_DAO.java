@@ -456,23 +456,53 @@ public class TaiKhoan_DAO {
     /**
      * Lấy danh sách Bác sĩ chưa có tài khoản
      */
-    public List<Map<String, String>> getBacSiChuaCoTaiKhoan() {
-        List<Map<String, String>> list = new ArrayList<>();
-        Connection con = ConnectDB.getInstance().getConnection();
-        if (con == null) return list;
 
-        String sql = "SELECT maBacSi, hoTen, tenChuyenNganh FROM BacSyThuY WHERE maTK IS NULL ORDER BY maBacSi ASC";
-        try (Statement stmt = con.createStatement();
-             ResultSet rs = stmt.executeQuery(sql)) {
-            while (rs.next()) {
-                Map<String, String> m = new HashMap<>();
-                m.put("ma", rs.getString("maBacSi"));
-                m.put("ten", rs.getString("hoTen"));
-                m.put("vaiTro", "Bác sĩ (" + rs.getString("tenChuyenNganh") + ")");
-                m.put("loai", "BacSy");
-                list.add(m);
-            }
-        } catch (SQLException ignored) {}
+/**
+ * Lấy danh sách bác sĩ chưa được cấp tài khoản
+ */
+public List<Map<String, String>> getBacSiChuaCoTaiKhoan() {
+    List<Map<String, String>> list = new ArrayList<>();
+
+    Connection con = ConnectDB.getInstance().getConnection();
+    if (con == null) {
+        System.err.println("Không thể kết nối CSDL!");
         return list;
     }
+
+    String sql =
+        "SELECT bs.maBacSi, bs.hoTen, " +
+        "COALESCE(cn.tenChuyenNganh, N'Chưa xác định') AS tenChuyenNganh " +
+        "FROM BacSyThuY bs " +
+        "LEFT JOIN ChuyenNganh cn " +
+        "ON bs.maChuyenNganh = cn.maChuyenNganh " +
+        "WHERE bs.maTK IS NULL " +
+        "OR LTRIM(RTRIM(bs.maTK)) = '' " +
+        "ORDER BY bs.maBacSi ASC";
+
+    try (PreparedStatement ps = con.prepareStatement(sql);
+         ResultSet rs = ps.executeQuery()) {
+
+        while (rs.next()) {
+            Map<String, String> m = new HashMap<>();
+
+            m.put("ma", rs.getString("maBacSi"));
+            m.put("ten", rs.getString("hoTen"));
+            m.put("vaiTro",
+                "Bác sĩ (" + rs.getString("tenChuyenNganh") + ")");
+            m.put("loai", "BacSy");
+
+            list.add(m);
+        }
+
+    } catch (SQLException e) {
+        System.err.println(
+            "Lỗi lấy danh sách bác sĩ chưa có tài khoản: "
+            + e.getMessage()
+        );
+        e.printStackTrace();
+    }
+
+    return list;
+}
+
 }
