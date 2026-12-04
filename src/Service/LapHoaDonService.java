@@ -92,7 +92,7 @@ public class LapHoaDonService {
     }
 
     public ArrayList<DichVu_entity> taiDichVu() {
-        return dichVuDao.getAllDichVu();
+        return dichVuDao.getDichVuDangApDung();
     }
 
     public ArrayList<VatTu_entity> taiVatTu() {
@@ -106,7 +106,7 @@ public class LapHoaDonService {
                     || !ngay.isBefore(khuyenMai.getNgayBatDau()))
                     && (khuyenMai.getNgayKetThuc() == null
                     || !ngay.isAfter(khuyenMai.getNgayKetThuc()));
-            if (trongThoiHan) {
+            if (trongThoiHan && !KhuyenMaiService.isPausedPromotion(khuyenMai.getMaKM())) {
                 ketQua.add(khuyenMai);
             }
         }
@@ -393,8 +393,21 @@ public class LapHoaDonService {
             throw new SQLException(loi.getMessage());
         }
 
+        KhuyenMai_Entity khuyenMaiApDung = null;
+        if (input.khuyenMai != null) {
+            for (KhuyenMai_Entity khuyenMai : taiKhuyenMaiHieuLuc(input.ngayLap)) {
+                if (Objects.equals(khuyenMai.getMaKM(), input.khuyenMai.getMaKM())) {
+                    khuyenMaiApDung = khuyenMai;
+                    break;
+                }
+            }
+            if (khuyenMaiApDung == null) {
+                throw new SQLException("Khuyến mãi đã ngừng áp dụng hoặc không còn hiệu lực.");
+            }
+        }
+
         HoaDon_entity hoaDon = new HoaDon_entity(input.maHD, input.ngayLap, "Chờ thanh toán",
-                input.khachHang, input.nhanVien, input.khuyenMai, input.thue, null);
+                input.khachHang, input.nhanVien, khuyenMaiApDung, input.thue, null);
         hoaDon.setMaTC(input.thuCung == null ? null : input.thuCung.getMaTC());
 
         Connection connection = ConnectDB.getCon();
@@ -413,7 +426,7 @@ public class LapHoaDonService {
                 throw new SQLException("Không thể lưu thông tin hóa đơn.");
             }
 
-            ArrayList<DichVu_entity> dichVu = dichVuDao.getAllDichVu();
+            ArrayList<DichVu_entity> dichVu = dichVuDao.getDichVuDangApDung();
             for (int i = 0; i < input.lines.size(); i++) {
                 InvoiceLine line = input.lines.get(i);
                 DichVu_entity dichVuDuocChon = null;
@@ -469,7 +482,7 @@ public class LapHoaDonService {
         if (loiChinh != null) {
             throw loiChinh;
         }
-        return tinhTongTien(input.lines, input.khuyenMai, input.thue);
+        return tinhTongTien(input.lines, khuyenMaiApDung, input.thue);
     }
 
     public enum LoaiMatHang {

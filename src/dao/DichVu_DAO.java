@@ -30,6 +30,28 @@ public class DichVu_DAO {
         return services;
     }
 
+    public ArrayList<DichVu_entity> getDichVuDangApDung() {
+        ArrayList<DichVu_entity> services = new ArrayList<>();
+        Connection connection = ConnectDB.getCon();
+        if (connection == null) {
+            return services;
+        }
+
+        String sql = "SELECT maDV, tenDV, moTa, giaDV, thoiGian, trangThai, loaiDV "
+                + "FROM DichVu "
+                + "WHERE LTRIM(RTRIM(trangThai)) IN (N'Đang áp dụng', N'Đang cung cấp') "
+                + "ORDER BY maDV";
+        try (PreparedStatement statement = connection.prepareStatement(sql);
+                ResultSet resultSet = statement.executeQuery()) {
+            while (resultSet.next()) {
+                services.add(mapDichVu(resultSet));
+            }
+        } catch (SQLException e) {
+            System.err.println("Lỗi truy vấn danh sách dịch vụ đang áp dụng: " + e.getMessage());
+        }
+        return services;
+    }
+
     public DichVu_entity getDichVuTheoMa(String maDV) {
         if (maDV == null || maDV.trim().isEmpty()) {
             return null;

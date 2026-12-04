@@ -221,7 +221,7 @@ public class KhuyenMaiGUI extends JPanel {
         locTrai.add(btnThoiGian);
 
         RoundButton btnSua = new RoundButton("Sửa", RangBuocGiaoDien.MAU_NEN_THE, RangBuocGiaoDien.MAU_DUONG_VIEN, RangBuocGiaoDien.MAU_CHU_CHINH);
-        RoundButton btnTamNgung = new RoundButton("Tạm ngưng", RangBuocGiaoDien.MAU_CANH_BAO_DO, RangBuocGiaoDien.MAU_CANH_BAO_DO, RangBuocGiaoDien.MAU_NEN_THE);
+        RoundButton btnTamNgung = new RoundButton("Đổi trạng thái", RangBuocGiaoDien.MAU_CANH_BAO_DO, RangBuocGiaoDien.MAU_CANH_BAO_DO, RangBuocGiaoDien.MAU_NEN_THE);
         RoundButton btnXuat = new RoundButton("Xuất danh sách", RangBuocGiaoDien.MAU_NEN_THE, RangBuocGiaoDien.MAU_DUONG_VIEN, RangBuocGiaoDien.MAU_CHU_CHINH);
 
         btnSua.addActionListener(e -> {
