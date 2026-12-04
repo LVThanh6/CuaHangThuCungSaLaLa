@@ -1,6 +1,7 @@
 package Service;
 
 import connectDB.ConnectDB;
+import dao.DangNhap_DAO;
 import dao.PhieuNhapKho_DAO;
 import entity.ChiTietPhieuNhapKho_entity;
 import entity.PhieuNhapKho_entity;
@@ -172,6 +173,16 @@ public class PhieuNhapKhoService {
     /** {maNhanVien, hoTen} */
     public List<String[]> getNhanVienOptions() { return dao.getNhanVienOptions(); }
 
+    /** Nhân viên được liên kết với tài khoản đang đăng nhập; null nếu tài khoản không thuộc nhân viên. */
+    public String[] getNhanVienDangNhap() {
+        String maNhanVien = DangNhap_DAO.getMaDoiTuong();
+        if (maNhanVien == null || maNhanVien.isBlank()) return null;
+        for (String[] row : dao.getNhanVienOptions()) {
+            if (maNhanVien.equals(row[0])) return row;
+        }
+        return null;
+    }
+
     public List<CatalogItem> getCatalog() {
         List<CatalogItem> out = new ArrayList<>();
         for (Object[] r : dao.getVatTuCatalog()) {
@@ -191,6 +202,10 @@ public class PhieuNhapKhoService {
     // Ghi dữ liệu (đều trả về false khi CSDL từ chối / lỗi)
     // =====================================================================
     public boolean add(Phieu p) {
+        String[] nhanVien = getNhanVienDangNhap();
+        if (nhanVien == null) return false;
+        p.maNV = nhanVien[0];
+        p.nhanVien = nhanVien[1];
         PhieuNhapKho_entity e;
         try {
             e = toEntity(p);
@@ -205,6 +220,8 @@ public class PhieuNhapKhoService {
     /** Sửa phiếu đang Chờ xác nhận (np mang số phiếu cần sửa). */
     public boolean update(Phieu old, Phieu np) {
         np.so = old.so;
+        np.maNV = old.maNV;
+        np.nhanVien = old.nhanVien;
         PhieuNhapKho_entity e;
         try {
             e = toEntity(np);

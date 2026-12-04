@@ -380,22 +380,90 @@ public class DichVu extends JPanel {
         JComboBox<String> cboLoaiDichVu = new JComboBox<>(new String[] { "Dịch vụ", "Khám" });
         cboLoaiDichVu.setSelectedItem(DichVuService.normalizeType(d.nhom));
 
-        Object[] form = {
-                "Mã dịch vụ", txtMa,
-                "Tên dịch vụ", ten,
-                "Loại dịch vụ", cboLoaiDichVu,
-                "Mô tả dịch vụ", mo,
-                "Thời gian thực hiện (phút)", phut,
-                "Giá dịch vụ (VNĐ)", gia,
-                "Trạng thái", cboTrangThaiDialog
-        };
+        for (JComponent component : new JComponent[] {
+                txtMa, ten, mo, phut, gia, cboLoaiDichVu, cboTrangThaiDialog
+        }) {
+            component.setFont(font(false, 13));
+            component.setForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
+        }
+        for (JTextField field : new JTextField[] { txtMa, ten, mo, phut, gia }) {
+            field.setBorder(new CompoundBorder(
+                    new LineBorder(RangBuocGiaoDien.MAU_DUONG_VIEN, 1, true),
+                    new EmptyBorder(8, 10, 8, 10)));
+            field.setPreferredSize(new Dimension(300, 38));
+        }
+        txtMa.setBackground(RangBuocGiaoDien.MAU_NEN_TRANG);
+        txtMa.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
 
-        while (JOptionPane.showConfirmDialog(this, form, tieuDe, JOptionPane.OK_CANCEL_OPTION,
-                JOptionPane.PLAIN_MESSAGE) == JOptionPane.OK_OPTION) {
+        JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(this), tieuDe,
+                Dialog.ModalityType.APPLICATION_MODAL);
+        dialog.setLayout(new BorderLayout());
+        dialog.getContentPane().setBackground(RangBuocGiaoDien.MAU_NEN_TRANG);
+
+        JPanel header = new JPanel();
+        header.setOpaque(false);
+        header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
+        header.setBorder(new EmptyBorder(20, 24, 14, 24));
+        JLabel lblTitle = nhan(laThemMoi ? "Thêm dịch vụ mới" : "Cập nhật dịch vụ",
+                22, true, RangBuocGiaoDien.MAU_CHU_CHINH);
+        JLabel lblDesc = nhan(
+                laThemMoi ? "Nhập thông tin để tạo dịch vụ hoặc gói khám."
+                        : "Chỉnh sửa thông tin và bảng giá dịch vụ.",
+                12, false, RangBuocGiaoDien.MAU_CHU_PHU);
+        header.add(lblTitle);
+        header.add(Box.createVerticalStrut(5));
+        header.add(lblDesc);
+
+        JPanel cardThongTin = taoCardDichVu("1  THÔNG TIN DỊCH VỤ");
+        themTruongDichVu(cardThongTin, "Mã dịch vụ", txtMa);
+        themTruongDichVu(cardThongTin, "Tên dịch vụ *", ten);
+        themTruongDichVu(cardThongTin, "Loại dịch vụ *", cboLoaiDichVu);
+        mo.setPreferredSize(new Dimension(300, 92));
+        mo.setMaximumSize(new Dimension(Integer.MAX_VALUE, 92));
+        JTextArea moTa = new JTextArea(d.moTa, 3, 24);
+        moTa.setFont(font(false, 13));
+        moTa.setLineWrap(true);
+        moTa.setWrapStyleWord(true);
+        moTa.setBorder(new EmptyBorder(8, 10, 8, 10));
+        JScrollPane cuonMoTa = new JScrollPane(moTa);
+        cuonMoTa.setBorder(new LineBorder(RangBuocGiaoDien.MAU_DUONG_VIEN, 1, true));
+        cuonMoTa.setPreferredSize(new Dimension(300, 92));
+        cuonMoTa.setMaximumSize(new Dimension(Integer.MAX_VALUE, 92));
+        themTruongDichVu(cardThongTin, "Mô tả dịch vụ", cuonMoTa);
+
+        JPanel cardGia = taoCardDichVu("2  GIÁ & TRẠNG THÁI");
+        themTruongDichVu(cardGia, "Thời gian thực hiện (phút)", phut);
+        themTruongDichVu(cardGia, "Giá dịch vụ (VNĐ)", gia);
+        themTruongDichVu(cardGia, "Trạng thái", cboTrangThaiDialog);
+
+        JLabel lblLuuY = nhan(
+                "Loại Khám chỉ dùng cho gói khám; loại Dịch vụ dùng cho dịch vụ chăm sóc.",
+                11, false, RangBuocGiaoDien.MAU_CHU_PHU);
+        lblLuuY.setAlignmentX(Component.LEFT_ALIGNMENT);
+        cardGia.add(lblLuuY);
+
+        JPanel content = new JPanel(new GridLayout(1, 2, 16, 0));
+        content.setOpaque(false);
+        content.setBorder(new EmptyBorder(8, 24, 16, 24));
+        content.add(cardThongTin);
+        content.add(cardGia);
+
+        JLabel lblError = nhan(" ", 12, false, RangBuocGiaoDien.MAU_NGUY_HIEM_CHU);
+        lblError.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JButton btnHuy = nut("Hủy", false);
+        JButton btnLuu = nut(laThemMoi ? "Thêm dịch vụ" : "Lưu thay đổi", true);
+        btnHuy.setPreferredSize(new Dimension(90, 38));
+        btnLuu.setPreferredSize(new Dimension(140, 38));
+        btnHuy.addActionListener(e -> dialog.dispose());
+
+        final boolean[] luuThanhCong = { false };
+        btnLuu.addActionListener(e -> {
             try {
                 DichVuData parsed = service.parseForm(txtMa.getText(), ten.getText(),
-                        (String) cboLoaiDichVu.getSelectedItem(), mo.getText(),
-                        phut.getText(), gia.getText(), "Đang áp dụng".equals(cboTrangThaiDialog.getSelectedItem()));
+                        (String) cboLoaiDichVu.getSelectedItem(), moTa.getText(),
+                        phut.getText(), gia.getText(),
+                        "Đang áp dụng".equals(cboTrangThaiDialog.getSelectedItem()));
                 d.ma = parsed.ma;
                 d.ten = parsed.ten;
                 d.nhom = parsed.nhom;
@@ -403,12 +471,70 @@ public class DichVu extends JPanel {
                 d.phut = parsed.phut;
                 d.gia = parsed.gia;
                 d.bat = parsed.bat;
-                return true;
+                luuThanhCong[0] = true;
+                dialog.dispose();
             } catch (IllegalArgumentException ex) {
-                JOptionPane.showMessageDialog(this, ex.getMessage(), "Lỗi", JOptionPane.ERROR_MESSAGE);
+                lblError.setText(ex.getMessage());
             }
+        });
+
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        actions.setOpaque(false);
+        actions.add(btnHuy);
+        actions.add(btnLuu);
+        JPanel footer = new JPanel(new BorderLayout(12, 0));
+        footer.setBackground(Color.WHITE);
+        footer.setBorder(new EmptyBorder(12, 24, 18, 24));
+        footer.add(lblError, BorderLayout.CENTER);
+        footer.add(actions, BorderLayout.EAST);
+
+        dialog.add(header, BorderLayout.NORTH);
+        dialog.add(content, BorderLayout.CENTER);
+        dialog.add(footer, BorderLayout.SOUTH);
+        dialog.getRootPane().setDefaultButton(btnLuu);
+        dialog.setResizable(false);
+        dialog.setMinimumSize(new Dimension(760, 570));
+        dialog.setSize(820, 600);
+        dialog.setLocationRelativeTo(this);
+        dialog.setVisible(true);
+        return luuThanhCong[0];
+    }
+
+    private static JPanel taoCardDichVu(String tieuDe) {
+        JPanel card = new JPanel();
+        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+        card.setBackground(Color.WHITE);
+        card.setBorder(new CompoundBorder(
+                new LineBorder(RangBuocGiaoDien.MAU_DUONG_VIEN, 1, true),
+                new EmptyBorder(18, 18, 18, 18)));
+        JLabel lbl = nhan(tieuDe, 13, true, RangBuocGiaoDien.MAU_CHU_DAO);
+        lbl.setAlignmentX(Component.LEFT_ALIGNMENT);
+        card.add(lbl);
+        card.add(Box.createVerticalStrut(16));
+        return card;
+    }
+
+    private static void themTruongDichVu(JPanel card, String nhan, JComponent truong) {
+        JLabel lbl = nhan(nhan, 12, true, RangBuocGiaoDien.MAU_CHU_PHU);
+        lbl.setAlignmentX(Component.LEFT_ALIGNMENT);
+        if (!(truong instanceof JComboBox<?>)
+                && !(truong instanceof JScrollPane)
+                && !(truong instanceof JTextField)) {
+            truong.setPreferredSize(new Dimension(300, 38));
         }
-        return false;
+        truong.setMaximumSize(new Dimension(Integer.MAX_VALUE,
+                truong instanceof JScrollPane ? 92 : 38));
+        truong.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JPanel field = new JPanel(new BorderLayout(0, 6));
+        field.setOpaque(false);
+        field.setAlignmentX(Component.LEFT_ALIGNMENT);
+        field.setMaximumSize(new Dimension(Integer.MAX_VALUE,
+                truong instanceof JScrollPane ? 128 : 72));
+        field.add(lbl, BorderLayout.NORTH);
+        field.add(truong, BorderLayout.CENTER);
+        card.add(field);
+        card.add(Box.createVerticalStrut(12));
     }
 
     private void datGia(DichVuData d) {

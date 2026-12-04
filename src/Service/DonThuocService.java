@@ -7,14 +7,17 @@ import dao.ChiTietHoaDon_DAO;
 import dao.DonThuoc_DAO;
 import dao.HoSoSucKhoe_DAO;
 import dao.HoaDon_Dao;
+import dao.LichHen_DAO;
 import dao.ThuCung_DAO;
 import dao.VatTu_DAO;
 import entity.BacSi_entity;
 import entity.ChiTietDonThuoc_entity;
 import entity.ChiTietHoaDon_entity;
+import entity.DichVu_entity;
 import entity.DonThuoc_entity;
 import entity.HoSoSucKhoe_entity;
 import entity.HoaDon_entity;
+import entity.LichHen_entity;
 import entity.NhanVien_entity;
 import entity.ThuCung_entity;
 import entity.Thuoc_entity;
@@ -35,8 +38,10 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 public class DonThuocService {
     private static final DateTimeFormatter DATE_TIME_FORMAT =
@@ -46,19 +51,27 @@ public class DonThuocService {
     private final HoSoSucKhoe_DAO hoSoDao;
     private final ThuCung_DAO thuCungDao;
     private final BacSi_DAO bacSiDao;
+    private final LichHen_DAO lichHenDao;
 
     public DonThuocService() {
         this(new DonThuoc_DAO(), new ChiTietDonThuoc_DAO(), new HoSoSucKhoe_DAO(),
-                new ThuCung_DAO(), new BacSi_DAO());
+                new ThuCung_DAO(), new BacSi_DAO(), new LichHen_DAO());
     }
 
     DonThuocService(DonThuoc_DAO donThuocDao, ChiTietDonThuoc_DAO chiTietDao,
             HoSoSucKhoe_DAO hoSoDao, ThuCung_DAO thuCungDao, BacSi_DAO bacSiDao) {
+        this(donThuocDao, chiTietDao, hoSoDao, thuCungDao, bacSiDao, new LichHen_DAO());
+    }
+
+    DonThuocService(DonThuoc_DAO donThuocDao, ChiTietDonThuoc_DAO chiTietDao,
+            HoSoSucKhoe_DAO hoSoDao, ThuCung_DAO thuCungDao, BacSi_DAO bacSiDao,
+            LichHen_DAO lichHenDao) {
         this.donThuocDao = donThuocDao;
         this.chiTietDao = chiTietDao;
         this.hoSoDao = hoSoDao;
         this.thuCungDao = thuCungDao;
         this.bacSiDao = bacSiDao;
+        this.lichHenDao = lichHenDao;
     }
 
     public List<DonThuoc_entity> taiDanhSach() throws SQLException {
@@ -66,6 +79,8 @@ public class DonThuocService {
     }
 
     public DuLieuForm taiDuLieuForm() throws SQLException {
+        // Kê đơn cho hồ sơ đã/đang được khám; không giới hạn theo lịch đang khám
+        // vì sau khi tạo hồ sơ khám, lịch hiện tại đã được chuyển sang Đã khám.
         return new DuLieuForm(hoSoDao.getAllHoSoSucKhoe(), thuCungDao.getAllThuCung(),
                 bacSiDao.getAll(), chiTietDao.getAllThuoc());
     }
@@ -82,20 +97,25 @@ public class DonThuocService {
         return chiTietDao.taoMaThuocMoi();
     }
 
-    public Thuoc_entity themThuoc(String tenThuoc, String donViTinh, String huongDan) throws SQLException {
-        if (tenThuoc == null || tenThuoc.isBlank()) {
-            throw new IllegalArgumentException("Tên thuốc không được để trống.");
+    public List<Thuoc_entity> locThuoc(List<Thuoc_entity> danhSach, String tuKhoa) {
+        List<Thuoc_entity> ketQua = new ArrayList<>();
+        if (danhSach == null) {
+            return ketQua;
         }
-        if (donViTinh == null || donViTinh.isBlank()) {
-            throw new IllegalArgumentException("Đơn vị tính không được để trống.");
+        String keyword = boDau(tuKhoa).trim();
+        for (Thuoc_entity thuoc : danhSach) {
+            if (thuoc == null) {
+                continue;
+            }
+            String maThuoc = value(thuoc.getMaThuoc());
+            String tenThuoc = value(thuoc.getTenThuoc());
+            if (keyword.isEmpty()
+                    || boDau(maThuoc).contains(keyword)
+                    || boDau(tenThuoc).contains(keyword)) {
+                ketQua.add(thuoc);
+            }
         }
-        Thuoc_entity thuoc = new Thuoc_entity(
-                chiTietDao.taoMaThuocMoi(), tenThuoc.trim(), donViTinh.trim(),
-                huongDan == null ? "" : huongDan.trim());
-        if (!chiTietDao.themThuoc(thuoc)) {
-            throw new IllegalStateException("Không thể thêm thuốc vào cơ sở dữ liệu.");
-        }
-        return thuoc;
+        return ketQua;
     }
 
     public DonThuoc_entity timTheoMa(String maDonThuoc) throws SQLException {
@@ -115,10 +135,18 @@ public class DonThuocService {
             throw new IllegalArgumentException("Vui lòng chọn hồ sơ khám.");
         }
         LocalDateTime ngayKeDon;
-        try {
-            ngayKeDon = LocalDateTime.parse(thongTin.ngayKeDon.trim(), DATE_TIME_FORMAT);
-        } catch (DateTimeParseException e) {
-            throw new IllegalArgumentException("Ngày kê đơn không hợp lệ (dd/MM/yyyy HH:mm).", e);
+        if (thongTin.donMoi) {
+            ngayKeDon = LocalDateTime.now().withSecond(0).withNano(0);
+        } else {
+            DonThuoc_entity donHienTai = donThuocDao.getDonThuocTheoMa(thongTin.maDonThuoc);
+            if (donHienTai == null) {
+                throw new IllegalArgumentException("Không tìm thấy đơn thuốc cần cập nhật.");
+            }
+            if (donHienTai.getNgayKeDon() != null) {
+                ngayKeDon = donHienTai.getNgayKeDon();
+            } else {
+                throw new IllegalArgumentException("Đơn thuốc không có ngày kê đơn hợp lệ.");
+            }
         }
         if (thongTin.chiTiet == null || thongTin.chiTiet.isEmpty()) {
             throw new IllegalArgumentException("Cần ít nhất một thuốc.");
@@ -177,15 +205,15 @@ public class DonThuocService {
                 den = tu.with(TemporalAdjusters.lastDayOfMonth());
             }
         }
-        String keyword = tuKhoa == null ? "" : tuKhoa.trim().toLowerCase(Locale.ROOT);
+        String keyword = boDau(tuKhoa).trim();
         List<DonThuoc_entity> ketQua = new ArrayList<>();
         for (DonThuoc_entity don : danhSach) {
             LocalDate ngay = don.getNgayKeDon() == null ? null : don.getNgayKeDon().toLocalDate();
             boolean matchedKeyword = keyword.isEmpty()
-                    || value(don.getMaDonThuoc()).toLowerCase(Locale.ROOT).contains(keyword)
-                    || value(don.getMaHSSK() == null ? null : don.getMaHSSK().getMaHSSK()).toLowerCase(Locale.ROOT).contains(keyword)
-                    || value(don.getTenThuCung()).toLowerCase(Locale.ROOT).contains(keyword)
-                    || value(don.getTenBacSi()).toLowerCase(Locale.ROOT).contains(keyword);
+                    || boDau(don.getMaDonThuoc()).contains(keyword)
+                    || boDau(don.getMaHSSK() == null ? null : don.getMaHSSK().getMaHSSK()).contains(keyword)
+                    || boDau(don.getTenThuCung()).contains(keyword)
+                    || boDau(don.getTenBacSi()).contains(keyword);
             boolean matchedStatus = trangThai == null || trangThai.startsWith("Trạng thái:")
                     || trangThai.equals(don.getTrangThai());
             boolean matchedDate = (tu == null || (ngay != null && !ngay.isBefore(tu)))
@@ -208,6 +236,8 @@ public class DonThuocService {
         for (HoSoSucKhoe_entity hs : danhSach) {
             String maTC;
             String tenTC;
+            String maHoSo;
+            String chuHo;
 
             if (hs == null) {
                 continue;
@@ -217,10 +247,14 @@ public class DonThuocService {
             if (tenTC.isEmpty() && hs.getMaTC() != null) {
                 tenTC = value(hs.getMaTC().getTenTC());
             }
+            maHoSo = value(hs.getMaHSSK());
+            chuHo = value(hs.getChuHo());
 
             if (keyword.isEmpty()
+                    || boDau(maHoSo).contains(keyword)
                     || boDau(maTC).contains(keyword)
-                    || boDau(tenTC).contains(keyword)) {
+                    || boDau(tenTC).contains(keyword)
+                    || boDau(chuHo).contains(keyword)) {
                 ketQua.add(hs);
             }
         }
@@ -314,6 +348,22 @@ public class DonThuocService {
                 }
                 int soDong = 1;
                 double tongTien = 0;
+                LichHen_entity lichKham = lichHenDao.getLichHenDangKhamTheoThuCung(
+                        thuCung.getMaTC());
+                if (lichKham == null) {
+                    throw new SQLException("Không tìm thấy lịch khám đang khám của thú cưng này.");
+                }
+                if (lichKham.getDichVu() == null) {
+                    throw new SQLException("Lịch khám đang khám chưa được gắn dịch vụ/gói khám.");
+                }
+                DichVu_entity dichVuKham = lichKham.getDichVu();
+                ChiTietHoaDon_entity dongDichVu = new ChiTietHoaDon_entity(
+                        soDong++, hoaDon, dichVuKham, null, nhanVien,
+                        lichKham.getBacSi(), 1, dichVuKham.getGiaDV());
+                if (!chiTietHoaDonDao.createChiTietHoaDon(con, dongDichVu)) {
+                    throw new SQLException("Không thể thêm dịch vụ khám vào Hóa Đơn.");
+                }
+                tongTien += dichVuKham.getGiaDV();
                 for (ChiTietDonThuoc_entity chiTietDon : chiTietList) {
                     String maThuoc = chiTietDon.getMaThuoc() == null
                             ? null : chiTietDon.getMaThuoc().getMaThuoc();

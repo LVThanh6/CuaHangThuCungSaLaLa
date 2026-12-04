@@ -235,42 +235,4 @@ public class QuanLyTable extends JPanel {
         }
     }
 
-    // --- HÀM MAIN CHẠY THỬ KIỂM THỬ ĐỘC LẬP ---
-    public static void main(String[] args) {
-        try {
-            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-        } catch (Exception ignored) {
-        }
-
-        SwingUtilities.invokeLater(() -> {
-            JFrame frame = new JFrame("Quản Lý Nhân Viên - SALALA Pet Shop");
-            frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-            frame.setSize(1250, 620);
-            frame.setLocationRelativeTo(null);
-
-            // Dữ liệu mẫu chuẩn
-            String[] tieuDe = { "Mã nhân viên", "Họ và tên", "Vai trò", "Liên hệ", "Ngày vào làm", "Trạng thái" };
-            Object[][] duLieu = {
-                    { "NV001", "Lê Minh", "Bác sĩ thú y", "0901 234 567", "12/03/2022", "Đang làm việc" },
-                    { "NV002", "Nguyễn Thu Hà", "Quản lý cửa hàng", "0912 345 678", "01/06/2022", "Đang làm việc" },
-                    { "NV003", "Trần Quốc Huy", "Nhân viên bán hàng", "0933 456 789", "15/08/2023", "Đang làm việc" },
-                    { "NV004", "Phạm Ngọc Mai", "Chăm sóc thú cưng", "0944 567 890", "02/10/2023", "Đang làm việc" },
-                    { "NV005", "Võ Hoàng Nam", "Quản lý kho", "0965 678 901", "08/01/2024", "Tạm nghỉ" },
-                    { "NV006", "Đặng Thanh Trúc", "Lễ tân", "0976 789 012", "20/02/2024", "Đang làm việc" }
-            };
-
-            // Tiêu đề các bộ lọc thả xuống
-            String[] danhSachBoLoc = { "Vai trò: Tất cả", "Trạng thái: Tất cả" };
-
-            // Khởi tạo Panel quản lý hoàn chỉnh
-            QuanLyTable panel = new QuanLyTable(
-                    tieuDe,
-                    duLieu,
-                    "Tìm theo tên, mã nhân viên, số điện thoại...",
-                    danhSachBoLoc);
-
-            frame.add(panel);
-            frame.setVisible(true);
-        });
-    }
 }

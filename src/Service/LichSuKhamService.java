@@ -3,8 +3,10 @@ package Service;
 import dao.BacSi_DAO;
 import dao.HoSoSucKhoe_DAO;
 import dao.ThuCung_DAO;
+import dao.LichHen_DAO;
 import entity.BacSi_entity;
 import entity.HoSoSucKhoe_entity;
+import entity.LichHen_entity;
 import entity.ThuCung_entity;
 
 import java.math.BigDecimal;
@@ -30,15 +32,22 @@ public class LichSuKhamService {
     private final HoSoSucKhoe_DAO hoSoDao;
     private final ThuCung_DAO thuCungDao;
     private final BacSi_DAO bacSiDao;
+    private final LichHen_DAO lichHenDao;
 
     public LichSuKhamService() {
-        this(new HoSoSucKhoe_DAO(), new ThuCung_DAO(), new BacSi_DAO());
+        this(new HoSoSucKhoe_DAO(), new ThuCung_DAO(), new BacSi_DAO(), new LichHen_DAO());
     }
 
     LichSuKhamService(HoSoSucKhoe_DAO hoSoDao, ThuCung_DAO thuCungDao, BacSi_DAO bacSiDao) {
+        this(hoSoDao, thuCungDao, bacSiDao, new LichHen_DAO());
+    }
+
+    LichSuKhamService(HoSoSucKhoe_DAO hoSoDao, ThuCung_DAO thuCungDao, BacSi_DAO bacSiDao,
+            LichHen_DAO lichHenDao) {
         this.hoSoDao = hoSoDao;
         this.thuCungDao = thuCungDao;
         this.bacSiDao = bacSiDao;
+        this.lichHenDao = lichHenDao;
     }
 
     //taiDuLieu() / taiThuCung() / taiBacSi()
@@ -49,6 +58,22 @@ public class LichSuKhamService {
 
     public List<ThuCung_entity> taiThuCung() {
         return thuCungDao.getAllThuCung();
+    }
+
+    public List<ThuCung_entity> taiThuCungDangKham() throws SQLException {
+        Set<String> maDangKham = new HashSet<>();
+        for (LichHen_entity lich : lichHenDao.getLichHenDangKhamHienTai()) {
+            if (lich.getThuCung() != null) {
+                maDangKham.add(lich.getThuCung().getMaTC());
+            }
+        }
+        List<ThuCung_entity> ketQua = new ArrayList<>();
+        for (ThuCung_entity thuCung : thuCungDao.getAllThuCung()) {
+            if (thuCung != null && maDangKham.contains(thuCung.getMaTC())) {
+                ketQua.add(thuCung);
+            }
+        }
+        return ketQua;
     }
 
     public List<BacSi_entity> taiBacSi() throws SQLException {
@@ -96,10 +121,48 @@ public class LichSuKhamService {
         } catch (DateTimeParseException e) {
             throw new IllegalArgumentException("Ngày khám không hợp lệ, hãy nhập dd/MM/yyyy HH:mm.", e);
         }
+        if (!thongTin.maHoSoMoi) {
+            HoSoSucKhoe_entity hoSoHienTai = hoSoDao.getHoSoSucKhoeTheoMa(thongTin.maHoSo);
+            if (hoSoHienTai == null) {
+                throw new IllegalArgumentException("Không tìm thấy hồ sơ khám cần cập nhật.");
+            }
+            if (hoSoHienTai.getNgayKham() != null) {
+                ngayKham = hoSoHienTai.getNgayKham();
+            }
+        } else {
+            LichHen_entity lichDangKham = lichHenDao.getLichHenDangKhamTheoThuCung(
+                    thongTin.thuCung.getMaTC());
+            if (lichDangKham == null) {
+                throw new IllegalArgumentException(
+                        "Chỉ được thêm hồ sơ cho thú cưng đang có lịch khám ở trạng thái Đang khám.");
+            }
+        }
         HoSoSucKhoe_entity hoSo = new HoSoSucKhoe_entity(thongTin.maHoSo,
                 thongTin.thuCung.getMaTC(), thongTin.bacSi.getMaBacSi(), ngayKham,
                 thongTin.trieuChung.trim(), thongTin.chuanDoan.trim(), canNang);
-        return thongTin.maHoSoMoi ? hoSoDao.createHoSoSucKhoe(hoSo) : hoSoDao.updateHoSoSucKhoe(hoSo);
+        if (!thongTin.maHoSoMoi) {
+            return hoSoDao.updateHoSoSucKhoe(hoSo);
+        }
+
+        boolean daTaoHoSo = hoSoDao.createHoSoSucKhoe(hoSo);
+        if (!daTaoHoSo) {
+            return false;
+        }
+
+        LichHen_entity lichDangKham = lichHenDao.getLichHenDangKhamTheoThuCung(
+                thongTin.thuCung.getMaTC());
+        if (lichDangKham == null) {
+            hoSoDao.deleteHoSoSucKhoe(thongTin.maHoSo);
+            throw new IllegalStateException(
+                    "Không thể cập nhật lịch khám vì lịch đang khám không còn tồn tại.");
+        }
+        if (!lichHenDao.capNhatTrangThai(
+                lichDangKham.getMaLichHen(), "Đang khám", "Đã khám")) {
+            hoSoDao.deleteHoSoSucKhoe(thongTin.maHoSo);
+            throw new IllegalStateException(
+                    "Không thể chuyển lịch khám sang trạng thái Đã khám.");
+        }
+        return true;
     }
 
     //Lọc hồ sơ khám theo từ khóa, bác sĩ phụ trách và thời gian (Hôm nay, 7 ngày qua, Tháng này...).

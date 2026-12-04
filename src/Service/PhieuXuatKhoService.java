@@ -1,5 +1,6 @@
 package Service;
 
+import dao.DangNhap_DAO;
 import dao.PhieuXuatKho_DAO;
 import entity.ChiTietPhieuXuatKho_entity;
 import entity.PhieuXuatKho_entity;
@@ -85,6 +86,16 @@ public class PhieuXuatKhoService {
         }
     }
 
+    /** Nhân viên được liên kết với tài khoản đang đăng nhập; null nếu tài khoản không thuộc nhân viên. */
+    public String[] layNhanVienDangNhap() {
+        String maNhanVien = DangNhap_DAO.getMaDoiTuong();
+        if (maNhanVien == null || maNhanVien.isBlank()) return null;
+        for (String[] row : layDanhSachNhanVien()) {
+            if (maNhanVien.equals(row[0])) return row;
+        }
+        return null;
+    }
+
     /** Mã phiếu kế tiếp (xem trước), ví dụ PXK003. */
     public String previewNextCode() {
         return dao.taoMaPhieuMoi();
@@ -123,6 +134,13 @@ public class PhieuXuatKhoService {
     // =====================================================================
     /** Lưu phiếu mới (trạng thái Nháp). Mã phiếu có thể được đổi nếu bị trùng; xem p.so sau khi gọi. */
     public boolean add(Phieu issue) {
+        String[] nhanVien = layNhanVienDangNhap();
+        if (nhanVien == null) {
+            lastError = "Tài khoản đang đăng nhập chưa được liên kết với nhân viên.";
+            return false;
+        }
+        issue.maNhanVien = nhanVien[0];
+        issue.nhanVien = nhanVien[1];
         PhieuXuatKho_entity e = toEntity(issue);
         e.setTrangThai(PhieuXuatKho_entity.TrangThai.NHAP);
         boolean ok = dao.insert(e);
@@ -133,6 +151,8 @@ public class PhieuXuatKhoService {
     /** Lưu thay đổi của phiếu Nháp. */
     public boolean update(Phieu original, Phieu edited) {
         edited.so = original.so;
+        edited.maNhanVien = original.maNhanVien;
+        edited.nhanVien = original.nhanVien;
         boolean ok = dao.update(toEntity(edited));
         if (!ok) lastError = dao.getLastError();
         return ok;

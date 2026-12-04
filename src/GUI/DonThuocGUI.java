@@ -290,67 +290,49 @@ public class DonThuocGUI extends JPanel {
 
     private void moFormDonThuoc(DonThuoc_entity donHienTai) {
         try {
-            DonThuocService.DuLieuForm duLieu;
-            List<HoSoSucKhoe_entity> hoSoList;
-            List<ThuCung_entity> thuCungList;
-            List<BacSi_entity> bacSiList;
-            List<Thuoc_entity> thuocList;
-            JTextField txtMa;
-            OTimKiemGoiY txtTimHoSo;
-            DefaultComboBoxModel<HoSoSucKhoe_entity> modelHoSo;
-            JComboBox<HoSoSucKhoe_entity> cboHoSo;
-            JTextField txtNgay;
-            JTextField txtGhiChu;
-            JComboBox<String> cboTrangThaiForm;
-            DefaultTableModel chiTietModel;
-            JTable bangChiTiet;
-            JButton nutThemThuoc;
-            JButton nutThemThuocMoi;
-            JButton nutXoaThuoc;
-            JPanel panelThuocNut;
-            JPanel panelThuoc;
-            JPanel header;
-            JPanel form;
-            HoSoSucKhoe_entity hs;
-            List<ChiTietDonThuoc_entity> chiTiet;
+            DonThuocService.DuLieuForm duLieu = service.taiDuLieuForm();
+            List<HoSoSucKhoe_entity> hoSoList = duLieu.hoSo;
+            List<Thuoc_entity> thuocList = duLieu.thuoc;
+            if (donHienTai != null && donHienTai.getMaHSSK() != null
+                    && !hoSoList.contains(donHienTai.getMaHSSK())) {
+                hoSoList.add(donHienTai.getMaHSSK());
+            }
 
-            duLieu = service.taiDuLieuForm();
-            hoSoList = duLieu.hoSo;
-            thuCungList = duLieu.thuCung;
-            bacSiList = duLieu.bacSi;
-            thuocList = duLieu.thuoc;
-
-            txtMa = new JTextField(donHienTai == null ? service.maTiepTheo() : donHienTai.getMaDonThuoc());
+            JTextField txtMa = new JTextField(donHienTai == null
+                    ? service.maTiepTheo() : donHienTai.getMaDonThuoc());
             txtMa.setEditable(false);
+            txtMa.setFont(RangBuocGiaoDien.fontThuong(13));
 
-            txtTimHoSo = new OTimKiemGoiY("Nhập mã TC hoặc tên thú cưng...");
-            txtTimHoSo.setPreferredSize(new Dimension(260, 32));
+            OTimKiemGoiY txtTimHoSo = new OTimKiemGoiY(
+                    "Tìm theo mã hồ sơ, mã/tên thú cưng hoặc chủ nuôi...");
+            txtTimHoSo.setPreferredSize(new Dimension(360, CHIEU_CAO_O_NHAP));
+            txtTimHoSo.setFont(RangBuocGiaoDien.fontThuong(13));
 
-            modelHoSo = new DefaultComboBoxModel<>();
+            DefaultComboBoxModel<HoSoSucKhoe_entity> modelHoSo = new DefaultComboBoxModel<>();
             for (HoSoSucKhoe_entity item : hoSoList) {
                 modelHoSo.addElement(item);
             }
-
-            cboHoSo = new JComboBox<>(modelHoSo);
-            cboHoSo.setPreferredSize(new Dimension(260, 32));
+            JComboBox<HoSoSucKhoe_entity> cboHoSo = new JComboBox<>(modelHoSo);
+            cboHoSo.setFont(RangBuocGiaoDien.fontThuong(13));
+            cboHoSo.setMaximumRowCount(8);
             cboHoSo.setRenderer(new DefaultListCellRenderer() {
                 @Override
                 public Component getListCellRendererComponent(JList<?> list, Object item, int index, boolean selected, boolean focus) {
-                    super.getListCellRendererComponent(list, item, index, selected, focus);
+                    JLabel label = (JLabel) super.getListCellRendererComponent(
+                            list, item, index, selected, focus);
+                    label.setBorder(new EmptyBorder(8, 10, 8, 10));
                     if (item instanceof HoSoSucKhoe_entity) {
-                        HoSoSucKhoe_entity hoSoItem;
-                        String maTC;
-                        String tenTC;
-
-                        hoSoItem = (HoSoSucKhoe_entity) item;
-                        maTC = hoSoItem.getMaTC() == null ? "" : value(hoSoItem.getMaTC().getMaTC());
-                        tenTC = value(hoSoItem.getTenThuCung());
-                        if (tenTC.isEmpty() && hoSoItem.getMaTC() != null) {
+                        HoSoSucKhoe_entity hoSoItem = (HoSoSucKhoe_entity) item;
+                        String maTC = hoSoItem.getMaTC() == null ? "" : value(hoSoItem.getMaTC().getMaTC());
+                        String tenTC = value(hoSoItem.getTenThuCung());
+                        if (tenTC.isEmpty() && hoSoItem.getMaTC() != null)
                             tenTC = value(hoSoItem.getMaTC().getTenTC());
-                        }
-                        setText(hoSoItem.getMaHSSK() + " - " + tenTC + (maTC.isEmpty() ? "" : " (" + maTC + ")"));
+                        label.setText(value(hoSoItem.getMaHSSK()) + " - " + tenTC
+                                + (maTC.isEmpty() ? "" : " (" + maTC + ")"));
+                    } else {
+                        label.setText("-- Chọn hồ sơ khám --");
                     }
-                    return this;
+                    return label;
                 }
             });
 
@@ -364,53 +346,65 @@ public class DonThuocGUI extends JPanel {
                 }
             }
 
-            txtTimHoSo.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
-                private void locHoSo() {
-                    HoSoSucKhoe_entity dangChon;
-                    List<HoSoSucKhoe_entity> ketQua;
-
-                    dangChon = (HoSoSucKhoe_entity) cboHoSo.getSelectedItem();
-                    ketQua = service.locHoSoTheoThuCung(hoSoList, txtTimHoSo.getText());
-                    modelHoSo.removeAllElements();
-                    for (HoSoSucKhoe_entity item : ketQua) {
-                        modelHoSo.addElement(item);
-                    }
-                    if (dangChon != null && ketQua.contains(dangChon)) {
-                        cboHoSo.setSelectedItem(dangChon);
-                    } else if (!ketQua.isEmpty()) {
-                        cboHoSo.setSelectedIndex(0);
-                    }
+            JLabel lblKetQuaHoSo = new JLabel();
+            lblKetQuaHoSo.setFont(RangBuocGiaoDien.fontThuong(12));
+            lblKetQuaHoSo.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
+            Runnable locHoSo = () -> {
+                HoSoSucKhoe_entity dangChon = (HoSoSucKhoe_entity) cboHoSo.getSelectedItem();
+                List<HoSoSucKhoe_entity> ketQua = service.locHoSoTheoThuCung(
+                        hoSoList, txtTimHoSo.getText());
+                modelHoSo.removeAllElements();
+                for (HoSoSucKhoe_entity item : ketQua)
+                    modelHoSo.addElement(item);
+                if (dangChon != null && ketQua.contains(dangChon)) {
+                    cboHoSo.setSelectedItem(dangChon);
+                } else if (!ketQua.isEmpty()) {
+                    cboHoSo.setSelectedIndex(0);
+                } else {
+                    cboHoSo.setSelectedItem(null);
                 }
-
+                lblKetQuaHoSo.setText(ketQua.isEmpty()
+                        ? "Không tìm thấy hồ sơ khám phù hợp."
+                        : "Tìm thấy " + ketQua.size() + " hồ sơ khám.");
+                lblKetQuaHoSo.setForeground(ketQua.isEmpty()
+                        ? RangBuocGiaoDien.MAU_CANH_BAO_DO
+                        : RangBuocGiaoDien.MAU_CHU_PHU);
+            };
+            txtTimHoSo.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
                 @Override
                 public void insertUpdate(javax.swing.event.DocumentEvent e) {
-                    locHoSo();
+                    locHoSo.run();
                 }
-
                 @Override
                 public void removeUpdate(javax.swing.event.DocumentEvent e) {
-                    locHoSo();
+                    locHoSo.run();
                 }
-
                 @Override
                 public void changedUpdate(javax.swing.event.DocumentEvent e) {
-                    locHoSo();
+                    locHoSo.run();
                 }
             });
 
-            txtNgay = new JTextField(donHienTai == null ? DINH_DANG_NGAY_GIO.format(LocalDateTime.now().withSecond(0).withNano(0)) : DINH_DANG_NGAY_GIO.format(donHienTai.getNgayKeDon()));
-            txtGhiChu = new JTextField(donHienTai == null ? "" : value(donHienTai.getGhiChu()));
-
-            cboTrangThaiForm = new JComboBox<>(new String[] { "Chờ lấy thuốc", "Đã cấp thuốc", "Chờ thanh toán", "Hoàn thành", "Đã hủy" });
+            JTextField txtNgay = new JTextField(donHienTai == null
+                    ? DINH_DANG_NGAY_GIO.format(LocalDateTime.now().withSecond(0).withNano(0))
+                    : DINH_DANG_NGAY_GIO.format(donHienTai.getNgayKeDon()));
+            txtNgay.setEditable(false);
+            txtNgay.setEnabled(false);
+            txtNgay.setToolTipText("Ngày kê đơn được hệ thống khóa và lấy theo thời điểm thao tác.");
+            txtNgay.setDisabledTextColor(RangBuocGiaoDien.MAU_CHU_CHINH);
+            JTextField txtGhiChu = new JTextField(donHienTai == null ? "" : value(donHienTai.getGhiChu()));
+            JComboBox<String> cboTrangThaiForm = new JComboBox<>(
+                    new String[] { "Chờ lấy thuốc", "Đã cấp thuốc", "Chờ thanh toán", "Hoàn thành", "Đã hủy" });
+            cboTrangThaiForm.setFont(RangBuocGiaoDien.fontThuong(13));
             if (donHienTai != null) {
                 cboTrangThaiForm.setSelectedItem(donHienTai.getTrangThai());
-                cboTrangThaiForm.setEnabled(true);
             } else {
                 cboTrangThaiForm.setSelectedItem("Chờ lấy thuốc");
                 cboTrangThaiForm.setEnabled(false);
             }
 
-            chiTietModel = new DefaultTableModel(new String[] { "Mã thuốc", "Tên thuốc", "Đơn vị", "Số lượng", "Liều lượng" }, 0) {
+            DefaultTableModel chiTietModel = new DefaultTableModel(
+                    new String[] { "Mã thuốc", "Tên thuốc", "Đơn vị", "Số lượng", "Liều lượng" }, 0) {
                 @Override
                 public boolean isCellEditable(int r, int c) {
                     return false;
@@ -418,76 +412,198 @@ public class DonThuocGUI extends JPanel {
             };
             if (donHienTai != null) {
                 for (ChiTietDonThuoc_entity item : service.taiChiTiet(donHienTai.getMaDonThuoc())) {
-                    chiTietModel.addRow(new Object[] { item.getMaThuoc() != null ? item.getMaThuoc().getMaThuoc() : "", item.getTenThuoc(), item.getDonViTinh(), item.getSoLuong(), item.getLieuLuong() });
+                    chiTietModel.addRow(new Object[] {
+                            item.getMaThuoc() != null ? item.getMaThuoc().getMaThuoc() : "",
+                            item.getTenThuoc(), item.getDonViTinh(),
+                            item.getSoLuong(), item.getLieuLuong()
+                    });
                 }
             }
-            bangChiTiet = new JTable(chiTietModel);
-            bangChiTiet.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 
-            nutThemThuoc = new JButton("Thêm thuốc");
+            JTable bangChiTiet = new JTable(chiTietModel);
+            bangChiTiet.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+            bangChiTiet.setRowHeight(34);
+            bangChiTiet.getTableHeader().setFont(RangBuocGiaoDien.fontDam(12));
+            bangChiTiet.setFont(RangBuocGiaoDien.fontThuong(13));
+
+            NutBoTron nutThemThuoc = new NutBoTron("Thêm thuốc",
+                    RangBuocGiaoDien.MAU_CHU_DAO,
+                    RangBuocGiaoDien.MAU_CHU_DAO_RE_CHUOT, null, Color.WHITE, 8);
+            NutBoTron nutXoaThuoc = new NutBoTron("Xóa",
+                    RangBuocGiaoDien.MAU_NEN_THE,
+                    RangBuocGiaoDien.MAU_DONG_RE_CHUOT,
+                    RangBuocGiaoDien.MAU_DUONG_VIEN,
+                    RangBuocGiaoDien.MAU_NGUY_HIEM_CHU, 8);
+            for (JButton nut : new JButton[] { nutThemThuoc, nutXoaThuoc })
+                nut.setPreferredSize(new Dimension(130, 36));
             nutThemThuoc.addActionListener(e -> themChiTietThuoc(chiTietModel, thuocList));
-            nutThemThuocMoi = new JButton("Thêm thuốc mới");
-            nutThemThuocMoi.addActionListener(e -> themThuocMoi(thuocList));
-            nutXoaThuoc = new JButton("Xóa thuốc");
             nutXoaThuoc.addActionListener(e -> {
                 int r = bangChiTiet.getSelectedRow();
-                if (r >= 0) chiTietModel.removeRow(r);
+                if (r >= 0) chiTietModel.removeRow(bangChiTiet.convertRowIndexToModel(r));
             });
 
-            panelThuocNut = new JPanel(new FlowLayout(FlowLayout.LEFT));
-            panelThuocNut.add(nutThemThuoc);
-            panelThuocNut.add(nutThemThuocMoi);
-            panelThuocNut.add(nutXoaThuoc);
+            JPanel panelNutThuoc = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+            panelNutThuoc.setOpaque(false);
+            panelNutThuoc.add(nutThemThuoc);
+            panelNutThuoc.add(nutXoaThuoc);
 
-            panelThuoc = new JPanel(new BorderLayout(0, 6));
-            panelThuoc.add(new JScrollPane(bangChiTiet), BorderLayout.CENTER);
-            panelThuoc.add(panelThuocNut, BorderLayout.SOUTH);
-            panelThuoc.setPreferredSize(new Dimension(560, 190));
+            JPanel panelThuoc = new JPanel(new BorderLayout(0, 8));
+            panelThuoc.setOpaque(false);
+            JScrollPane cuonThuoc = new JScrollPane(bangChiTiet);
+            cuonThuoc.setPreferredSize(new Dimension(650, 260));
+            cuonThuoc.setBorder(BorderFactory.createLineBorder(
+                    RangBuocGiaoDien.MAU_DUONG_VIEN, 1, true));
+            panelThuoc.add(cuonThuoc, BorderLayout.CENTER);
+            panelThuoc.add(panelNutThuoc, BorderLayout.SOUTH);
 
-            header = new JPanel(new GridLayout(0, 2, 8, 8));
-            header.add(new JLabel("Mã đơn thuốc:"));
-            header.add(txtMa);
-            header.add(new JLabel("Tìm thú cưng:"));
-            header.add(txtTimHoSo);
-            header.add(new JLabel("Hồ sơ khám:"));
-            header.add(cboHoSo);
-            header.add(new JLabel("Ngày kê đơn:"));
-            header.add(txtNgay);
-            header.add(new JLabel("Ghi chú:"));
-            header.add(txtGhiChu);
-            header.add(new JLabel("Trạng thái:"));
-            header.add(cboTrangThaiForm);
+            JPanel cardHoSo = taoTheDonThuoc("1  CHỌN HỒ SƠ KHÁM");
+            themTruongDonThuoc(cardHoSo, "Tìm kiếm hồ sơ", txtTimHoSo);
+            cardHoSo.add(lblKetQuaHoSo);
+            cardHoSo.add(Box.createVerticalStrut(8));
+            themTruongDonThuoc(cardHoSo, "Hồ sơ khám", cboHoSo);
 
-            form = new JPanel(new BorderLayout(0, 8));
-            form.add(header, BorderLayout.NORTH);
-            form.add(panelThuoc, BorderLayout.CENTER);
+            JPanel cardThongTin = taoTheDonThuoc("2  THÔNG TIN ĐƠN");
+            themTruongDonThuoc(cardThongTin, "Mã đơn thuốc", txtMa);
+            themTruongDonThuoc(cardThongTin, "Ngày kê đơn", txtNgay);
+            themTruongDonThuoc(cardThongTin, "Trạng thái", cboTrangThaiForm);
+            JTextArea txtGhiChuArea = new JTextArea(
+                    donHienTai == null ? "" : value(donHienTai.getGhiChu()), 4, 22);
+            txtGhiChuArea.setLineWrap(true);
+            txtGhiChuArea.setWrapStyleWord(true);
+            txtGhiChuArea.setFont(RangBuocGiaoDien.fontThuong(13));
+            JScrollPane cuonGhiChu = new JScrollPane(txtGhiChuArea);
+            cuonGhiChu.setBorder(BorderFactory.createLineBorder(
+                    RangBuocGiaoDien.MAU_DUONG_VIEN, 1, true));
+            themTruongDonThuoc(cardThongTin, "Ghi chú", cuonGhiChu);
 
-            if (JOptionPane.showConfirmDialog(this, form, donHienTai == null ? "Kê đơn thuốc" : "Cập nhật", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) return;
+            JPanel cardThuoc = taoTheDonThuoc("3  DANH SÁCH THUỐC");
+            cardThuoc.add(panelThuoc);
 
-            hs = (HoSoSucKhoe_entity) cboHoSo.getSelectedItem();
-            chiTiet = new ArrayList<>();
-            for (int i = 0; i < chiTietModel.getRowCount(); i++) {
-                Thuoc_entity thuoc = null;
-                String maThuoc = String.valueOf(chiTietModel.getValueAt(i, 0));
-                for (Thuoc_entity item : thuocList) {
-                    if (item.getMaThuoc().equals(maThuoc)) {
-                        thuoc = item;
+            JPanel noiDung = new JPanel(new GridBagLayout());
+            noiDung.setOpaque(false);
+            noiDung.setBorder(new EmptyBorder(18, 22, 18, 22));
+            GridBagConstraints gbc = new GridBagConstraints();
+            gbc.insets = new Insets(0, 7, 0, 7);
+            gbc.fill = GridBagConstraints.BOTH;
+            gbc.gridy = 0;
+            gbc.weighty = 1;
+            gbc.gridx = 0;
+            gbc.weightx = 0.28;
+            noiDung.add(cardHoSo, gbc);
+            gbc.gridx = 1;
+            gbc.weightx = 0.28;
+            noiDung.add(cardThongTin, gbc);
+            gbc.gridx = 2;
+            gbc.weightx = 0.44;
+            noiDung.add(cardThuoc, gbc);
+
+            JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(this),
+                    donHienTai == null ? "Kê đơn thuốc" : "Cập nhật đơn thuốc",
+                    Dialog.ModalityType.APPLICATION_MODAL);
+            dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+            dialog.setLayout(new BorderLayout());
+            dialog.getContentPane().setBackground(RangBuocGiaoDien.MAU_NEN_TRANG);
+
+            JPanel header = new JPanel();
+            header.setOpaque(false);
+            header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
+            header.setBorder(new EmptyBorder(20, 24, 14, 24));
+            JLabel lblTieuDe = new JLabel(donHienTai == null
+                    ? "Tạo đơn thuốc mới" : "Cập nhật đơn thuốc");
+            lblTieuDe.setFont(RangBuocGiaoDien.fontDam(22));
+            lblTieuDe.setForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
+            JLabel lblMoTa = new JLabel("Chọn hồ sơ khám, nhập trạng thái và kê danh sách thuốc.");
+            lblMoTa.setFont(RangBuocGiaoDien.fontThuong(13));
+            lblMoTa.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
+            header.add(lblTieuDe);
+            header.add(Box.createVerticalStrut(5));
+            header.add(lblMoTa);
+
+            JLabel lblLoi = new JLabel(" ");
+            lblLoi.setFont(RangBuocGiaoDien.fontThuong(12));
+            lblLoi.setForeground(RangBuocGiaoDien.MAU_NGUY_HIEM_CHU);
+            NutBoTron nutHuy = new NutBoTron("Hủy", Color.WHITE,
+                    RangBuocGiaoDien.MAU_DONG_RE_CHUOT,
+                    RangBuocGiaoDien.MAU_DUONG_VIEN,
+                    RangBuocGiaoDien.MAU_CHU_CHINH, 8);
+            NutBoTron nutLuu = new NutBoTron("Lưu đơn",
+                    RangBuocGiaoDien.MAU_CHU_DAO,
+                    RangBuocGiaoDien.MAU_CHU_DAO_RE_CHUOT, null, Color.WHITE, 8);
+            nutHuy.setPreferredSize(new Dimension(90, 38));
+            nutLuu.setPreferredSize(new Dimension(120, 38));
+            nutHuy.addActionListener(e -> dialog.dispose());
+            nutLuu.addActionListener(e -> {
+                HoSoSucKhoe_entity hs = (HoSoSucKhoe_entity) cboHoSo.getSelectedItem();
+                if (hs == null) {
+                    lblLoi.setText("Hãy tìm và chọn một hồ sơ khám.");
+                    return;
+                }
+                try {
+                    List<ChiTietDonThuoc_entity> chiTiet = new ArrayList<>();
+                    for (int i = 0; i < chiTietModel.getRowCount(); i++) {
+                        String maThuoc = String.valueOf(chiTietModel.getValueAt(i, 0));
+                        Thuoc_entity thuoc = null;
+                        for (Thuoc_entity item : thuocList) {
+                            if (item.getMaThuoc().equals(maThuoc)) {
+                                thuoc = item;
+                                break;
+                            }
+                        }
+                        chiTiet.add(service.taoChiTiet(thuoc,
+                                String.valueOf(chiTietModel.getValueAt(i, 3)),
+                                String.valueOf(chiTietModel.getValueAt(i, 4)),
+                                txtMa.getText(), new ArrayList<ChiTietDonThuoc_entity>()));
+                    }
+                    boolean luuThanhCong = service.luu(new DonThuocService.ThongTinDonThuoc(
+                            txtMa.getText(), donHienTai == null, hs, txtNgay.getText(),
+                            txtGhiChuArea.getText(),
+                            String.valueOf(cboTrangThaiForm.getSelectedItem()), chiTiet));
+                    if (!luuThanhCong) {
+                        lblLoi.setText("Không thể lưu đơn thuốc.");
+                        return;
+                    }
+                    dialog.dispose();
+                    JOptionPane.showMessageDialog(this, "Lưu thành công.");
+                    loadDataToTable();
+                } catch (IllegalArgumentException ex) {
+                    lblLoi.setText(ex.getMessage());
+                } catch (SQLException ex) {
+                    lblLoi.setText("Lỗi cơ sở dữ liệu: " + ex.getMessage());
+                } catch (RuntimeException ex) {
+                    lblLoi.setText("Lỗi xử lý đơn thuốc: " + ex.getMessage());
+                }
+            });
+
+            JPanel nutBam = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+            nutBam.setOpaque(false);
+            nutBam.add(nutHuy);
+            nutBam.add(nutLuu);
+            JPanel footer = new JPanel(new BorderLayout(12, 0));
+            footer.setBackground(Color.WHITE);
+            footer.setBorder(new EmptyBorder(12, 24, 18, 24));
+            footer.add(lblLoi, BorderLayout.CENTER);
+            footer.add(nutBam, BorderLayout.EAST);
+
+            dialog.add(header, BorderLayout.NORTH);
+            dialog.add(noiDung, BorderLayout.CENTER);
+            dialog.add(footer, BorderLayout.SOUTH);
+            dialog.getRootPane().setDefaultButton(nutLuu);
+            dialog.setResizable(true);
+            dialog.setMinimumSize(new Dimension(1120, 680));
+            dialog.setSize(1280, 720);
+            dialog.setLocationRelativeTo(this);
+            locHoSo.run();
+            if (donHienTai != null && donHienTai.getMaHSSK() != null) {
+                String maHoSo = donHienTai.getMaHSSK().getMaHSSK();
+                for (int i = 0; i < cboHoSo.getItemCount(); i++) {
+                    HoSoSucKhoe_entity hs = cboHoSo.getItemAt(i);
+                    if (hs != null && maHoSo.equals(hs.getMaHSSK())) {
+                        cboHoSo.setSelectedIndex(i);
                         break;
                     }
                 }
-                chiTiet.add(service.taoChiTiet(thuoc,
-                        String.valueOf(chiTietModel.getValueAt(i, 3)),
-                        String.valueOf(chiTietModel.getValueAt(i, 4)), txtMa.getText(),
-                        new ArrayList<ChiTietDonThuoc_entity>()));
             }
-            if (service.luu(new DonThuocService.ThongTinDonThuoc(
-                    txtMa.getText(), donHienTai == null, hs, txtNgay.getText(),
-                    txtGhiChu.getText(), String.valueOf(cboTrangThaiForm.getSelectedItem()), chiTiet))) {
-                JOptionPane.showMessageDialog(this, "Lưu thành công.");
-                loadDataToTable();
-            } else {
-                JOptionPane.showMessageDialog(this, "Lưu thất bại.", "Lỗi", JOptionPane.WARNING_MESSAGE);
-            }
+            dialog.setVisible(true);
         } catch (IllegalArgumentException e) {
             JOptionPane.showMessageDialog(this, e.getMessage(), "Dữ liệu không hợp lệ", JOptionPane.WARNING_MESSAGE);
         } catch (SQLException e) {
@@ -497,54 +613,190 @@ public class DonThuocGUI extends JPanel {
         }
     }
 
-    private void themThuocMoi(List<Thuoc_entity> thuocList) {
-        JTextField txtTen = new JTextField(24);
-        JTextField txtDonVi = new JTextField("Viên", 24);
-        JTextField txtHuongDan = new JTextField(24);
-        JPanel form = new JPanel(new GridLayout(0, 2, 8, 8));
-        form.add(new JLabel("Tên thuốc:"));
-        form.add(txtTen);
-        form.add(new JLabel("Đơn vị tính:"));
-        form.add(txtDonVi);
-        form.add(new JLabel("Hướng dẫn sử dụng:"));
-        form.add(txtHuongDan);
-        if (JOptionPane.showConfirmDialog(this, form, "Thêm thuốc mới",
-                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION)
-            return;
-        try {
-            Thuoc_entity thuoc = service.themThuoc(txtTen.getText(), txtDonVi.getText(), txtHuongDan.getText());
-            thuocList.add(thuoc);
-            JOptionPane.showMessageDialog(this, "Đã thêm thuốc " + thuoc.getMaThuoc() + ".");
-        } catch (IllegalArgumentException | SQLException e) {
-            JOptionPane.showMessageDialog(this, e.getMessage(), "Không thể thêm thuốc",
-                    JOptionPane.WARNING_MESSAGE);
-        }
+    private JPanel taoTheDonThuoc(String tieuDe) {
+        JPanel card = new JPanel();
+        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+        card.setBackground(Color.WHITE);
+        card.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(RangBuocGiaoDien.MAU_DUONG_VIEN, 1, true),
+                new EmptyBorder(18, 18, 18, 18)));
+        JLabel lblTieuDe = new JLabel(tieuDe);
+        lblTieuDe.setFont(RangBuocGiaoDien.fontDam(13));
+        lblTieuDe.setForeground(RangBuocGiaoDien.MAU_CHU_DAO);
+        lblTieuDe.setAlignmentX(Component.LEFT_ALIGNMENT);
+        card.add(lblTieuDe);
+        card.add(Box.createVerticalStrut(16));
+        return card;
+    }
+
+    private void themTruongDonThuoc(JPanel card, String nhan, JComponent truong) {
+        JLabel lbl = new JLabel(nhan);
+        lbl.setFont(RangBuocGiaoDien.fontDam(12));
+        lbl.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
+        truong.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(RangBuocGiaoDien.MAU_DUONG_VIEN, 1, true),
+                new EmptyBorder(7, 9, 7, 9)));
+        int cao = truong instanceof JScrollPane ? 128 : CHIEU_CAO_O_NHAP;
+        truong.setPreferredSize(new Dimension(260, cao));
+        truong.setMaximumSize(new Dimension(Integer.MAX_VALUE, cao));
+        JPanel pnlTruong = new JPanel(new BorderLayout(0, 6));
+        pnlTruong.setOpaque(false);
+        pnlTruong.setAlignmentX(Component.LEFT_ALIGNMENT);
+        pnlTruong.setMaximumSize(new Dimension(Integer.MAX_VALUE, cao + 28));
+        pnlTruong.add(lbl, BorderLayout.NORTH);
+        pnlTruong.add(truong, BorderLayout.CENTER);
+        card.add(pnlTruong);
+        card.add(Box.createVerticalStrut(12));
     }
 
     private void themChiTietThuoc(DefaultTableModel model, List<Thuoc_entity> ds) {
-        if (ds.isEmpty()) return;
-        JComboBox<Thuoc_entity> cboThuoc = new JComboBox<>(ds.toArray(new Thuoc_entity[0]));
-        JTextField txtSL = new JTextField("1"), txtLieu = new JTextField("1");
-        JPanel form = new JPanel(new GridLayout(0, 2, 8, 8)); form.add(new JLabel("Thuốc:")); form.add(cboThuoc); form.add(new JLabel("Số lượng:")); form.add(txtSL); form.add(new JLabel("Liều lượng:")); form.add(txtLieu);
-        if (JOptionPane.showConfirmDialog(this, form, "Thêm thuốc", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) return;
-        try {
-            Thuoc_entity thuoc = (Thuoc_entity) cboThuoc.getSelectedItem();
-            List<ChiTietDonThuoc_entity> dangCo = new ArrayList<>();
-            for (int i = 0; i < model.getRowCount(); i++) {
-                String maThuoc = String.valueOf(model.getValueAt(i, 0));
-                for (Thuoc_entity item : ds) {
-                    if (item.getMaThuoc().equals(maThuoc)) {
-                        dangCo.add(service.taoChiTiet(item,
-                                String.valueOf(model.getValueAt(i, 3)),
-                                String.valueOf(model.getValueAt(i, 4)), "", new ArrayList<ChiTietDonThuoc_entity>()));
-                        break;
+        if (ds.isEmpty()) {
+            JOptionPane.showMessageDialog(this,
+                    "Chưa có thuốc trong danh mục.",
+                    "Không có thuốc", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(this),
+                "Thêm thuốc vào đơn", Dialog.ModalityType.APPLICATION_MODAL);
+        dialog.setLayout(new BorderLayout());
+        dialog.getContentPane().setBackground(RangBuocGiaoDien.MAU_NEN_TRANG);
+
+        OTimKiemGoiY txtTimThuoc = new OTimKiemGoiY("Tìm theo mã hoặc tên thuốc...");
+        txtTimThuoc.setPreferredSize(new Dimension(380, CHIEU_CAO_O_NHAP));
+        JTextField txtSL = new JTextField("1");
+        JTextField txtLieu = new JTextField("1");
+        DefaultListModel<Thuoc_entity> modelThuoc = new DefaultListModel<>();
+        JList<Thuoc_entity> lstThuoc = new JList<>(modelThuoc);
+        lstThuoc.setFont(RangBuocGiaoDien.fontThuong(13));
+        lstThuoc.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        lstThuoc.setFixedCellHeight(42);
+        lstThuoc.setCellRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object item, int index,
+                    boolean selected, boolean focus) {
+                JLabel label = (JLabel) super.getListCellRendererComponent(
+                        list, item, index, selected, focus);
+                label.setBorder(new EmptyBorder(8, 10, 8, 10));
+                if (item instanceof Thuoc_entity) {
+                    Thuoc_entity thuoc = (Thuoc_entity) item;
+                    label.setText(value(thuoc.getMaThuoc()) + " - " + value(thuoc.getTenThuoc())
+                            + " (" + value(thuoc.getDonViTinh()) + ")");
+                }
+                return label;
+            }
+        });
+        JScrollPane cuonThuoc = new JScrollPane(lstThuoc);
+        cuonThuoc.setPreferredSize(new Dimension(380, 220));
+        cuonThuoc.setBorder(BorderFactory.createLineBorder(
+                RangBuocGiaoDien.MAU_DUONG_VIEN, 1, true));
+
+        JLabel lblKetQua = new JLabel();
+        lblKetQua.setFont(RangBuocGiaoDien.fontThuong(12));
+        lblKetQua.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
+        Runnable locThuoc = () -> {
+            List<Thuoc_entity> ketQua = service.locThuoc(ds, txtTimThuoc.getText());
+            modelThuoc.removeAllElements();
+            for (Thuoc_entity thuoc : ketQua)
+                modelThuoc.addElement(thuoc);
+            if (!ketQua.isEmpty())
+                lstThuoc.setSelectedIndex(0);
+            lblKetQua.setText(ketQua.isEmpty()
+                    ? "Không tìm thấy thuốc phù hợp."
+                    : "Tìm thấy " + ketQua.size() + " thuốc.");
+            lblKetQua.setForeground(ketQua.isEmpty()
+                    ? RangBuocGiaoDien.MAU_CANH_BAO_DO
+                    : RangBuocGiaoDien.MAU_CHU_PHU);
+        };
+        txtTimThuoc.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+            @Override public void insertUpdate(javax.swing.event.DocumentEvent e) { locThuoc.run(); }
+            @Override public void removeUpdate(javax.swing.event.DocumentEvent e) { locThuoc.run(); }
+            @Override public void changedUpdate(javax.swing.event.DocumentEvent e) { locThuoc.run(); }
+        });
+
+        JPanel card = taoTheDonThuoc("CHỌN THUỐC");
+        themTruongDonThuoc(card, "Tìm kiếm mã hoặc tên thuốc", txtTimThuoc);
+        card.add(lblKetQua);
+        card.add(Box.createVerticalStrut(8));
+        JLabel lblDanhSachThuoc = new JLabel("Thuốc");
+        lblDanhSachThuoc.setFont(RangBuocGiaoDien.fontDam(12));
+        lblDanhSachThuoc.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
+        card.add(lblDanhSachThuoc);
+        card.add(Box.createVerticalStrut(6));
+        cuonThuoc.setAlignmentX(Component.LEFT_ALIGNMENT);
+        cuonThuoc.setMaximumSize(new Dimension(Integer.MAX_VALUE, 220));
+        card.add(cuonThuoc);
+        card.add(Box.createVerticalStrut(12));
+        themTruongDonThuoc(card, "Số lượng", txtSL);
+        themTruongDonThuoc(card, "Liều lượng", txtLieu);
+
+        JLabel lblLoi = new JLabel(" ");
+        lblLoi.setFont(RangBuocGiaoDien.fontThuong(12));
+        lblLoi.setForeground(RangBuocGiaoDien.MAU_NGUY_HIEM_CHU);
+        NutBoTron nutHuy = new NutBoTron("Hủy", Color.WHITE,
+                RangBuocGiaoDien.MAU_DONG_RE_CHUOT,
+                RangBuocGiaoDien.MAU_DUONG_VIEN,
+                RangBuocGiaoDien.MAU_CHU_CHINH, 8);
+        NutBoTron nutThem = new NutBoTron("Thêm vào đơn",
+                RangBuocGiaoDien.MAU_CHU_DAO,
+                RangBuocGiaoDien.MAU_CHU_DAO_RE_CHUOT, null, Color.WHITE, 8);
+        nutHuy.setPreferredSize(new Dimension(90, 38));
+        nutThem.setPreferredSize(new Dimension(150, 38));
+        nutHuy.addActionListener(e -> dialog.dispose());
+        nutThem.addActionListener(e -> {
+            try {
+                Thuoc_entity thuoc = lstThuoc.getSelectedValue();
+                if (thuoc == null) {
+                    lblLoi.setText("Hãy tìm và chọn một thuốc.");
+                    return;
+                }
+                List<ChiTietDonThuoc_entity> dangCo = new ArrayList<>();
+                for (int i = 0; i < model.getRowCount(); i++) {
+                    String maThuoc = String.valueOf(model.getValueAt(i, 0));
+                    for (Thuoc_entity item : ds) {
+                        if (item.getMaThuoc().equals(maThuoc)) {
+                            dangCo.add(service.taoChiTiet(item,
+                                    String.valueOf(model.getValueAt(i, 3)),
+                                    String.valueOf(model.getValueAt(i, 4)),
+                                    "", new ArrayList<ChiTietDonThuoc_entity>()));
+                            break;
+                        }
                     }
                 }
+                ChiTietDonThuoc_entity chiTiet = service.taoChiTiet(
+                        thuoc, txtSL.getText(), txtLieu.getText(), "", dangCo);
+                model.addRow(new Object[] {
+                        thuoc.getMaThuoc(), thuoc.getTenThuoc(), thuoc.getDonViTinh(),
+                        chiTiet.getSoLuong(), chiTiet.getLieuLuong()
+                });
+                dialog.dispose();
+            } catch (IllegalArgumentException ex) {
+                lblLoi.setText(ex.getMessage());
             }
-            ChiTietDonThuoc_entity chiTiet = service.taoChiTiet(
-                    thuoc, txtSL.getText(), txtLieu.getText(), "", dangCo);
-            model.addRow(new Object[] { thuoc.getMaThuoc(), thuoc.getTenThuoc(), thuoc.getDonViTinh(), chiTiet.getSoLuong(), chiTiet.getLieuLuong() });
-        } catch (IllegalArgumentException e) { JOptionPane.showMessageDialog(this, e.getMessage(), "Dữ liệu không hợp lệ", JOptionPane.WARNING_MESSAGE); }
+        });
+
+        JPanel nutBam = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        nutBam.setOpaque(false);
+        nutBam.add(nutHuy);
+        nutBam.add(nutThem);
+        JPanel footer = new JPanel(new BorderLayout(12, 0));
+        footer.setBackground(Color.WHITE);
+        footer.setBorder(new EmptyBorder(12, 24, 18, 24));
+        footer.add(lblLoi, BorderLayout.CENTER);
+        footer.add(nutBam, BorderLayout.EAST);
+
+        JPanel noiDung = new JPanel(new BorderLayout());
+        noiDung.setOpaque(false);
+        noiDung.setBorder(new EmptyBorder(8, 22, 8, 22));
+        noiDung.add(card, BorderLayout.CENTER);
+        dialog.add(noiDung, BorderLayout.CENTER);
+        dialog.add(footer, BorderLayout.SOUTH);
+        dialog.getRootPane().setDefaultButton(nutThem);
+        dialog.setMinimumSize(new Dimension(560, 620));
+        dialog.setSize(620, 660);
+        dialog.setLocationRelativeTo(this);
+        locThuoc.run();
+        dialog.setVisible(true);
     }
 
     private void capNhatTrangThaiNutHanhDong() {

@@ -101,7 +101,6 @@ public class DatLichMoiGUI extends JPanel {
     private JPanel panelDauTrang;
     private JLabel nhanDuongDan;
     private JLabel nhanTieuDe;
-    private NutBo nutXemLich;
 
     private TheBoGoc theKhachHang;
     private TruongVanBan txtSoDienThoai;
@@ -180,7 +179,7 @@ public class DatLichMoiGUI extends JPanel {
         add(khungCuonTrang, BorderLayout.CENTER);
     }
 
-    //Tạo tiêu đề "Đặt lịch mới" và nút "Xem lịch" ở góc trên cùng.
+    //Tạo tiêu đề "Đặt lịch mới" ở góc trên cùng.
     private JPanel taoPhanDauTrang() {
         panelDauTrang = new JPanel(new BorderLayout(0, 8));
         panelDauTrang.setOpaque(false);
@@ -197,18 +196,9 @@ public class DatLichMoiGUI extends JPanel {
         khoiTieuDe.setOpaque(false);
         khoiTieuDe.add(nhanTieuDe, BorderLayout.NORTH);
 
-        nutXemLich = new NutBo("Xem lịch", NutBo.KIEU_VIEN);
-        nutXemLich.setFont(RangBuocGiaoDien.fontDam(13));
-        nutXemLich.setPreferredSize(new Dimension(110, 40));
-
-        JPanel khoiNut = new JPanel(new GridBagLayout());
-        khoiNut.setOpaque(false);
-        khoiNut.add(nutXemLich);
-
         JPanel hangTieuDe = new JPanel(new BorderLayout());
         hangTieuDe.setOpaque(false);
         hangTieuDe.add(khoiTieuDe, BorderLayout.WEST);
-        hangTieuDe.add(khoiNut, BorderLayout.EAST);
 
         panelDauTrang.add(nhanDuongDan, BorderLayout.NORTH);
         panelDauTrang.add(hangTieuDe, BorderLayout.CENTER);
@@ -573,7 +563,6 @@ public class DatLichMoiGUI extends JPanel {
                 capNhatTomTat();
             }
         });
-        nutXemLich.addActionListener(e -> moManHinhXemLich());
     }
 
     private void capNhatNguoiTheoNgayKhiHopLe() {
@@ -842,20 +831,6 @@ public class DatLichMoiGUI extends JPanel {
         return giaTri == null || giaTri.trim().isEmpty() ? GIA_TRI_TRONG : giaTri;
     }
 
-    //Xử lý sự kiện khi bấm nút "Xem lịch", đóng màn hình hiện tại và sẽ chuyển sang màn hình XemLichGUI.
-    private void moManHinhXemLich() {
-        java.awt.Window cuaSo = javax.swing.SwingUtilities.getWindowAncestor(this);
-        if (cuaSo instanceof javax.swing.JDialog) {
-            cuaSo.dispose();
-            return;
-        }
-        if (cuaSo instanceof javax.swing.JFrame) {
-            ((javax.swing.JFrame) cuaSo).setContentPane(new XemLichGUI());
-            cuaSo.revalidate();
-            cuaSo.repaint();
-        }
-    }
-
     private void hienThiLoi(String thongDiep, Exception ex) {
         String chiTiet = ex.getMessage() == null ? ex.getClass().getSimpleName() : ex.getMessage();
         JOptionPane.showMessageDialog(this, thongDiep + "\n" + chiTiet,
@@ -864,10 +839,6 @@ public class DatLichMoiGUI extends JPanel {
 
     public void setXuLySauKhiDatLich(Runnable xuLySauKhiDatLich) {
         this.xuLySauKhiDatLich = xuLySauKhiDatLich;
-    }
-
-    public JButton getNutXemLich() {
-        return nutXemLich;
     }
 
     public JButton getNutTimKhach() {

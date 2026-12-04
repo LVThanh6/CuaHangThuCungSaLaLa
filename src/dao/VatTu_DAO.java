@@ -92,28 +92,6 @@ public class VatTu_DAO {
     }
 
     /**
-     * Xóa vật tư theo mã
-     */
-    public boolean deleteVatTu(String maVT) {
-        if (maVT == null || maVT.isBlank()) return false;
-        String sql = "DELETE FROM VatTu WHERE maVT = ?";
-
-        Connection con = ConnectDB.getCon();
-        if (con == null) {
-            return false;
-        }
-
-        try (PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setString(1, maVT.trim());
-            return ps.executeUpdate() > 0;
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-
-        return false;
-    }
-
-    /**
      * Cập nhật thông tin vật tư
      */
     public boolean updateVatTu(VatTu_entity vt) {
@@ -123,7 +101,7 @@ public class VatTu_DAO {
         if (vt.getGiaNhap() < 0 || vt.getGiaBanCoBan() < 0 || vt.getSoLuongTon() < 0) return false;
 
         String sql = "UPDATE VatTu SET "
-                   + "maNCC = ?, tenVT = ?, soLuongTon = ?, trangThai = ?, "
+                   + "maNCC = ?, tenVT = ?, trangThai = ?, "
                    + "giaBanCoBan = ?, giaNhap = ?, maThuoc = ? "
                    + "WHERE maVT = ?";
 
@@ -144,12 +122,11 @@ public class VatTu_DAO {
         try (PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, vt.getMaNCC().getMaNCC());
             ps.setString(2, vt.getTenVT());
-            ps.setInt(3, vt.getSoLuongTon());
-            ps.setString(4, vt.getTrangThai());
-            ps.setDouble(5, vt.getGiaBanCoBan());
-            ps.setDouble(6, vt.getGiaNhap());
-            ps.setString(7, vt.getMaThuoc() != null ? vt.getMaThuoc().getMaThuoc() : null);
-            ps.setString(8, vt.getMaVT());
+            ps.setString(3, vt.getTrangThai());
+            ps.setDouble(4, vt.getGiaBanCoBan());
+            ps.setDouble(5, vt.getGiaNhap());
+            ps.setString(6, vt.getMaThuoc() != null ? vt.getMaThuoc().getMaThuoc() : null);
+            ps.setString(7, vt.getMaVT());
 
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
