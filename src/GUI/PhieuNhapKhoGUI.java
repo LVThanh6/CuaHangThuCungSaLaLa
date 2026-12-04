@@ -250,6 +250,7 @@ public class PhieuNhapKhoGUI extends JPanel {
         for (int i = 0; i < widths.length; i++) {
             table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
         }
+        filterRight.add(createTableZoomControls(table));
 
         JScrollPane sp = new JScrollPane(table);
         sp.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, RangBuocGiaoDien.MAU_DUONG_VIEN));
@@ -402,6 +403,10 @@ public class PhieuNhapKhoGUI extends JPanel {
         JTable tbl = new JTable(m);
         tbl.setRowHeight(32);
         tbl.setFont(new Font(FONT, Font.PLAIN, 12));
+        JPanel tableArea = new JPanel(new BorderLayout(0, 4));
+        tableArea.setOpaque(false);
+        tableArea.add(createTableZoomControls(tbl), BorderLayout.NORTH);
+        tableArea.add(new JScrollPane(tbl), BorderLayout.CENTER);
 
         JPanel bottom = new JPanel(new BorderLayout());
         bottom.setOpaque(false);
@@ -472,7 +477,7 @@ public class PhieuNhapKhoGUI extends JPanel {
         btnBar.add(btnDong);
 
         content.add(info, BorderLayout.NORTH);
-        content.add(new JScrollPane(tbl), BorderLayout.CENTER);
+        content.add(tableArea, BorderLayout.CENTER);
         content.add(bottom, BorderLayout.SOUTH);
 
         d.setLayout(new BorderLayout());
@@ -503,7 +508,7 @@ public class PhieuNhapKhoGUI extends JPanel {
 
         JDialog d = new JDialog(SwingUtilities.getWindowAncestor(this),
                 src == null ? "Lập phiếu nhập" : "Sửa phiếu nhập", Dialog.ModalityType.APPLICATION_MODAL);
-        d.setSize(860, 710);
+        d.setSize(1000, 850);
         d.setLocationRelativeTo(this);
 
         JTextField txtSo = new JTextField(src == null
@@ -817,6 +822,69 @@ public class PhieuNhapKhoGUI extends JPanel {
         table.getTableHeader().setReorderingAllowed(false);
     }
 
+    static JPanel createTableZoomControls(JTable table) {
+        final int[] zoom = { 100 };
+        final int baseRowHeight = table.getRowHeight();
+        final Font baseFont = table.getFont();
+        final JTableHeader header = table.getTableHeader();
+        final Font baseHeaderFont = header.getFont();
+        final int baseHeaderWidth = header.getPreferredSize().width;
+        final int baseHeaderHeight = header.getPreferredSize().height;
+
+        JPanel controls = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
+        controls.setOpaque(false);
+        JLabel zoomLabel = new JLabel("100%");
+        zoomLabel.setFont(RangBuocGiaoDien.fontThuong(11));
+        zoomLabel.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
+
+        RoundButton smaller = new RoundButton("A-", RangBuocGiaoDien.MAU_NEN_THE,
+                RangBuocGiaoDien.MAU_DUONG_VIEN, RangBuocGiaoDien.MAU_CHU_CHINH);
+        RoundButton larger = new RoundButton("A+", RangBuocGiaoDien.MAU_NEN_THE,
+                RangBuocGiaoDien.MAU_DUONG_VIEN, RangBuocGiaoDien.MAU_CHU_CHINH);
+        for (RoundButton button : new RoundButton[] { smaller, larger }) {
+            button.setFont(RangBuocGiaoDien.fontDam(10));
+            button.setPreferredSize(new Dimension(38, 26));
+        }
+        smaller.setToolTipText("Thu nhỏ nội dung bảng");
+        larger.setToolTipText("Phóng to nội dung bảng");
+
+        Runnable applyZoom = () -> {
+            float scale = zoom[0] / 100f;
+            table.putClientProperty("salala.tableZoom", scale);
+            table.setFont(baseFont.deriveFont(baseFont.getSize2D() * scale));
+            table.setRowHeight(Math.max(20, Math.round(baseRowHeight * scale)));
+            header.setFont(baseHeaderFont.deriveFont(baseHeaderFont.getSize2D() * scale));
+            header.setPreferredSize(new Dimension(baseHeaderWidth,
+                    Math.max(24, Math.round(baseHeaderHeight * scale))));
+            zoomLabel.setText(zoom[0] + "%");
+            table.revalidate();
+            table.repaint();
+        };
+        smaller.addActionListener(e -> {
+            if (zoom[0] > 70) {
+                zoom[0] -= 10;
+                applyZoom.run();
+            }
+        });
+        larger.addActionListener(e -> {
+            if (zoom[0] < 150) {
+                zoom[0] += 10;
+                applyZoom.run();
+            }
+        });
+
+        controls.add(zoomLabel);
+        controls.add(smaller);
+        controls.add(larger);
+        return controls;
+    }
+
+    static Font zoomFont(JTable table, int style, int baseSize) {
+        Object value = table.getClientProperty("salala.tableZoom");
+        float scale = value instanceof Number ? ((Number) value).floatValue() : 1f;
+        return new Font(FONT, style, Math.max(8, Math.round(baseSize * scale)));
+    }
+
     private void xuatDanhSach() {
         JFileChooser fc = new JFileChooser();
         fc.setSelectedFile(new File("danh-sach-phieu-nhap-kho.csv"));
@@ -917,7 +985,7 @@ public class PhieuNhapKhoGUI extends JPanel {
         public Component getTableCellRendererComponent(JTable t, Object v, boolean sel, boolean foc, int r, int c) {
             super.getTableCellRendererComponent(t, v, false, false, r, c);
             setHorizontalAlignment(phai.contains(c) ? SwingConstants.RIGHT : SwingConstants.LEFT);
-            setFont(new Font(FONT, Font.BOLD, 10));
+            setFont(zoomFont(t, Font.BOLD, 10));
             setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
             setBackground(RangBuocGiaoDien.MAU_TIEU_DE_BANG);
             setBorder(BorderFactory.createCompoundBorder(
@@ -943,7 +1011,7 @@ public class PhieuNhapKhoGUI extends JPanel {
         public Component getTableCellRendererComponent(JTable t, Object v, boolean sel, boolean foc, int r, int c) {
             super.getTableCellRendererComponent(t, v, sel, false, r, c);
             setHorizontalAlignment(align);
-            setFont(new Font(FONT, style, 12));
+            setFont(zoomFont(t, style, 12));
             setForeground(color);
             setBorder(new EmptyBorder(0, 12, 0, 12));
             if (money && v instanceof Number)
@@ -968,6 +1036,7 @@ public class PhieuNhapKhoGUI extends JPanel {
         public Component getTableCellRendererComponent(JTable t, Object v, boolean sel, boolean foc, int r, int c) {
             String s = v == null ? "" : v.toString();
             badge.setText(s);
+            badge.setFont(zoomFont(t, Font.BOLD, 11));
             if ("Đã xác nhận".equals(s))
                 badge.setColors(RangBuocGiaoDien.MAU_THANH_CONG_NEN, RangBuocGiaoDien.MAU_THANH_CONG_CHU);
             else if ("Đã hủy".equals(s))

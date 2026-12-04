@@ -335,6 +335,7 @@ public class PhieuXuatKhoGUI extends JPanel {
         for (int i = 0; i < widths.length; i++) {
             table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
         }
+        filterRight.add(PhieuNhapKhoGUI.createTableZoomControls(table));
 
         JScrollPane sp = new JScrollPane(table);
         sp.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, RangBuocGiaoDien.MAU_DUONG_VIEN));
@@ -651,6 +652,10 @@ public class PhieuXuatKhoGUI extends JPanel {
         t.getColumnModel().getColumn(4).setCellRenderer(new Cell(RangBuocGiaoDien.MAU_CHU_CHINH, Font.BOLD, SwingConstants.RIGHT, true));
         t.getColumnModel().getColumn(0).setPreferredWidth(240);
         JScrollPane sp = new JScrollPane(t);
+        JPanel tableArea = new JPanel(new BorderLayout(0, 4));
+        tableArea.setOpaque(false);
+        tableArea.add(PhieuNhapKhoGUI.createTableZoomControls(t), BorderLayout.NORTH);
+        tableArea.add(sp, BorderLayout.CENTER);
         sp.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, RangBuocGiaoDien.MAU_DUONG_VIEN));
         sp.getViewport().setBackground(RangBuocGiaoDien.MAU_NEN_THE);
 
@@ -668,7 +673,7 @@ public class PhieuXuatKhoGUI extends JPanel {
         total.add(lblSum, BorderLayout.EAST);
 
         JPanel center = new JPanel(new BorderLayout());
-        center.add(sp, BorderLayout.CENTER);
+        center.add(tableArea, BorderLayout.CENTER);
         center.add(total, BorderLayout.SOUTH);
 
         // ---- nút ----
@@ -786,7 +791,7 @@ public class PhieuXuatKhoGUI extends JPanel {
         JDialog d = new JDialog(SwingUtilities.getWindowAncestor(this),
                 src == null ? "Lập phiếu xuất kho" : "Sửa phiếu xuất " + src.so,
                 Dialog.ModalityType.APPLICATION_MODAL);
-        d.setSize(860, 710);
+        d.setSize(1000, 850);
         d.setLocationRelativeTo(this);
 
         // ---- thông tin chung ----
@@ -1169,7 +1174,7 @@ public class PhieuXuatKhoGUI extends JPanel {
         public Component getTableCellRendererComponent(JTable t, Object v, boolean sel, boolean foc, int r, int c) {
             super.getTableCellRendererComponent(t, v, false, false, r, c);
             setHorizontalAlignment(right.contains(c) ? SwingConstants.RIGHT : SwingConstants.LEFT);
-            setFont(new Font(FONT, Font.BOLD, 11));
+            setFont(PhieuNhapKhoGUI.zoomFont(t, Font.BOLD, 11));
             setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
             setBackground(RangBuocGiaoDien.MAU_TIEU_DE_BANG);
             setBorder(BorderFactory.createCompoundBorder(
@@ -1195,7 +1200,7 @@ public class PhieuXuatKhoGUI extends JPanel {
         public Component getTableCellRendererComponent(JTable t, Object v, boolean sel, boolean foc, int r, int c) {
             super.getTableCellRendererComponent(t, v, sel, false, r, c);
             setHorizontalAlignment(align);
-            setFont(new Font(FONT, style, 12));
+            setFont(PhieuNhapKhoGUI.zoomFont(t, style, 12));
             setForeground(color);
             setBorder(new EmptyBorder(0, 12, 0, 12));
             if (money && v instanceof Number)
@@ -1221,6 +1226,7 @@ public class PhieuXuatKhoGUI extends JPanel {
         public Component getTableCellRendererComponent(JTable t, Object v, boolean sel, boolean foc, int r, int c) {
             String s = v == null ? "" : v.toString();
             badge.setText(s);
+            badge.setFont(PhieuNhapKhoGUI.zoomFont(t, Font.BOLD, 11));
             if ("Đã xuất".equals(s))
                 badge.setColors(RangBuocGiaoDien.MAU_THANH_CONG_NEN, RangBuocGiaoDien.MAU_THANH_CONG_CHU);
             else if ("Đã hủy".equals(s))
