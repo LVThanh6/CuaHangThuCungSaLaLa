@@ -508,7 +508,7 @@ public class PhieuNhapKhoGUI extends JPanel {
 
         JDialog d = new JDialog(SwingUtilities.getWindowAncestor(this),
                 src == null ? "Lập phiếu nhập" : "Sửa phiếu nhập", Dialog.ModalityType.APPLICATION_MODAL);
-        d.setSize(1000, 850);
+        d.setSize(940, 800);
         d.setLocationRelativeTo(this);
 
         JTextField txtSo = new JTextField(src == null
@@ -642,8 +642,8 @@ public class PhieuNhapKhoGUI extends JPanel {
         addControls.setOpaque(false);
         addControls.add(createCompactField("Số lượng nhập *", spSL));
         addControls.add(createCompactField("Đơn giá nhập (₫) *", txtGia));
-        addControls.add(btnThem);
-        addControls.add(btnXoa);
+        addControls.add(createCompactAction(btnThem));
+        addControls.add(createCompactAction(btnXoa));
 
         JPanel detailBody = new JPanel(new BorderLayout(0, 10));
         JPanel detailTop = new JPanel(new BorderLayout(0, 8));
@@ -735,7 +735,7 @@ public class PhieuNhapKhoGUI extends JPanel {
         gc.fill = GridBagConstraints.HORIZONTAL;
         gc.insets = new Insets(4, 0, 4, 0);
         styleInput(comp);
-        comp.setPreferredSize(new Dimension(520, comp instanceof TimKiemComboBox<?> ? 52 : 36));
+        comp.setPreferredSize(new Dimension(520, comp instanceof TimKiemComboBox<?> ? 50 : 34));
         form.add(comp, gc);
     }
 
@@ -785,9 +785,21 @@ public class PhieuNhapKhoGUI extends JPanel {
         caption.setFont(RangBuocGiaoDien.fontDam(11));
         caption.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
         styleInput(input);
-        input.setPreferredSize(new Dimension(input instanceof JSpinner ? 100 : 150, 34));
+        input.setPreferredSize(new Dimension(input instanceof JSpinner ? 100 : 150, 32));
         field.add(caption, BorderLayout.NORTH);
         field.add(input, BorderLayout.CENTER);
+        return field;
+    }
+
+    private static JPanel createCompactAction(JButton button) {
+        JPanel field = new JPanel(new BorderLayout(0, 4));
+        field.setOpaque(false);
+        JLabel spacer = new JLabel(" ");
+        spacer.setFont(RangBuocGiaoDien.fontDam(11));
+        Dimension buttonSize = button.getPreferredSize();
+        button.setPreferredSize(new Dimension(buttonSize.width, 32));
+        field.add(spacer, BorderLayout.NORTH);
+        field.add(button, BorderLayout.CENTER);
         return field;
     }
 

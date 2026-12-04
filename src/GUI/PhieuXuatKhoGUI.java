@@ -791,7 +791,7 @@ public class PhieuXuatKhoGUI extends JPanel {
         JDialog d = new JDialog(SwingUtilities.getWindowAncestor(this),
                 src == null ? "Lập phiếu xuất kho" : "Sửa phiếu xuất " + src.so,
                 Dialog.ModalityType.APPLICATION_MODAL);
-        d.setSize(1000, 850);
+        d.setSize(940, 800);
         d.setLocationRelativeTo(this);
 
         // ---- thông tin chung ----
