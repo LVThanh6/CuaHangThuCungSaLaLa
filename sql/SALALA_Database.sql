@@ -3,6 +3,7 @@
    HỆ THỐNG QUẢN LÝ CỬA HÀNG THÚ CƯNG / PHÒNG KHÁM THÚ Y
    - Dữ liệu mẫu tháng 11 - đầu tháng 12/2026 (mốc 04/12/2026)
    - Lịch làm việc: 01/11/2026 - 31/12/2026
+   - Phân bổ tài khoản: 1 Admin, 5 Quản lý, 25 Nhân viên, 15 Bác sĩ
    - Mức lương: 30% so với mức lương gốc
    - Doanh thu: ~725 triệu VNĐ (cao hơn chi phí nhân sự > 30%)
    ========================================================= */
@@ -753,20 +754,23 @@ INSERT INTO #N(n)
 SELECT n FROM x OPTION (MAXRECURSION 0);
 GO
 
--- 1. TÀI KHOẢN (Giữ nguyên: 46 tài khoản)
+-- 1. TÀI KHOẢN (46 tài khoản: 1 Admin, 5 Quản lý, 25 Nhân viên, 15 Bác sĩ)
 INSERT INTO TaiKhoan (maTK, tenDangNhap, matKhau, vaiTro, trangThai)
 SELECT
     'TK' + dbo.fn_C3(n),
     CASE
         WHEN n = 1 THEN 'admin'
-        WHEN n <= 16 THEN 'quanly' + dbo.fn_C3(n - 1)
-        WHEN n <= 31 THEN 'nhanvien' + dbo.fn_C3(n - 16)
+        WHEN n <= 6 THEN 'quanly' + dbo.fn_C3(n - 1)
+        WHEN n <= 31 THEN 'nhanvien' + dbo.fn_C3(n - 6)
         ELSE 'bacsi' + dbo.fn_C3(n - 31)
     END,
     CONVERT(VARCHAR(64), HASHBYTES('SHA2_256', '123456'), 2),
     CASE
         WHEN n = 1 THEN N'Admin'
-        WHEN n <= 16 THEN N'Quản lý'
+        WHEN n <= 6 THEN N'Quản lý'
+        WHEN n <= 10 THEN N'Nhân viên bán hàng'
+        WHEN n <= 13 THEN N'Nhân viên dịch vụ'
+        WHEN n <= 16 THEN N'Nhân viên quản lý kho'
         WHEN n <= 21 THEN N'Nhân viên bán hàng'
         WHEN n <= 26 THEN N'Nhân viên dịch vụ'
         WHEN n <= 31 THEN N'Nhân viên quản lý kho'
@@ -776,22 +780,36 @@ SELECT
 FROM #N WHERE n <= 46;
 GO
 
--- 2. QUẢN LÝ (15 quản lý NV016 - NV030; lương còn 30%: 5.475.000 - 6.525.000 VNĐ/tháng)
+-- 2. NHÓM 5 QUẢN LÝ ĐẦU (NV016 - NV020) & 10 NHÂN VIÊN CHUYỂN ĐỔI VAI TRÒ (NV021 - NV030)
+WITH NhomNhanSu AS (
+    SELECT n,
+           CASE
+               WHEN n <= 5 THEN N'Quản lý'
+               WHEN n <= 9 THEN N'Nhân viên bán hàng'
+               WHEN n <= 12 THEN N'Nhân viên dịch vụ'
+               ELSE N'Nhân viên quản lý kho'
+           END AS chucVu
+    FROM #N WHERE n <= 15
+)
 INSERT INTO NhanVien (maNhanVien, maTK, hoTen, chucVu, sdt, diaChi, ngaySinh, gioiTinh, luongCoBan)
-SELECT 'NV' + dbo.fn_C3(nums.n + 15), 'TK' + dbo.fn_C3(nums.n + 1), v.hoTen, N'Quản lý',
-       '0901000' + dbo.fn_C3(nums.n), N'Quận Gò Vấp, TP.HCM',
-       DATEADD(DAY, nums.n * 150, '19850510'),
-       CASE WHEN nums.n % 2 = 1 THEN N'Nam' ELSE N'Nữ' END,
-       CAST((18000000 + nums.n * 250000) * 0.30 AS DECIMAL(18,2))
-FROM #N AS nums
+SELECT 'NV' + dbo.fn_C3(t.n + 15), 'TK' + dbo.fn_C3(t.n + 1), v.hoTen, t.chucVu,
+       '0901000' + dbo.fn_C3(t.n), N'Quận Gò Vấp, TP.HCM',
+       DATEADD(DAY, t.n * 150, '19850510'),
+       CASE WHEN t.n % 2 = 1 THEN N'Nam' ELSE N'Nữ' END,
+       CASE t.chucVu
+           WHEN N'Quản lý' THEN CAST((18000000 + t.n * 250000) * 0.30 AS DECIMAL(18,2))
+           WHEN N'Nhân viên bán hàng' THEN 13500
+           WHEN N'Nhân viên dịch vụ' THEN 18000
+           ELSE 4050000
+       END
+FROM NhomNhanSu t
 JOIN (VALUES
  (1,N'Lê Văn Thành'),(2,N'Nguyễn Văn An'),(3,N'Trần Thị Bình'),
  (4,N'Phạm Minh Cường'),(5,N'Võ Thị Diễm'),(6,N'Đặng Quốc Đạt'),
  (7,N'Bùi Ngọc Hà'),(8,N'Hồ Thanh Hùng'),(9,N'Ngô Thị Lan'),
  (10,N'Dương Minh Long'),(11,N'Lý Thị Mai'),(12,N'Phan Quốc Nam'),
  (13,N'Hoàng Thu Phương'),(14,N'Đỗ Văn Quân'),(15,N'Vũ Thị Trang')
-) v(n, hoTen) ON v.n = nums.n
-WHERE nums.n <= 15;
+) v(n, hoTen) ON v.n = t.n;
 GO
 
 -- 3. NHÂN VIÊN (15 nhân viên NV001 - NV015; lương còn 30%: 13.500/h, 18.000/h, 4.050.000/tháng)
@@ -820,9 +838,48 @@ JOIN (VALUES
 ) v(n, hoTen) ON v.n = t.n;
 GO
 
--- Hồ sơ nhân viên riêng cho tài khoản Admin để ghi nhận người lập phiếu kho.
-INSERT INTO NhanVien (maNhanVien, maTK, hoTen, chucVu, sdt, diaChi, ngaySinh, gioiTinh, luongCoBan)
-VALUES ('NV031', 'TK001', N'Quản trị hệ thống', N'Quản lý', '0900000000', N'SALALA', NULL, NULL, 0);
+-- Hồ sơ nhân viên riêng cho tài khoản Admin để ghi nhận người lập phiếu kho (tự động phát sinh mã NV tiếp theo).
+SET XACT_ABORT ON;
+BEGIN TRY
+    BEGIN TRANSACTION;
+
+    DECLARE @maTK VARCHAR(20);
+    SELECT @maTK = maTK
+    FROM TaiKhoan
+    WHERE LOWER(tenDangNhap) = 'admin';
+
+    IF @maTK IS NULL
+        THROW 50001, N'Không tìm thấy tài khoản Admin (tenDangNhap = admin).', 1;
+
+    IF NOT EXISTS (SELECT 1 FROM NhanVien WHERE maTK = @maTK)
+    BEGIN
+        DECLARE @nextId INT;
+        DECLARE @maNhanVien VARCHAR(20);
+        DECLARE @nextText VARCHAR(10);
+
+        SELECT @nextId = ISNULL(MAX(TRY_CONVERT(INT, SUBSTRING(maNhanVien, 3, 18))), 0) + 1
+        FROM NhanVien
+        WHERE maNhanVien LIKE 'NV%';
+
+        SET @nextText = CONVERT(VARCHAR(10), @nextId);
+        SET @maNhanVien = 'NV' + CASE
+            WHEN LEN(@nextText) < 3 THEN RIGHT('000' + @nextText, 3)
+            ELSE @nextText
+        END;
+
+        INSERT INTO NhanVien (maNhanVien, maTK, hoTen, chucVu, sdt, diaChi, ngaySinh, gioiTinh, luongCoBan)
+        VALUES (@maNhanVien, @maTK, N'Quản trị hệ thống', N'Quản lý',
+                '0900000000', N'SALALA', NULL, NULL, 0);
+    END;
+
+    COMMIT TRANSACTION;
+END TRY
+BEGIN CATCH
+    IF @@TRANCOUNT > 0
+        ROLLBACK TRANSACTION;
+    THROW;
+END CATCH;
+SET XACT_ABORT OFF;
 GO
 
 -- 4. CHUYÊN NGÀNH BÁC SĨ (Giữ nguyên: 15 chuyên ngành)
@@ -886,7 +943,7 @@ JOIN (VALUES
 WHERE nums.n <= 15;
 GO
 
--- 8. LỊCH LÀM VIỆC (Từ 01/11/2026 đến 31/12/2026 = 61 ngày cho 30 nhân viên và 15 bác sĩ = 2.745 ca)
+-- 8. LỊCH LÀM VIỆC (Từ 01/11/2026 đến 31/12/2026 = 61 ngày cho 31 nhân viên và 15 bác sĩ)
 WITH NhanSu AS (
     SELECT 1 AS nhom, maNhanVien AS maNS, maNhanVien, CAST(NULL AS VARCHAR(20)) AS maBacSi
     FROM NhanVien
