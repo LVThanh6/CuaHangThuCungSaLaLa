@@ -53,12 +53,25 @@ public class VatTuService {
         return vatTuDao.taoMaVatTuMoi();
     }
 
+    public String taoMaThuocMoi() {
+        return vatTuDao.taoMaThuocMoi();
+    }
+
     public SaveResult luu(VatTuInput input, boolean editing) {
-        if (input.laThuoc && (input.maThuoc == null || input.maThuoc.isBlank())) {
-            input = new VatTuInput(input.ma, input.ten, input.maNCC,
-                    vatTuDao.taoMaThuocMoi(), true, input.soLuongTon,
-                    input.giaNhap, input.giaBan, input.trangThai);
+        String maThuoc = input.laThuoc ? input.maThuoc : null;
+        if (input.laThuoc) {
+            if (!editing || maThuoc == null || maThuoc.isBlank()) {
+                maThuoc = vatTuDao.taoMaThuocMoi();
+            } else {
+                VatTu_entity existing = vatTuDao.getVatTuTheoMa(input.ma);
+                if (existing != null && existing.getMaThuoc() != null
+                        && existing.getMaThuoc().getMaThuoc() != null) {
+                    maThuoc = existing.getMaThuoc().getMaThuoc();
+                }
+            }
         }
+        input = new VatTuInput(input.ma, input.ten, input.maNCC, maThuoc, input.laThuoc,
+                editing ? input.soLuongTon : 0, input.giaNhap, input.giaBan, input.trangThai);
         String validationError = validate(input, editing);
         if (validationError != null) {
             return new SaveResult(false, validationError);
@@ -74,10 +87,6 @@ public class VatTuService {
         return new SaveResult(saved, saved ? null : error);
     }
 
-    public boolean xoa(String maVatTu) {
-        return vatTuDao.deleteVatTu(maVatTu);
-    }
-
     public boolean maVatTuTonTai(String maVatTu) {
         return vatTuDao.getVatTuTheoMa(maVatTu) != null;
     }
@@ -86,16 +95,6 @@ public class VatTuService {
         for (VatTu item : vatTu) {
             if (item.ma.equals(maVatTu)) {
                 return item.soLuongTon;
-            }
-        }
-        throw new IllegalArgumentException("Không tìm thấy vật tư: " + maVatTu);
-    }
-
-    public void capNhatTon(String maVatTu, int thayDoi, List<VatTu> vatTu) {
-        for (VatTu item : vatTu) {
-            if (item.ma.equals(maVatTu)) {
-                item.soLuongTon += thayDoi;
-                return;
             }
         }
         throw new IllegalArgumentException("Không tìm thấy vật tư: " + maVatTu);

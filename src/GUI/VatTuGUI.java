@@ -48,6 +48,11 @@ public class VatTuGUI extends JPanel {
     private Boolean sapXepTang = null;
 
     private OTimKiem txtTim;
+    private final JLabel lblKetQuaTimKiem = new JLabel(" ");
+    private final DefaultListModel<VatTuService.VatTu> goiYModel = new DefaultListModel<>();
+    private final JList<VatTuService.VatTu> danhSachGoiY = new JList<>(goiYModel);
+    private final JPopupMenu popupGoiY = new JPopupMenu();
+    private boolean dangChonGoiY;
     private JComboBox<String> cbDanhMuc, cbTrangThai;
     private JTable bang;
     private BangModel model;
@@ -173,6 +178,9 @@ public class VatTuGUI extends JPanel {
                 locTuDau();
             }
         });
+        khoiTaoGoiYTimKiem();
+        lblKetQuaTimKiem.setFont(RangBuocGiaoDien.fontThuong(11));
+        lblKetQuaTimKiem.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
 
         String[] dsDanhMuc = new String[DANH_MUC.length + 1];
         dsDanhMuc[0] = "Danh mục";
@@ -201,7 +209,13 @@ public class VatTuGUI extends JPanel {
         btnLamMoi.setMaximumSize(new Dimension(100, 38));
         btnLamMoi.addActionListener(e -> taiDuLieuMau());
 
-        bar.add(txtTim);
+        JPanel timKiem = new JPanel(new BorderLayout(0, 2));
+        timKiem.setOpaque(false);
+        timKiem.add(txtTim, BorderLayout.CENTER);
+        timKiem.add(lblKetQuaTimKiem, BorderLayout.SOUTH);
+        timKiem.setPreferredSize(new Dimension(300, 52));
+        timKiem.setMaximumSize(new Dimension(300, 52));
+        bar.add(timKiem);
         bar.add(Box.createHorizontalStrut(12));
         bar.add(cbDanhMuc);
         bar.add(Box.createHorizontalStrut(12));
@@ -213,16 +227,12 @@ public class VatTuGUI extends JPanel {
         JButton btnThem = taoNut("Thêm vật tư", RangBuocGiaoDien.MAU_THANH_CONG_CHAM, RangBuocGiaoDien.MAU_CHU_CHINH, RangBuocGiaoDien.MAU_THANH_CONG_CHAM, 130);
         JButton btnSua = taoNut("Sửa", RangBuocGiaoDien.MAU_CHU_CHINH, RangBuocGiaoDien.MAU_CHU_CHINH, RangBuocGiaoDien.MAU_DUONG_VIEN,
                 80);
-        JButton btnXoa = taoNut("Xóa", RangBuocGiaoDien.MAU_CHU_CHINH, RangBuocGiaoDien.MAU_CANH_BAO_DO, RangBuocGiaoDien.MAU_CANH_BAO_DO, 80);
         btnThem.addActionListener(e -> themVatTu());
         btnSua.addActionListener(e -> suaVatTu());
-        btnXoa.addActionListener(e -> xoaVatTu());
 
         bar.add(btnThem);
         bar.add(Box.createHorizontalStrut(8));
         bar.add(btnSua);
-        bar.add(Box.createHorizontalStrut(8));
-        bar.add(btnXoa);
         return bar;
     }
 
@@ -277,15 +287,6 @@ public class VatTuGUI extends JPanel {
                 }
             }
         });
-        bang.getInputMap(JComponent.WHEN_FOCUSED)
-                .put(KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_DELETE, 0), "xoaVatTu");
-        bang.getActionMap().put("xoaVatTu", new AbstractAction() {
-            @Override
-            public void actionPerformed(java.awt.event.ActionEvent e) {
-                xoaVatTu();
-            }
-        });
-
         JTableHeader header = bang.getTableHeader();
         header.setReorderingAllowed(false);
         header.setPreferredSize(new Dimension(0, 40));
@@ -312,6 +313,95 @@ public class VatTuGUI extends JPanel {
         apDungLoc();
     }
 
+    private void khoiTaoGoiYTimKiem() {
+        danhSachGoiY.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        danhSachGoiY.setFont(RangBuocGiaoDien.fontThuong(13));
+        danhSachGoiY.setFixedCellHeight(34);
+        danhSachGoiY.setCellRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index,
+                    boolean selected, boolean focused) {
+                super.getListCellRendererComponent(list, value, index, selected, focused);
+                if (value instanceof VatTuService.VatTu) {
+                    VatTuService.VatTu item = (VatTuService.VatTu) value;
+                    setText(item.getMa() + "  -  " + item.getTen() + "     |     Tồn: " + item.getTonKho());
+                }
+                setBorder(new EmptyBorder(5, 10, 5, 10));
+                return this;
+            }
+        });
+
+        JScrollPane scroll = new JScrollPane(danhSachGoiY);
+        scroll.setBorder(BorderFactory.createLineBorder(RangBuocGiaoDien.MAU_DUONG_VIEN));
+        popupGoiY.setBorder(BorderFactory.createEmptyBorder());
+        popupGoiY.add(scroll);
+
+        danhSachGoiY.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent event) {
+                int index = danhSachGoiY.locationToIndex(event.getPoint());
+                if (index >= 0 && danhSachGoiY.getCellBounds(index, index).contains(event.getPoint())) {
+                    chonGoiY(danhSachGoiY.getModel().getElementAt(index));
+                }
+            }
+        });
+
+        txtTim.getInputMap().put(KeyStroke.getKeyStroke("DOWN"), "hienGoiYVatTu");
+        txtTim.getActionMap().put("hienGoiYVatTu", new AbstractAction() {
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent event) {
+                if (!goiYModel.isEmpty()) {
+                    danhSachGoiY.setSelectedIndex(0);
+                    danhSachGoiY.requestFocusInWindow();
+                }
+            }
+        });
+        danhSachGoiY.getInputMap().put(KeyStroke.getKeyStroke("ENTER"), "chonGoiYVatTu");
+        danhSachGoiY.getActionMap().put("chonGoiYVatTu", new AbstractAction() {
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent event) {
+                chonGoiY(danhSachGoiY.getSelectedValue());
+            }
+        });
+        txtTim.getInputMap().put(KeyStroke.getKeyStroke("ESCAPE"), "dongGoiYVatTu");
+        txtTim.getActionMap().put("dongGoiYVatTu", new AbstractAction() {
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent event) {
+                popupGoiY.setVisible(false);
+            }
+        });
+    }
+
+    private void chonGoiY(VatTuService.VatTu item) {
+        if (item == null) return;
+        dangChonGoiY = true;
+        txtTim.setText(item.getMa());
+        dangChonGoiY = false;
+        popupGoiY.setVisible(false);
+        txtTim.requestFocusInWindow();
+    }
+
+    private void capNhatGoiY() {
+        if (dangChonGoiY) return;
+        String keyword = txtTim.getText().trim();
+        goiYModel.clear();
+        if (!keyword.isEmpty()) {
+            for (VatTuService.VatTu item : daLoc) {
+                goiYModel.addElement(item);
+                if (goiYModel.size() == 8) break;
+            }
+        }
+        txtTim.setToolTipText(keyword.isEmpty() || !goiYModel.isEmpty()
+                ? null : "Không tìm thấy vật tư phù hợp.");
+        if (!keyword.isEmpty() && txtTim.isFocusOwner() && txtTim.isShowing() && !goiYModel.isEmpty()) {
+            popupGoiY.setPreferredSize(new Dimension(Math.max(txtTim.getWidth(), 380),
+                    goiYModel.size() * danhSachGoiY.getFixedCellHeight() + 2));
+            popupGoiY.show(txtTim, 0, txtTim.getHeight());
+        } else {
+            popupGoiY.setVisible(false);
+        }
+    }
+
     private void lamMoi() {
         capNhatSoLieu();
         apDungLoc();
@@ -336,6 +426,10 @@ public class VatTuGUI extends JPanel {
         daLoc.clear();
         daLoc.addAll(filtered);
         capNhatBang();
+        lblKetQuaTimKiem.setText(txtTim.getText().trim().isEmpty()
+                ? "Hiển thị " + daLoc.size() + " vật tư."
+                : "Tìm thấy " + daLoc.size() + " vật tư phù hợp.");
+        capNhatGoiY();
     }
 
     private void capNhatBang() {
@@ -384,28 +478,6 @@ public class VatTuGUI extends JPanel {
             JOptionPane.showMessageDialog(this, "Đã cập nhật vật tư " + moi.getMa() + ".");
         } else {
             JOptionPane.showMessageDialog(this, result.getError(), "Lỗi", JOptionPane.ERROR_MESSAGE);
-        }
-    }
-
-    private void xoaVatTu() {
-        int r = bang.getSelectedRow();
-        if (r < 0) {
-            JOptionPane.showMessageDialog(this, "Vui lòng chọn một vật tư để xóa.");
-            return;
-        }
-        VatTuService.VatTu vt = model.tai(r);
-        int chon = JOptionPane.showConfirmDialog(this,
-                "Bạn có chắc muốn xóa vật tư \"" + vt.getTen() + "\" (" + vt.getMa() + ")?",
-                "Xác nhận xóa", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
-        if (chon != JOptionPane.YES_OPTION)
-            return;
-
-        if (service.xoa(vt.getMa())) {
-            taiDuLieuMau();
-        } else {
-            JOptionPane.showMessageDialog(this,
-                    "Không thể xóa vật tư này. Có thể vật tư đã được dùng trong phiếu nhập / xuất.",
-                    "Lỗi", JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -459,19 +531,26 @@ public class VatTuGUI extends JPanel {
 
         JComboBox<String> cbDm = new JComboBox<>(DANH_MUC);
         JTextField txtMaThuoc = new JTextField(sua && cu.getMaThuoc() != null ? cu.getMaThuoc() : "", 22);
+        txtMaThuoc.setEditable(false);
+        txtMaThuoc.setBackground(RangBuocGiaoDien.MAU_TIEU_DE_BANG);
         if (sua)
             cbDm.setSelectedItem(cu.getDanhMuc());
         Runnable capNhatMaThuoc = () -> {
             boolean laThuoc = DANH_MUC[1].equals(cbDm.getSelectedItem());
             txtMaThuoc.setEnabled(laThuoc);
-            if (!laThuoc)
+            if (laThuoc) {
+                String maThuocHienTai = sua ? cu.getMaThuoc() : null;
+                txtMaThuoc.setText(maThuocHienTai == null || maThuocHienTai.isBlank()
+                        ? service.taoMaThuocMoi() : maThuocHienTai);
+            } else {
                 txtMaThuoc.setText("");
+            }
         };
         cbDm.addActionListener(e -> capNhatMaThuoc.run());
         capNhatMaThuoc.run();
 
         JSpinner spTon = new JSpinner(new SpinnerNumberModel(sua ? cu.getTonKho() : 0, 0, 10_000_000, 1));
-        spTon.setEnabled(!sua); // tồn kho chỉ nhập ban đầu; sau đó thay đổi qua phiếu nhập / xuất
+        spTon.setEnabled(false);
 
         JTextField txtGiaNhap = new JTextField(sua ? String.valueOf(cu.getGiaNhap()) : "", 22);
         JTextField txtGiaBan = new JTextField(sua ? String.valueOf(cu.getGiaBan()) : "", 22);
@@ -483,8 +562,8 @@ public class VatTuGUI extends JPanel {
         gc.anchor = GridBagConstraints.WEST;
 
         String[] nhan = { "Mã vật tư (tự động)", "Tên vật tư *", "Nhà cung cấp *", "Danh mục",
-                "Mã thuốc (nếu là thuốc)",
-                "Tồn kho", "Giá nhập (₫) *", "Giá bán cơ bản (₫) *" };
+                "Mã thuốc (tự động)", "Tồn kho (cập nhật qua bán hàng / phiếu kho)",
+                "Giá nhập (₫) *", "Giá bán cơ bản (₫) *" };
         JComponent[] oNhap = { txtMa, txtTen, cbNcc, cbDm, txtMaThuoc, spTon, txtGiaNhap, txtGiaBan };
         for (int i = 0; i < nhan.length; i++) {
             JLabel l = new JLabel(nhan[i]);
@@ -596,16 +675,6 @@ public class VatTuGUI extends JPanel {
             rows.add(new Object[] { item.getCode(), item.getName(), item.getUnit(), item.getPurchasePrice() });
         }
         return rows;
-    }
-
-    public void tangTon(String ma, int soLuong) {
-        try {
-            service.capNhatTon(ma, soLuong, tatCa);
-        } catch (IllegalArgumentException ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "Không tìm thấy vật tư", JOptionPane.ERROR_MESSAGE);
-            return;
-        }
-        lamMoi();
     }
 
     private class BangModel extends AbstractTableModel {

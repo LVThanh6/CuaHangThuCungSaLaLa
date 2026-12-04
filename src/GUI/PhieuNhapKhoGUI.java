@@ -20,12 +20,15 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
+import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.function.BiConsumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
@@ -59,8 +62,6 @@ public class PhieuNhapKhoGUI extends JPanel {
     private final java.util.List<Phieu> pageRows = new ArrayList<>();
 
     private LocalDate tuNgay, denNgay;
-    private String maNV; // nhân viên đang đăng nhập (NhanVien.maNhanVien), null = chưa đặt
-
     private JTextField txtSearch;
     private RoundButton btnDate;
     private JComboBox<String> cboTrangThai;
@@ -91,14 +92,6 @@ public class PhieuNhapKhoGUI extends JPanel {
         add(createTablePanel(), BorderLayout.CENTER);
 
         reload(true);
-    }
-
-    /**
-     * Đặt nhân viên đang đăng nhập bằng mã nhân viên (vd "NV011"); form lập phiếu
-     * sẽ chọn sẵn người này.
-     */
-    public void setNhanVien(String maNhanVien) {
-        this.maNV = maNhanVien;
     }
 
     /** Tải lại danh sách phiếu từ CSDL (gọi khi chuyển sang tab này). */
@@ -510,54 +503,54 @@ public class PhieuNhapKhoGUI extends JPanel {
 
         JDialog d = new JDialog(SwingUtilities.getWindowAncestor(this),
                 src == null ? "Lập phiếu nhập" : "Sửa phiếu nhập", Dialog.ModalityType.APPLICATION_MODAL);
-        d.setSize(720, 560);
+        d.setSize(860, 710);
         d.setLocationRelativeTo(this);
 
         JTextField txtSo = new JTextField(src == null
                 ? service.taoMaPhieuMoi()
                 : src.so);
         txtSo.setEditable(false);
+        txtSo.setBackground(RangBuocGiaoDien.MAU_TIEU_DE_BANG);
         JTextField txtNgay = new JTextField((src == null ? LocalDate.now() : src.ngay).format(DF));
-        // Nhân viên lập & nhà cung cấp: chọn từ bảng NhanVien / NhaCungCap (khóa ngoại
-        // của PhieuNhapKho)
-        final java.util.List<String[]> dsNV = service.getNhanVienOptions();
-        JComboBox<String> cboNV = new JComboBox<>();
-        for (String[] r : dsNV)
-            cboNV.addItem(r[0] + " - " + r[1]);
-        String maNVChon = src != null ? src.maNV : maNV;
-        for (int i = 0; i < dsNV.size(); i++) {
-            if (dsNV.get(i)[0].equals(maNVChon)) {
-                cboNV.setSelectedIndex(i);
-                break;
-            }
+        String[] nhanVienDangNhap = src == null ? service.getNhanVienDangNhap() : null;
+        if (src == null && nhanVienDangNhap == null) {
+            JOptionPane.showMessageDialog(this,
+                    "Tài khoản đang đăng nhập chưa được liên kết với hồ sơ nhân viên nên không thể lập phiếu nhập.",
+                    "Không thể lập phiếu", JOptionPane.WARNING_MESSAGE);
+            return null;
         }
-        if (src != null)
-            cboNV.setEnabled(false); // không đổi người lập khi sửa phiếu
+        String maNguoiLap = src == null ? nhanVienDangNhap[0] : src.maNV;
+        String tenNguoiLap = src == null ? nhanVienDangNhap[1] : src.nhanVien;
+        JTextField txtNV = new JTextField(maNguoiLap + " - " + tenNguoiLap);
+        txtNV.setEditable(false);
+        txtNV.setBackground(RangBuocGiaoDien.MAU_TIEU_DE_BANG);
 
         final java.util.List<String[]> dsNCC = service.getNhaCungCapOptions();
-        JComboBox<String> cboNCC = new JComboBox<>();
-        for (String[] r : dsNCC)
-            cboNCC.addItem(r[0] + " - " + r[1]);
+        TimKiemComboBox<String[]> cboNCC = new TimKiemComboBox<>(dsNCC,
+                r -> r[0] + " - " + r[1], r -> r[0] + " " + r[1],
+                "Tìm nhà cung cấp theo mã / tên", "nhà cung cấp");
         if (src != null) {
-            for (int i = 0; i < dsNCC.size(); i++) {
-                if (dsNCC.get(i)[0].equals(src.maNCC)) {
-                    cboNCC.setSelectedIndex(i);
+            for (String[] supplier : dsNCC) {
+                if (supplier[0].equals(src.maNCC)) {
+                    cboNCC.setSelectedValue(supplier);
                     break;
                 }
             }
         } else {
-            cboNCC.setSelectedIndex(-1);
+            cboNCC.setSelectedValue(null);
         }
         JTextField txtGhiChu = new JTextField(src == null ? "" : src.ghiChu);
 
         JPanel form = new JPanel(new GridBagLayout());
-        form.setBorder(new EmptyBorder(12, 14, 6, 14));
-        form.setBackground(RangBuocGiaoDien.MAU_NEN_THE);
-        addFormRow(form, 0, "Số phiếu", txtSo);
-        addFormRow(form, 1, "Ngày lập (dd/MM/yyyy)", txtNgay);
-        addFormRow(form, 2, "Nhân viên lập", cboNV);
-        addFormRow(form, 3, "Nhà cung cấp", cboNCC);
-        addFormRow(form, 4, "Ghi chú", txtGhiChu);
+        form.setOpaque(false);
+        form.setBorder(new EmptyBorder(2, 4, 4, 4));
+        addFormRow(form, 0, "Mã phiếu nhập (tự động)", txtSo);
+        addFormRow(form, 1, "Ngày nhập kho * (dd/MM/yyyy)", txtNgay);
+        addFormRow(form, 2, "Người lập phiếu (tài khoản đăng nhập)", txtNV);
+        addFormRow(form, 3, "Nhà cung cấp * (mã / tên)", cboNCC);
+        addFormRow(form, 4, "Ghi chú (không bắt buộc)", txtGhiChu);
+        JPanel formCard = createDialogCard("Thông tin phiếu nhập",
+                "Các trường có dấu * là bắt buộc. Người lập được lấy từ tài khoản hiện tại.", form);
 
         DefaultTableModel m = new DefaultTableModel(
                 new String[] { "Mã VT", "Tên vật tư", "Đơn vị", "SL", "Đơn giá", "Thành tiền" }, 0) {
@@ -572,8 +565,7 @@ public class PhieuNhapKhoGUI extends JPanel {
             }
         };
         JTable t = new JTable(m);
-        t.setRowHeight(28);
-        t.setFont(new Font(FONT, Font.PLAIN, 12));
+        styleDetailTable(t);
 
         m.addTableModelListener(e -> {
             if (e.getType() == TableModelEvent.UPDATE && (e.getColumn() == 3 || e.getColumn() == 4)) {
@@ -593,26 +585,32 @@ public class PhieuNhapKhoGUI extends JPanel {
             }
         }
 
-        JComboBox<String> cboVT = new JComboBox<>();
-        for (CatalogItem item : catalog)
-            cboVT.addItem(item.getMa() + " - " + item.getTen());
+        TimKiemComboBox<CatalogItem> cboVT = new TimKiemComboBox<>(catalog,
+                item -> item.getMa() + " - " + item.getTen(),
+                item -> item.getMa() + " " + item.getTen(),
+                "Tìm vật tư theo mã / tên", "vật tư");
         JSpinner spSL = new JSpinner(new SpinnerNumberModel(1, 1, 999999, 1));
         JTextField txtGia = new JTextField(9);
+        styleInput(txtGia);
+        styleInput(spSL);
         Runnable fillGia = () -> {
-            int i = cboVT.getSelectedIndex();
-            if (i >= 0 && i < catalog.size())
-                txtGia.setText(String.valueOf(catalog.get(i).getGiaNhap()));
+            CatalogItem item = cboVT.getSelectedValue();
+            txtGia.setText(item == null ? "" : String.valueOf(item.getGiaNhap()));
         };
         cboVT.addActionListener(e -> fillGia.run());
-        if (catalog.size() > 0)
-            fillGia.run();
+        fillGia.run();
 
-        JButton btnThem = new JButton("Thêm vật tư");
-        JButton btnXoa = new JButton("Xóa dòng");
+        RoundButton btnThem = new RoundButton("Thêm vào phiếu", RangBuocGiaoDien.MAU_CHU_DAO,
+                RangBuocGiaoDien.MAU_CHU_DAO, RangBuocGiaoDien.MAU_NEN_THE);
+        RoundButton btnXoa = new RoundButton("Xóa dòng chọn", RangBuocGiaoDien.MAU_NEN_THE,
+                RangBuocGiaoDien.MAU_DUONG_VIEN, RangBuocGiaoDien.MAU_CHU_CHINH);
         btnThem.addActionListener(e -> {
-            int i = cboVT.getSelectedIndex();
-            if (i < 0 || i >= catalog.size())
+            CatalogItem item = cboVT.getSelectedValue();
+            if (item == null) {
+                JOptionPane.showMessageDialog(d, "Hãy tìm kiếm và chọn vật tư trước khi thêm vào phiếu.",
+                        "Chưa chọn vật tư", JOptionPane.WARNING_MESSAGE);
                 return;
+            }
             Long parsedPrice = PhieuNhapKhoService.parsePrice(txtGia.getText());
             if (parsedPrice == null) {
                 JOptionPane.showMessageDialog(d, "Đơn giá không hợp lệ.", "Lỗi", JOptionPane.WARNING_MESSAGE);
@@ -621,7 +619,7 @@ public class PhieuNhapKhoGUI extends JPanel {
             long gia = parsedPrice;
             int sl = (Integer) spSL.getValue();
             java.util.List<Dong> lines = linesFromModel(m);
-            service.mergeLine(lines, service.taoDong(catalog.get(i), sl, gia));
+            service.mergeLine(lines, service.taoDong(item, sl, gia));
             replaceModelRows(m, lines);
         });
         btnXoa.addActionListener(e -> {
@@ -632,21 +630,30 @@ public class PhieuNhapKhoGUI extends JPanel {
                 m.removeRow(r);
         });
 
-        JPanel addBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 6));
-        addBar.setOpaque(false);
-        addBar.add(cboVT);
-        addBar.add(new JLabel("SL"));
-        addBar.add(spSL);
-        addBar.add(new JLabel("Đơn giá"));
-        addBar.add(txtGia);
-        addBar.add(btnThem);
-        addBar.add(btnXoa);
+        JLabel lblChonVatTu = new JLabel("Tìm và chọn vật tư");
+        lblChonVatTu.setFont(RangBuocGiaoDien.fontDam(12));
+        lblChonVatTu.setForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
+        JPanel addControls = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 4));
+        addControls.setOpaque(false);
+        addControls.add(createCompactField("Số lượng nhập *", spSL));
+        addControls.add(createCompactField("Đơn giá nhập (₫) *", txtGia));
+        addControls.add(btnThem);
+        addControls.add(btnXoa);
 
-        JPanel mid = new JPanel(new BorderLayout());
-        mid.setOpaque(false);
-        mid.setBorder(new EmptyBorder(0, 14, 0, 14));
-        mid.add(addBar, BorderLayout.NORTH);
-        mid.add(new JScrollPane(t), BorderLayout.CENTER);
+        JPanel detailBody = new JPanel(new BorderLayout(0, 10));
+        JPanel detailTop = new JPanel(new BorderLayout(0, 8));
+        detailTop.setOpaque(false);
+        detailTop.add(lblChonVatTu, BorderLayout.NORTH);
+        detailTop.add(cboVT, BorderLayout.CENTER);
+        detailTop.add(addControls, BorderLayout.SOUTH);
+        detailBody.setOpaque(false);
+        detailBody.add(detailTop, BorderLayout.NORTH);
+        JScrollPane tableScroll = new JScrollPane(t);
+        tableScroll.setBorder(BorderFactory.createLineBorder(RangBuocGiaoDien.MAU_DUONG_VIEN));
+        tableScroll.getViewport().setBackground(Color.WHITE);
+        detailBody.add(tableScroll, BorderLayout.CENTER);
+        JPanel detailCard = createDialogCard("Chi tiết vật tư nhập",
+                "Chọn vật tư theo mã hoặc tên, sau đó nhập số lượng và đơn giá.", detailBody);
 
         JButton btnLuu = new RoundButton(src == null ? "Lập phiếu" : "Lưu thay đổi", RangBuocGiaoDien.MAU_CHU_DAO, RangBuocGiaoDien.MAU_CHU_DAO, RangBuocGiaoDien.MAU_NEN_THE);
         JButton btnHuy = new RoundButton("Hủy", RangBuocGiaoDien.MAU_NEN_THE, RangBuocGiaoDien.MAU_DUONG_VIEN, RangBuocGiaoDien.MAU_CHU_CHINH);
@@ -662,14 +669,8 @@ public class PhieuNhapKhoGUI extends JPanel {
                         JOptionPane.WARNING_MESSAGE);
                 return;
             }
-            int idxNV = cboNV.getSelectedIndex();
-            if (idxNV < 0) {
-                JOptionPane.showMessageDialog(d, "Vui lòng chọn nhân viên lập phiếu.", "Lỗi",
-                        JOptionPane.WARNING_MESSAGE);
-                return;
-            }
-            int idxNCC = cboNCC.getSelectedIndex();
-            String maNCC = idxNCC >= 0 ? dsNCC.get(idxNCC)[0] : "";
+            String[] supplier = cboNCC.getSelectedValue();
+            String maNCC = supplier == null ? "" : supplier[0];
             java.util.List<Dong> lines = linesFromModel(m);
             String validationError = service.validate(new PhieuNhapKhoService.Draft(ngay, maNCC, lines));
             if (validationError != null) {
@@ -679,10 +680,10 @@ public class PhieuNhapKhoGUI extends JPanel {
             Phieu p = src == null ? new Phieu() : src;
             p.so = txtSo.getText().trim();
             p.ngay = ngay;
-            p.maNV = dsNV.get(idxNV)[0];
-            p.nhanVien = dsNV.get(idxNV)[1];
+            p.maNV = maNguoiLap;
+            p.nhanVien = tenNguoiLap;
             p.maNCC = maNCC;
-            p.nhaCungCap = dsNCC.get(idxNCC)[1];
+            p.nhaCungCap = supplier[1];
             p.ghiChu = txtGhiChu.getText().trim();
             p.dong = lines;
             result[0] = p;
@@ -690,14 +691,24 @@ public class PhieuNhapKhoGUI extends JPanel {
         });
 
         JPanel btns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 10));
-        btns.setOpaque(false);
+        btns.setBackground(Color.WHITE);
+        btns.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, RangBuocGiaoDien.MAU_DUONG_VIEN));
         btns.add(btnHuy);
         btns.add(btnLuu);
 
-        d.setLayout(new BorderLayout());
-        d.add(form, BorderLayout.NORTH);
-        d.add(mid, BorderLayout.CENTER);
-        d.add(btns, BorderLayout.SOUTH);
+        JPanel content = new JPanel(new BorderLayout(0, 12));
+        content.setBackground(RangBuocGiaoDien.MAU_NEN_TRANG);
+        content.setBorder(new EmptyBorder(14, 18, 14, 18));
+        content.add(formCard, BorderLayout.NORTH);
+        content.add(detailCard, BorderLayout.CENTER);
+        JPanel header = createDialogHeader("Phiếu nhập kho",
+                src == null ? "Tạo phiếu nhập mới" : "Cập nhật thông tin phiếu nhập");
+        JPanel root = new JPanel(new BorderLayout());
+        root.setBackground(RangBuocGiaoDien.MAU_NEN_TRANG);
+        root.add(header, BorderLayout.NORTH);
+        root.add(content, BorderLayout.CENTER);
+        root.add(btns, BorderLayout.SOUTH);
+        d.setContentPane(root);
         d.setVisible(true);
 
         return result[0];
@@ -706,19 +717,104 @@ public class PhieuNhapKhoGUI extends JPanel {
     private static void addFormRow(JPanel form, int row, String label, JComponent comp) {
         GridBagConstraints gc = new GridBagConstraints();
         gc.gridy = row;
-        gc.insets = new Insets(4, 0, 4, 10);
+        gc.insets = new Insets(6, 0, 6, 12);
         gc.anchor = GridBagConstraints.WEST;
         gc.gridx = 0;
         gc.weightx = 0;
         JLabel lbl = new JLabel(label);
-        lbl.setFont(new Font(FONT, Font.PLAIN, 12));
+        lbl.setFont(RangBuocGiaoDien.fontDam(12));
+        lbl.setForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
         form.add(lbl, gc);
         gc.gridx = 1;
         gc.weightx = 1;
         gc.fill = GridBagConstraints.HORIZONTAL;
         gc.insets = new Insets(4, 0, 4, 0);
-        comp.setFont(new Font(FONT, Font.PLAIN, 12));
+        styleInput(comp);
+        comp.setPreferredSize(new Dimension(520, comp instanceof TimKiemComboBox<?> ? 52 : 36));
         form.add(comp, gc);
+    }
+
+    private static JPanel createDialogHeader(String title, String subtitle) {
+        JPanel header = new JPanel(new BorderLayout(0, 4));
+        header.setBackground(RangBuocGiaoDien.MAU_CHU_DAO);
+        header.setBorder(new EmptyBorder(16, 22, 16, 22));
+        JLabel heading = new JLabel(title);
+        heading.setFont(RangBuocGiaoDien.fontDam(21));
+        heading.setForeground(Color.WHITE);
+        JLabel hint = new JLabel(subtitle);
+        hint.setFont(RangBuocGiaoDien.fontThuong(12));
+        hint.setForeground(RangBuocGiaoDien.MAU_CHU_DAO_NHAT);
+        header.add(heading, BorderLayout.NORTH);
+        header.add(hint, BorderLayout.CENTER);
+        return header;
+    }
+
+    private static JPanel createDialogCard(String title, String subtitle, JComponent body) {
+        RoundedPanel card = new RoundedPanel(12, Color.WHITE, RangBuocGiaoDien.MAU_DUONG_VIEN);
+        card.setLayout(new BorderLayout());
+        JPanel inside = new JPanel(new BorderLayout(0, 8));
+        inside.setOpaque(false);
+        inside.setBorder(new EmptyBorder(14, 16, 14, 16));
+        JPanel heading = new JPanel();
+        heading.setOpaque(false);
+        heading.setLayout(new BoxLayout(heading, BoxLayout.Y_AXIS));
+        JLabel titleLabel = new JLabel(title);
+        titleLabel.setFont(RangBuocGiaoDien.fontDam(14));
+        titleLabel.setForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
+        JLabel subtitleLabel = new JLabel(subtitle);
+        subtitleLabel.setFont(RangBuocGiaoDien.fontThuong(11));
+        subtitleLabel.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
+        heading.add(titleLabel);
+        heading.add(Box.createVerticalStrut(3));
+        heading.add(subtitleLabel);
+        inside.add(heading, BorderLayout.NORTH);
+        inside.add(body, BorderLayout.CENTER);
+        card.add(inside, BorderLayout.CENTER);
+        return card;
+    }
+
+    private static JPanel createCompactField(String label, JComponent input) {
+        JPanel field = new JPanel(new BorderLayout(0, 4));
+        field.setOpaque(false);
+        JLabel caption = new JLabel(label);
+        caption.setFont(RangBuocGiaoDien.fontDam(11));
+        caption.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
+        styleInput(input);
+        input.setPreferredSize(new Dimension(input instanceof JSpinner ? 100 : 150, 34));
+        field.add(caption, BorderLayout.NORTH);
+        field.add(input, BorderLayout.CENTER);
+        return field;
+    }
+
+    private static void styleInput(JComponent input) {
+        input.setFont(RangBuocGiaoDien.fontThuong(12));
+        input.setForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
+        if (input instanceof JTextField) {
+            ((JTextField) input).setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(RangBuocGiaoDien.MAU_DUONG_VIEN, 1, true),
+                    new EmptyBorder(0, 10, 0, 10)));
+        } else if (input instanceof JComboBox<?>) {
+            input.setBackground(Color.WHITE);
+            input.setBorder(BorderFactory.createLineBorder(RangBuocGiaoDien.MAU_DUONG_VIEN, 1, true));
+        } else if (input instanceof JSpinner) {
+            input.setBorder(BorderFactory.createLineBorder(RangBuocGiaoDien.MAU_DUONG_VIEN, 1, true));
+        }
+    }
+
+    private static void styleDetailTable(JTable table) {
+        table.setRowHeight(34);
+        table.setFont(RangBuocGiaoDien.fontThuong(12));
+        table.setShowVerticalLines(false);
+        table.setShowHorizontalLines(true);
+        table.setGridColor(RangBuocGiaoDien.MAU_DUONG_VIEN);
+        table.setSelectionBackground(RangBuocGiaoDien.MAU_CHU_DAO_NHAT);
+        table.setSelectionForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
+        table.setFillsViewportHeight(true);
+        table.getTableHeader().setPreferredSize(new Dimension(0, 36));
+        table.getTableHeader().setBackground(RangBuocGiaoDien.MAU_TIEU_DE_BANG);
+        table.getTableHeader().setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
+        table.getTableHeader().setFont(RangBuocGiaoDien.fontDam(11));
+        table.getTableHeader().setReorderingAllowed(false);
     }
 
     private void xuatDanhSach() {
@@ -989,6 +1085,142 @@ public class PhieuNhapKhoGUI extends JPanel {
 
         public void changedUpdate(javax.swing.event.DocumentEvent e) {
             r.run();
+        }
+    }
+
+    static final class TimKiemComboBox<T> extends JPanel {
+        private final List<Entry<T>> entries = new ArrayList<>();
+        private final JTextField searchField = new JTextField();
+        private final JComboBox<Entry<T>> combo = new JComboBox<>();
+        private final JLabel resultLabel = new JLabel(" ");
+        private final String itemName;
+
+        TimKiemComboBox(List<T> options, Function<T, String> display,
+                Function<T, String> searchText, String placeholder, String itemName) {
+            super(new BorderLayout(0, 3));
+            this.itemName = itemName;
+            for (T option : options) {
+                entries.add(new Entry<>(option, display.apply(option), searchText.apply(option)));
+            }
+
+            searchField.putClientProperty("JTextField.placeholderText", placeholder);
+            searchField.setFont(RangBuocGiaoDien.fontThuong(12));
+            searchField.setForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
+            searchField.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(RangBuocGiaoDien.MAU_DUONG_VIEN, 1, true),
+                    new EmptyBorder(0, 9, 0, 9)));
+            searchField.setPreferredSize(new Dimension(175, 30));
+            combo.setFont(RangBuocGiaoDien.fontThuong(12));
+            combo.setForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
+            combo.setBackground(Color.WHITE);
+            combo.setBorder(BorderFactory.createLineBorder(RangBuocGiaoDien.MAU_DUONG_VIEN, 1, true));
+            combo.setPreferredSize(new Dimension(260, 30));
+            JPanel fields = new JPanel(new BorderLayout(6, 0));
+            fields.setOpaque(false);
+            fields.add(searchField, BorderLayout.WEST);
+            fields.add(combo, BorderLayout.CENTER);
+            resultLabel.setFont(RangBuocGiaoDien.fontThuong(11));
+            resultLabel.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
+            add(fields, BorderLayout.CENTER);
+            add(resultLabel, BorderLayout.SOUTH);
+            filterOptions();
+
+            searchField.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+                @Override
+                public void insertUpdate(javax.swing.event.DocumentEvent event) {
+                    filterOptions();
+                }
+
+                @Override
+                public void removeUpdate(javax.swing.event.DocumentEvent event) {
+                    filterOptions();
+                }
+
+                @Override
+                public void changedUpdate(javax.swing.event.DocumentEvent event) {
+                    filterOptions();
+                }
+            });
+        }
+
+        T getSelectedValue() {
+            int selectedIndex = combo.getSelectedIndex();
+            Entry<T> selected = selectedIndex < 0 ? null : combo.getItemAt(selectedIndex);
+            return selected == null ? null : selected.value;
+        }
+
+        void setSelectedValue(T value) {
+            if (value == null) {
+                combo.setSelectedIndex(-1);
+                return;
+            }
+            for (int i = 0; i < combo.getItemCount(); i++) {
+                Entry<T> entry = combo.getItemAt(i);
+                if (entry.value == value || entry.value.equals(value)) {
+                    combo.setSelectedIndex(i);
+                    return;
+                }
+            }
+            combo.setSelectedIndex(-1);
+        }
+
+        void addActionListener(java.awt.event.ActionListener listener) {
+            combo.addActionListener(listener);
+        }
+
+        private void filterOptions() {
+            String keyword = normalize(searchField.getText());
+            Entry<T> selected = combo.getSelectedIndex() < 0
+                    ? null : combo.getItemAt(combo.getSelectedIndex());
+            DefaultComboBoxModel<Entry<T>> model = new DefaultComboBoxModel<>();
+            Entry<T> retainedSelection = null;
+            for (Entry<T> entry : entries) {
+                if (keyword.isEmpty() || normalize(entry.searchable).contains(keyword)
+                        || normalize(entry.label).contains(keyword)) {
+                    if (entry == selected) retainedSelection = entry;
+                    model.addElement(entry);
+                }
+            }
+            combo.setModel(model);
+            combo.setSelectedItem(retainedSelection);
+            int matched = model.getSize();
+            if (keyword.isEmpty()) {
+                resultLabel.setText("Có " + matched + " " + itemName
+                        + ". Nhập mã hoặc tên để lọc nhanh.");
+            } else if (matched == 0) {
+                resultLabel.setText("Không tìm thấy " + itemName + " phù hợp.");
+            } else {
+                resultLabel.setText("Tìm thấy " + matched + " " + itemName + ". Chọn trong danh sách.");
+            }
+            if (!keyword.isEmpty() && matched > 0 && searchField.isFocusOwner() && combo.isShowing()) {
+                combo.showPopup();
+            } else if (combo.isPopupVisible()) {
+                combo.hidePopup();
+            }
+        }
+
+        private static String normalize(String value) {
+            String normalized = Normalizer.normalize(
+                    value == null ? "" : value.trim().toLowerCase(Locale.forLanguageTag("vi-VN")),
+                    Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+            return normalized.replace('đ', 'd');
+        }
+
+        private static final class Entry<T> {
+            private final T value;
+            private final String label;
+            private final String searchable;
+
+            private Entry(T value, String label, String searchable) {
+                this.value = value;
+                this.label = label;
+                this.searchable = searchable;
+            }
+
+            @Override
+            public String toString() {
+                return label;
+            }
         }
     }
 }
