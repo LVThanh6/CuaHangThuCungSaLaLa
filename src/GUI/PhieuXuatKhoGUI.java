@@ -27,19 +27,7 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Locale;
 
-/**
- * Giao diện "Quản lý xuất kho" - SALALA Pet Shop.
- * Dữ liệu lấy trực tiếp từ CSDL SALALA: GUI -> PhieuXuatKhoService ->
- * PhieuXuatKho_DAO -> ConnectDB.
- * Chức năng: danh sách phiếu xuất (tìm kiếm, lọc ngày, lọc trạng thái),
- * lập phiếu xuất, xem / sửa phiếu, xác nhận & trừ tồn kho, hủy phiếu,
- * xuất / in phiếu, xuất danh sách ra CSV.
- * Quy tắc: chỉ phiếu "Đã xuất" mới trừ tồn kho; không được xuất quá số lượng
- * tồn hiện tại.
- * (Lưu file với encoding UTF-8 để hiển thị đúng tiếng Việt.)
- */
 public class PhieuXuatKhoGUI extends JPanel {
-
 
     private static final String FONT = "Segoe UI";
     private static final DateTimeFormatter DF = DateTimeFormatter.ofPattern("dd/MM/yyyy");
@@ -51,22 +39,16 @@ public class PhieuXuatKhoGUI extends JPanel {
         MONEY = new DecimalFormat("#,##0", s);
     }
 
-    /**
-     * Gợi ý lý do xuất (ô lý do cho phép gõ tự do). Đây chỉ là gợi ý nhập liệu,
-     * không phải dữ liệu phiếu.
-     */
     private static final String[] LY_DO = {
             "Sử dụng cho điều trị", "Bán hàng cho khách", "Chăm sóc thú cưng", "Vật tư hư hỏng"
     };
 
-    // ===== Nguồn dữ liệu: CSDL SALALA qua service / DAO =====
     private final PhieuXuatKhoService service = new PhieuXuatKhoService();
 
-    // ===== Dữ liệu & trạng thái màn hình =====
     private java.util.List<Phieu> filtered = new ArrayList<>();
     private final java.util.List<Phieu> pageRows = new ArrayList<>();
     private LocalDate tuNgay, denNgay;
-    // ===== Thành phần =====
+
     private JLabel lblTongPhieu, lblDaXuat, lblNhap, lblGiaTri;
     private SearchField txtSearch;
     private RoundButton btnDate;
@@ -90,11 +72,6 @@ public class PhieuXuatKhoGUI extends JPanel {
         taiLaiTuDB();
     }
 
-    /**
-     * Giữ lại để code cũ gọi 3 tham số vẫn biên dịch được.
-     * Các tham số bị bỏ qua: danh mục vật tư, tồn kho và cập nhật tồn kho nay đều
-     * đọc/ghi thẳng CSDL SALALA.
-     */
     @Deprecated
     public PhieuXuatKhoGUI(java.util.function.Supplier<java.util.List<Object[]>> catalogSupplier,
             java.util.function.BiConsumer<String, Integer> stockUpdater,
@@ -102,9 +79,6 @@ public class PhieuXuatKhoGUI extends JPanel {
         this();
     }
 
-    // =====================================================================
-    // Header
-    // =====================================================================
     private JComponent createHeader() {
         JPanel p = new JPanel(new BorderLayout());
         p.setOpaque(false);
@@ -135,9 +109,6 @@ public class PhieuXuatKhoGUI extends JPanel {
         return p;
     }
 
-    // =====================================================================
-    // 4 thẻ thống kê
-    // =====================================================================
     private JComponent createStatCards() {
         lblTongPhieu = new JLabel();
         lblDaXuat = new JLabel();
@@ -193,7 +164,6 @@ public class PhieuXuatKhoGUI extends JPanel {
         body.add(t);
         body.add(valRow);
 
-        // card.add(iconWrap, BorderLayout.WEST);
         card.add(body, BorderLayout.CENTER);
         return card;
     }
@@ -215,14 +185,10 @@ public class PhieuXuatKhoGUI extends JPanel {
         return MONEY.format(v) + " đ";
     }
 
-    // =====================================================================
-    // Khung danh sách: bộ lọc + bảng
-    // =====================================================================
     private JComponent createListCard() {
         RoundedPanel box = new RoundedPanel(12, RangBuocGiaoDien.MAU_NEN_THE, RangBuocGiaoDien.MAU_DUONG_VIEN);
         box.setLayout(new BorderLayout());
 
-        // ---- thanh lọc ----
         txtSearch = new SearchField("Tìm theo mã phiếu xuất...");
         txtSearch.setPreferredSize(new Dimension(300, 34));
         txtSearch.getDocument().addDocumentListener(new SimpleDocListener(() -> reload(true)));
@@ -292,7 +258,6 @@ public class PhieuXuatKhoGUI extends JPanel {
         filter.add(filterLeft, BorderLayout.WEST);
         filter.add(filterRight, BorderLayout.EAST);
 
-        // ---- bảng ----
         String[] cols = { "Mã phiếu xuất", "Ngày xuất", "Nhân viên", "Lý do xuất",
                 "Số lượng mặt hàng", "Tổng giá trị", "Trạng thái" };
         model = new DefaultTableModel(cols, 0) {
@@ -347,19 +312,12 @@ public class PhieuXuatKhoGUI extends JPanel {
         return box;
     }
 
-    // =====================================================================
-    // Nạp dữ liệu, lọc, hiển thị bảng
-    // =====================================================================
     private void applyFilter() {
-        int ttIdx = cboTrangThai.getSelectedIndex(); // 0 = tất cả, 1 = Nháp, 2 = Đã xuất, 3 = Đã hủy
+        int ttIdx = cboTrangThai.getSelectedIndex();
         TrangThai[] map = { null, TrangThai.NHAP, TrangThai.DA_XUAT, TrangThai.DA_HUY };
         filtered = service.loc(new Filter(txtSearch.getText(), map[ttIdx], tuNgay, denNgay));
     }
 
-    /**
-     * Đọc lại toàn bộ phiếu từ CSDL SALALA rồi hiển thị. Báo lỗi nếu
-     * không đọc được.
-     */
     private void taiLaiTuDB() {
         boolean ok = service.reload();
         reload(true);
@@ -369,10 +327,6 @@ public class PhieuXuatKhoGUI extends JPanel {
         }
     }
 
-    /**
-     * Áp bộ lọc lên dữ liệu đã nạp (không truy vấn CSDL), cập nhật thống kê và
-     * bảng.
-     */
     private void reload(boolean resetPage) {
         if (model == null)
             return;
@@ -430,9 +384,6 @@ public class PhieuXuatKhoGUI extends JPanel {
         reload(true);
     }
 
-    // =====================================================================
-    // Chức năng chính
-    // =====================================================================
     private void lapPhieu() {
         Phieu p = openEditor(null);
         if (p == null)
@@ -467,7 +418,6 @@ public class PhieuXuatKhoGUI extends JPanel {
         taiLaiTuDB();
     }
 
-    /** Xác nhận xuất kho -> trừ tồn trong CSDL. Trả về true nếu thành công. */
     private boolean xacNhan(Phieu p, Component parent) {
         if (p.tt != TrangThai.NHAP)
             return false;
@@ -520,9 +470,6 @@ public class PhieuXuatKhoGUI extends JPanel {
         return true;
     }
 
-    // =====================================================================
-    // Xuất danh sách (CSV) & in phiếu
-    // =====================================================================
     private void xuatDanhSach() {
         JFileChooser fc = new JFileChooser();
         fc.setSelectedFile(new File("danh-sach-phieu-xuat-kho.csv"));
@@ -580,8 +527,7 @@ public class PhieuXuatKhoGUI extends JPanel {
         d.setLayout(new BorderLayout());
         d.add(new JScrollPane(area), BorderLayout.CENTER);
         d.add(bar, BorderLayout.SOUTH);
-        d.setSize(680, 480);
-        d.setLocationRelativeTo(owner);
+        PhieuNhapKhoGUI.centerDialogOnScreen(d, 680, 460);
         d.setVisible(true);
     }
 
@@ -589,14 +535,10 @@ public class PhieuXuatKhoGUI extends JPanel {
         return PhieuXuatKhoService.buildText(p, MONEY);
     }
 
-    // =====================================================================
-    // Hộp thoại xem chi tiết phiếu
-    // =====================================================================
     private void openDetail(Phieu p) {
         Window owner = SwingUtilities.getWindowAncestor(this);
         final JDialog d = new JDialog(owner, "Chi tiết phiếu xuất " + p.so, Dialog.ModalityType.APPLICATION_MODAL);
 
-        // ---- thông tin ----
         Badge badge = new Badge();
         badge.setText(p.tt.text);
         applyBadge(badge, p.tt);
@@ -604,7 +546,7 @@ public class PhieuXuatKhoGUI extends JPanel {
         badgeWrap.setOpaque(false);
         badgeWrap.add(badge);
 
-        JPanel grid = new JPanel(new GridLayout(3, 2, 24, 10));
+        JPanel grid = new JPanel(new GridLayout(3, 2, 24, 8));
         grid.setOpaque(false);
         grid.add(field("Mã phiếu xuất", valueLabel(p.so, RangBuocGiaoDien.MAU_CHU_DAO)));
         grid.add(field("Ngày xuất", valueLabel(p.ngay.format(DF), RangBuocGiaoDien.MAU_CHU_CHINH)));
@@ -621,10 +563,9 @@ public class PhieuXuatKhoGUI extends JPanel {
         grid.add(stWrap);
 
         JPanel info = new JPanel(new BorderLayout());
-        info.setBorder(new EmptyBorder(14, 18, 10, 18));
+        info.setBorder(new EmptyBorder(12, 18, 8, 18));
         info.add(grid, BorderLayout.CENTER);
 
-        // ---- bảng ----
         DefaultTableModel m = new DefaultTableModel(
                 new String[] { "TÊN VẬT TƯ", "ĐƠN VỊ", "SL", "GIÁ NHẬP", "THÀNH TIỀN" }, 0) {
             @Override
@@ -636,14 +577,14 @@ public class PhieuXuatKhoGUI extends JPanel {
             m.addRow(new Object[] { dg.ten, dg.donVi, dg.sl, dg.donGia,
                     PhieuXuatKhoService.thanhTien(dg) });
         JTable t = new JTable(m);
-        t.setRowHeight(32);
+        t.setRowHeight(30);
         t.setFont(new Font(FONT, Font.PLAIN, 12));
         t.setShowVerticalLines(false);
         t.setGridColor(RangBuocGiaoDien.MAU_LUOI_BANG);
         t.setFillsViewportHeight(true);
         t.setFocusable(false);
         t.getTableHeader().setReorderingAllowed(false);
-        t.getTableHeader().setPreferredSize(new Dimension(0, 32));
+        t.getTableHeader().setPreferredSize(new Dimension(0, 30));
         t.getTableHeader().setDefaultRenderer(new HeaderRenderer(2, 3, 4));
         t.getColumnModel().getColumn(0).setCellRenderer(new Cell(RangBuocGiaoDien.MAU_CHU_CHINH, Font.BOLD, SwingConstants.LEFT, false));
         t.getColumnModel().getColumn(1).setCellRenderer(new Cell(RangBuocGiaoDien.MAU_CHU_PHU, Font.PLAIN, SwingConstants.LEFT, false));
@@ -668,7 +609,7 @@ public class PhieuXuatKhoGUI extends JPanel {
         lblSum.setForeground(RangBuocGiaoDien.MAU_CHU_DAO);
         JPanel total = new JPanel(new BorderLayout());
         total.setBackground(RangBuocGiaoDien.MAU_CHU_DAO_NHAT);
-        total.setBorder(new EmptyBorder(9, 12, 9, 14));
+        total.setBorder(new EmptyBorder(8, 12, 8, 14));
         total.add(lblTc, BorderLayout.WEST);
         total.add(lblSum, BorderLayout.EAST);
 
@@ -676,7 +617,6 @@ public class PhieuXuatKhoGUI extends JPanel {
         center.add(tableArea, BorderLayout.CENTER);
         center.add(total, BorderLayout.SOUTH);
 
-        // ---- nút ----
         boolean nhap = p.tt == TrangThai.NHAP;
         RoundButton btnXn = new RoundButton("Xác nhận & Trừ tồn", RangBuocGiaoDien.MAU_CHU_DAO, RangBuocGiaoDien.MAU_CHU_DAO, RangBuocGiaoDien.MAU_NEN_THE);
         RoundButton btnIn = new RoundButton("Xuất / In phiếu", RangBuocGiaoDien.MAU_NEN_THE, RangBuocGiaoDien.MAU_DUONG_VIEN, RangBuocGiaoDien.MAU_CHU_CHINH);
@@ -696,7 +636,7 @@ public class PhieuXuatKhoGUI extends JPanel {
         btnDong.addActionListener(e -> d.dispose());
 
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        actions.setBorder(new EmptyBorder(12, 10, 12, 10));
+        actions.setBorder(new EmptyBorder(10, 10, 10, 10));
         actions.add(btnXn);
         actions.add(btnIn);
         actions.add(btnHuy);
@@ -708,7 +648,7 @@ public class PhieuXuatKhoGUI extends JPanel {
         note.setForeground(RangBuocGiaoDien.MAU_CANH_BAO_CHU);
         JPanel noteBox = new JPanel(new BorderLayout());
         noteBox.setBackground(RangBuocGiaoDien.MAU_CANH_BAO_NEN);
-        noteBox.setBorder(new EmptyBorder(9, 18, 9, 18));
+        noteBox.setBorder(new EmptyBorder(8, 18, 8, 18));
         noteBox.add(note, BorderLayout.CENTER);
 
         JPanel south = new JPanel(new BorderLayout());
@@ -719,8 +659,7 @@ public class PhieuXuatKhoGUI extends JPanel {
         d.add(info, BorderLayout.NORTH);
         d.add(center, BorderLayout.CENTER);
         d.add(south, BorderLayout.SOUTH);
-        d.setSize(720, 560);
-        d.setLocationRelativeTo(this);
+        PhieuNhapKhoGUI.centerDialogOnScreen(d, 720, 520);
         d.setVisible(true);
     }
 
@@ -760,15 +699,7 @@ public class PhieuXuatKhoGUI extends JPanel {
         }
     }
 
-    // =====================================================================
-    // Hộp thoại lập / sửa phiếu xuất
-    // =====================================================================
-    /**
-     * @param src null = lập mới; khác null = sửa. Trả về phiếu đã nhập, hoặc null
-     *            nếu hủy.
-     */
     private Phieu openEditor(Phieu src) {
-        // Danh mục vật tư + tồn kho và danh sách nhân viên đọc trực tiếp từ CSDL
         final java.util.List<CatalogItem> catalog = service.layDanhMucVatTu();
         if (catalog.isEmpty()) {
             String err = service.getLastError();
@@ -791,10 +722,7 @@ public class PhieuXuatKhoGUI extends JPanel {
         JDialog d = new JDialog(SwingUtilities.getWindowAncestor(this),
                 src == null ? "Lập phiếu xuất kho" : "Sửa phiếu xuất " + src.so,
                 Dialog.ModalityType.APPLICATION_MODAL);
-        d.setSize(940, 800);
-        d.setLocationRelativeTo(this);
 
-        // ---- thông tin chung ----
         JTextField txtMa = new JTextField(src == null ? service.previewNextCode() : src.so);
         txtMa.setEditable(false);
         txtMa.setBackground(RangBuocGiaoDien.MAU_TIEU_DE_BANG);
@@ -814,16 +742,13 @@ public class PhieuXuatKhoGUI extends JPanel {
 
         JPanel form = new JPanel(new GridBagLayout());
         form.setOpaque(false);
-        form.setBorder(new EmptyBorder(2, 4, 4, 4));
-        addFormRow(form, 0, "Mã phiếu xuất (tự động)", txtMa);
-        addFormRow(form, 1, "Ngày xuất kho * (dd/MM/yyyy)", txtNgay);
-        addFormRow(form, 2, "Người lập phiếu (tài khoản đăng nhập)", txtNV);
-        addFormRow(form, 3, "Lý do xuất *", cboLyDo);
-        addFormRow(form, 4, "Ghi chú (không bắt buộc)", txtGhiChu);
+        form.setBorder(new EmptyBorder(0, 2, 0, 2));
+        addFormPair(form, 0, "Mã phiếu xuất", txtMa, "Ngày xuất * (dd/MM/yyyy)", txtNgay);
+        addFormPair(form, 1, "Người lập phiếu", txtNV, "Ghi chú", txtGhiChu);
+        addFormFullRow(form, 2, "Lý do xuất *", cboLyDo);
         JPanel formCard = createDialogCard("Thông tin phiếu xuất",
-                "Người lập được lấy từ tài khoản hiện tại. Lý do xuất là thông tin bắt buộc.", form);
+                "Người lập lấy từ tài khoản hiện tại. Lý do xuất là thông tin bắt buộc.", form);
 
-        // ---- bảng vật tư của phiếu (chỉ sửa được SL) ----
         DefaultTableModel m = new DefaultTableModel(
                 new String[] { "Mã VT", "Tên vật tư", "Đơn vị", "SL", "Giá nhập", "Thành tiền" }, 0) {
             @Override
@@ -892,7 +817,6 @@ public class PhieuXuatKhoGUI extends JPanel {
         }
         capNhatTong.run();
 
-        // ---- thanh thêm vật tư ----
         PhieuNhapKhoGUI.TimKiemComboBox<CatalogItem> cboVT =
                 new PhieuNhapKhoGUI.TimKiemComboBox<>(catalog,
                 item -> item.getMa() + " - " + item.getTen() + "  (tồn: " + item.getTon() + ")",
@@ -904,6 +828,8 @@ public class PhieuXuatKhoGUI extends JPanel {
                 RangBuocGiaoDien.MAU_CHU_DAO, RangBuocGiaoDien.MAU_NEN_THE);
         RoundButton btnXoa = new RoundButton("Xóa dòng chọn", RangBuocGiaoDien.MAU_NEN_THE,
                 RangBuocGiaoDien.MAU_DUONG_VIEN, RangBuocGiaoDien.MAU_CHU_CHINH);
+        btnThem.setBorder(new EmptyBorder(5, 18, 5, 18));
+        btnXoa.setBorder(new EmptyBorder(5, 18, 5, 18));
         btnThem.addActionListener(e -> {
             CatalogItem item = cboVT.getSelectedValue();
             if (item == null) {
@@ -914,7 +840,7 @@ public class PhieuXuatKhoGUI extends JPanel {
             if (t.isEditing())
                 t.getCellEditor().stopCellEditing();
             String ma = item.getMa();
-            int ton = service.tonKho(ma); // tồn mới nhất trong CSDL
+            int ton = service.tonKho(ma);
             int sl = (Integer) spSL.getValue();
             java.util.List<Dong> lines = linesFromModel(m);
             PhieuXuatKhoService.LineAdditionResult addition = service.mergeLine(lines,
@@ -941,30 +867,32 @@ public class PhieuXuatKhoGUI extends JPanel {
         JLabel lblChonVatTu = new JLabel("Tìm và chọn vật tư");
         lblChonVatTu.setFont(RangBuocGiaoDien.fontDam(12));
         lblChonVatTu.setForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
-        JPanel addControls = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 4));
+        JPanel addControls = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         addControls.setOpaque(false);
         addControls.add(createCompactField("Số lượng xuất *", spSL));
-        addControls.add(btnThem);
-        addControls.add(btnXoa);
+        addControls.add(createCompactAction(btnThem));
+        addControls.add(createCompactAction(btnXoa));
 
-        JPanel detailTop = new JPanel(new BorderLayout(0, 8));
+        JPanel detailTop = new JPanel(new BorderLayout(0, 4));
         detailTop.setOpaque(false);
         detailTop.add(lblChonVatTu, BorderLayout.NORTH);
         detailTop.add(cboVT, BorderLayout.CENTER);
         detailTop.add(addControls, BorderLayout.SOUTH);
-        JPanel detailBody = new JPanel(new BorderLayout(0, 10));
+        JPanel detailBody = new JPanel(new BorderLayout(0, 6));
         detailBody.setOpaque(false);
         detailBody.add(detailTop, BorderLayout.NORTH);
         JScrollPane tableScroll = new JScrollPane(t);
+        tableScroll.setPreferredSize(new Dimension(0, 145));
         tableScroll.setBorder(BorderFactory.createLineBorder(RangBuocGiaoDien.MAU_DUONG_VIEN));
         tableScroll.getViewport().setBackground(Color.WHITE);
         detailBody.add(tableScroll, BorderLayout.CENTER);
         JPanel detailCard = createDialogCard("Chi tiết vật tư xuất",
                 "Chỉ có thể xuất số lượng không vượt quá tồn kho hiện tại.", detailBody);
 
-        // ---- Lưu / Hủy ----
-        JButton btnLuu = new JButton(src == null ? "Lưu phiếu nháp" : "Lưu thay đổi");
-        JButton btnDong = new JButton("Hủy");
+        JButton btnLuu = new RoundButton(src == null ? "Lưu phiếu nháp" : "Lưu thay đổi", RangBuocGiaoDien.MAU_CHU_DAO, RangBuocGiaoDien.MAU_CHU_DAO, RangBuocGiaoDien.MAU_NEN_THE);
+        JButton btnDong = new RoundButton("Hủy", RangBuocGiaoDien.MAU_NEN_THE, RangBuocGiaoDien.MAU_DUONG_VIEN, RangBuocGiaoDien.MAU_CHU_CHINH);
+        btnLuu.setBorder(new EmptyBorder(6, 18, 6, 18));
+        btnDong.setBorder(new EmptyBorder(6, 18, 6, 18));
         btnDong.addActionListener(e -> d.dispose());
         btnLuu.addActionListener(e -> {
             if (t.isEditing())
@@ -1012,17 +940,17 @@ public class PhieuXuatKhoGUI extends JPanel {
         bottom.setBackground(Color.WHITE);
         bottom.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(1, 0, 0, 0, RangBuocGiaoDien.MAU_DUONG_VIEN),
-                new EmptyBorder(10, 18, 12, 18)));
+                new EmptyBorder(7, 16, 7, 16)));
         JPanel btns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         btns.setOpaque(false);
-        btns.add(btnLuu);
         btns.add(btnDong);
+        btns.add(btnLuu);
         bottom.add(lblTong, BorderLayout.WEST);
         bottom.add(btns, BorderLayout.EAST);
 
-        JPanel content = new JPanel(new BorderLayout(0, 12));
+        JPanel content = new JPanel(new BorderLayout(0, 8));
         content.setBackground(RangBuocGiaoDien.MAU_NEN_TRANG);
-        content.setBorder(new EmptyBorder(14, 18, 14, 18));
+        content.setBorder(new EmptyBorder(10, 14, 10, 14));
         content.add(formCard, BorderLayout.NORTH);
         content.add(detailCard, BorderLayout.CENTER);
         JPanel header = createDialogHeader("Phiếu xuất kho",
@@ -1033,14 +961,56 @@ public class PhieuXuatKhoGUI extends JPanel {
         root.add(content, BorderLayout.CENTER);
         root.add(bottom, BorderLayout.SOUTH);
         d.setContentPane(root);
+        PhieuNhapKhoGUI.centerDialogOnScreen(d, 860, 610);
         d.setVisible(true);
         return result[0];
     }
 
-    private static void addFormRow(JPanel form, int row, String label, JComponent comp) {
+    private static void addFormPair(JPanel form, int row,
+            String leftLabel, JComponent leftComp,
+            String rightLabel, JComponent rightComp) {
         GridBagConstraints gc = new GridBagConstraints();
         gc.gridy = row;
-        gc.insets = new Insets(6, 0, 6, 12);
+        gc.insets = new Insets(3, 0, 3, 8);
+        gc.anchor = GridBagConstraints.WEST;
+
+        gc.gridx = 0;
+        gc.weightx = 0;
+        JLabel lblLeft = new JLabel(leftLabel);
+        lblLeft.setFont(RangBuocGiaoDien.fontDam(12));
+        lblLeft.setForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
+        form.add(lblLeft, gc);
+
+        gc.gridx = 1;
+        gc.weightx = 0.5;
+        gc.fill = GridBagConstraints.HORIZONTAL;
+        gc.insets = new Insets(3, 0, 3, 14);
+        styleInput(leftComp);
+        leftComp.setPreferredSize(new Dimension(210, 28));
+        form.add(leftComp, gc);
+
+        gc.gridx = 2;
+        gc.weightx = 0;
+        gc.fill = GridBagConstraints.NONE;
+        gc.insets = new Insets(3, 0, 3, 8);
+        JLabel lblRight = new JLabel(rightLabel);
+        lblRight.setFont(RangBuocGiaoDien.fontDam(12));
+        lblRight.setForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
+        form.add(lblRight, gc);
+
+        gc.gridx = 3;
+        gc.weightx = 0.5;
+        gc.fill = GridBagConstraints.HORIZONTAL;
+        gc.insets = new Insets(3, 0, 3, 0);
+        styleInput(rightComp);
+        rightComp.setPreferredSize(new Dimension(210, 28));
+        form.add(rightComp, gc);
+    }
+
+    private static void addFormFullRow(JPanel form, int row, String label, JComponent comp) {
+        GridBagConstraints gc = new GridBagConstraints();
+        gc.gridy = row;
+        gc.insets = new Insets(3, 0, 3, 8);
         gc.anchor = GridBagConstraints.WEST;
         gc.gridx = 0;
         gc.weightx = 0;
@@ -1048,25 +1018,27 @@ public class PhieuXuatKhoGUI extends JPanel {
         caption.setFont(RangBuocGiaoDien.fontDam(12));
         caption.setForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
         form.add(caption, gc);
+
         gc.gridx = 1;
+        gc.gridwidth = 3;
         gc.weightx = 1;
         gc.fill = GridBagConstraints.HORIZONTAL;
-        gc.insets = new Insets(4, 0, 4, 0);
+        gc.insets = new Insets(3, 0, 3, 0);
         styleInput(comp);
         comp.setPreferredSize(new Dimension(520,
-                comp instanceof PhieuNhapKhoGUI.TimKiemComboBox<?> ? 52 : 36));
+                comp instanceof PhieuNhapKhoGUI.TimKiemComboBox<?> ? 42 : 28));
         form.add(comp, gc);
     }
 
     private static JPanel createDialogHeader(String title, String subtitle) {
-        JPanel header = new JPanel(new BorderLayout(0, 4));
+        JPanel header = new JPanel(new BorderLayout(0, 2));
         header.setBackground(RangBuocGiaoDien.MAU_CHU_DAO);
-        header.setBorder(new EmptyBorder(16, 22, 16, 22));
+        header.setBorder(new EmptyBorder(10, 18, 10, 18));
         JLabel heading = new JLabel(title);
-        heading.setFont(RangBuocGiaoDien.fontDam(21));
+        heading.setFont(RangBuocGiaoDien.fontDam(17));
         heading.setForeground(Color.WHITE);
         JLabel hint = new JLabel(subtitle);
-        hint.setFont(RangBuocGiaoDien.fontThuong(12));
+        hint.setFont(RangBuocGiaoDien.fontThuong(11));
         hint.setForeground(RangBuocGiaoDien.MAU_CHU_DAO_NHAT);
         header.add(heading, BorderLayout.NORTH);
         header.add(hint, BorderLayout.CENTER);
@@ -1076,20 +1048,20 @@ public class PhieuXuatKhoGUI extends JPanel {
     private static JPanel createDialogCard(String title, String subtitle, JComponent body) {
         RoundedPanel card = new RoundedPanel(12, Color.WHITE, RangBuocGiaoDien.MAU_DUONG_VIEN);
         card.setLayout(new BorderLayout());
-        JPanel inside = new JPanel(new BorderLayout(0, 8));
+        JPanel inside = new JPanel(new BorderLayout(0, 6));
         inside.setOpaque(false);
-        inside.setBorder(new EmptyBorder(14, 16, 14, 16));
+        inside.setBorder(new EmptyBorder(9, 14, 10, 14));
         JPanel heading = new JPanel();
         heading.setOpaque(false);
         heading.setLayout(new BoxLayout(heading, BoxLayout.Y_AXIS));
         JLabel titleLabel = new JLabel(title);
-        titleLabel.setFont(RangBuocGiaoDien.fontDam(14));
+        titleLabel.setFont(RangBuocGiaoDien.fontDam(13));
         titleLabel.setForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
         JLabel subtitleLabel = new JLabel(subtitle);
         subtitleLabel.setFont(RangBuocGiaoDien.fontThuong(11));
         subtitleLabel.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
         heading.add(titleLabel);
-        heading.add(Box.createVerticalStrut(3));
+        heading.add(Box.createVerticalStrut(2));
         heading.add(subtitleLabel);
         inside.add(heading, BorderLayout.NORTH);
         inside.add(body, BorderLayout.CENTER);
@@ -1098,25 +1070,36 @@ public class PhieuXuatKhoGUI extends JPanel {
     }
 
     private static JPanel createCompactField(String label, JComponent input) {
-        JPanel field = new JPanel(new BorderLayout(0, 4));
+        JPanel field = new JPanel(new BorderLayout(0, 3));
         field.setOpaque(false);
         JLabel caption = new JLabel(label);
         caption.setFont(RangBuocGiaoDien.fontDam(11));
         caption.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
         styleInput(input);
-        input.setPreferredSize(new Dimension(100, 34));
+        input.setPreferredSize(new Dimension(95, 28));
         field.add(caption, BorderLayout.NORTH);
         field.add(input, BorderLayout.CENTER);
         return field;
     }
 
+   private static JPanel createCompactAction(JButton button) {
+        JPanel field = new JPanel(new BorderLayout(0, 3));
+        field.setOpaque(false);
+        JLabel spacer = new JLabel(" ");
+        spacer.setFont(RangBuocGiaoDien.fontDam(11));
+        Dimension buttonSize = button.getPreferredSize();
+        button.setPreferredSize(new Dimension(Math.max(buttonSize.width + 12, 145), 28));
+        field.add(spacer, BorderLayout.NORTH);
+        field.add(button, BorderLayout.CENTER);
+        return field;
+    }
     private static void styleInput(JComponent input) {
         input.setFont(RangBuocGiaoDien.fontThuong(12));
         input.setForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
         if (input instanceof JTextField) {
             ((JTextField) input).setBorder(BorderFactory.createCompoundBorder(
                     BorderFactory.createLineBorder(RangBuocGiaoDien.MAU_DUONG_VIEN, 1, true),
-                    new EmptyBorder(0, 10, 0, 10)));
+                    new EmptyBorder(0, 9, 0, 9)));
         } else if (input instanceof JComboBox<?>) {
             input.setBackground(Color.WHITE);
             input.setBorder(BorderFactory.createLineBorder(RangBuocGiaoDien.MAU_DUONG_VIEN, 1, true));
@@ -1126,7 +1109,7 @@ public class PhieuXuatKhoGUI extends JPanel {
     }
 
     private static void styleDetailTable(JTable table) {
-        table.setRowHeight(34);
+        table.setRowHeight(28);
         table.setFont(RangBuocGiaoDien.fontThuong(12));
         table.setShowVerticalLines(false);
         table.setShowHorizontalLines(true);
@@ -1134,7 +1117,7 @@ public class PhieuXuatKhoGUI extends JPanel {
         table.setSelectionBackground(RangBuocGiaoDien.MAU_CHU_DAO_NHAT);
         table.setSelectionForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
         table.setFillsViewportHeight(true);
-        table.getTableHeader().setPreferredSize(new Dimension(0, 36));
+        table.getTableHeader().setPreferredSize(new Dimension(0, 30));
         table.getTableHeader().setBackground(RangBuocGiaoDien.MAU_TIEU_DE_BANG);
         table.getTableHeader().setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
         table.getTableHeader().setFont(RangBuocGiaoDien.fontDam(11));
@@ -1159,9 +1142,6 @@ public class PhieuXuatKhoGUI extends JPanel {
         }
     }
 
-    // =====================================================================
-    // Renderers & component phụ
-    // =====================================================================
     private static class HeaderRenderer extends DefaultTableCellRenderer {
         private final java.util.Set<Integer> right = new java.util.HashSet<>();
 
@@ -1209,7 +1189,6 @@ public class PhieuXuatKhoGUI extends JPanel {
         }
     }
 
-    /** Cột trạng thái: nhãn bo tròn có chấm màu. */
     private static class StatusRenderer implements TableCellRenderer {
         private final JPanel panel = new JPanel(new GridBagLayout());
         private final Badge badge = new Badge();
@@ -1264,8 +1243,7 @@ public class PhieuXuatKhoGUI extends JPanel {
         }
     }
 
-    /** Nút bo góc. */
-    private static class RoundButton extends JButton {
+   private static class RoundButton extends JButton {
         private final Color fill, line, fg;
 
         RoundButton(String text, Color fill, Color line, Color fg) {
@@ -1280,7 +1258,13 @@ public class PhieuXuatKhoGUI extends JPanel {
             setFont(new Font(FONT, Font.BOLD, 12));
             setForeground(fg);
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            setBorder(new EmptyBorder(8, 16, 8, 16));
+            setBorder(new EmptyBorder(8, 18, 8, 18));
+        }
+
+        @Override
+        public Dimension getPreferredSize() {
+            Dimension d = super.getPreferredSize();
+            return new Dimension(d.width + 16, d.height);
         }
 
         @Override
@@ -1303,8 +1287,6 @@ public class PhieuXuatKhoGUI extends JPanel {
             super.paintComponent(g);
         }
     }
-
-    /** Panel bo góc có viền. */
     private static class RoundedPanel extends JPanel {
         private final int arc;
         private final Color fill, line;
@@ -1329,7 +1311,6 @@ public class PhieuXuatKhoGUI extends JPanel {
         }
     }
 
-    /** Ô tìm kiếm có icon kính lúp và chữ gợi ý. */
     private static class SearchField extends JTextField {
         private final String hint;
 

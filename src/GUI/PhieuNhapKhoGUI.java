@@ -31,14 +31,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-/**
- * Giao diện "Phiếu nhập kho" - SALALA Pet Shop.
- * Danh sách quản lý phiếu nhập kho với tìm kiếm, lọc,
- * các nút Xem / Sửa / Xuất danh sách trên toolbar, lập phiếu mới, xác nhận nhập
- * kho.
- */
 public class PhieuNhapKhoGUI extends JPanel {
-
 
     private static final String FONT = "Segoe UI";
     private static final DateTimeFormatter DF = DateTimeFormatter.ofPattern("dd/MM/yyyy");
@@ -50,12 +43,8 @@ public class PhieuNhapKhoGUI extends JPanel {
         MONEY = new DecimalFormat("#,##0", s);
     }
 
-    // =====================================================================
-    // Mô hình dữ liệu
-    // =====================================================================
-    // ===== Thành phần =====
     private final Runnable onLapPhieuXuat;
-    private final Runnable onTonKhoThayDoi; // gọi sau khi xác nhận phiếu để tab Vật tư tải lại tồn kho
+    private final Runnable onTonKhoThayDoi;
     private final PhieuNhapKhoService service = new PhieuNhapKhoService();
 
     private java.util.List<Phieu> filtered = new ArrayList<>();
@@ -69,10 +58,6 @@ public class PhieuNhapKhoGUI extends JPanel {
     private DefaultTableModel model;
     private boolean daBaoLoiKetNoi;
 
-    /**
-     * @deprecated Danh mục vật tư và tồn kho giờ lấy trực tiếp từ CSDL; hai tham số
-     *             đầu bị bỏ qua.
-     */
     @Deprecated
     public PhieuNhapKhoGUI(Supplier<java.util.List<Object[]>> catalogSupplier,
             BiConsumer<String, Integer> stockUpdater,
@@ -94,15 +79,11 @@ public class PhieuNhapKhoGUI extends JPanel {
         reload(true);
     }
 
-    /** Tải lại danh sách phiếu từ CSDL (gọi khi chuyển sang tab này). */
     public void taiLai() {
         service.refresh();
         reload(true);
     }
 
-    // =====================================================================
-    // Header
-    // =====================================================================
     private JComponent createHeader() {
         JPanel p = new JPanel(new BorderLayout());
         p.setOpaque(false);
@@ -133,14 +114,10 @@ public class PhieuNhapKhoGUI extends JPanel {
         return p;
     }
 
-    // =====================================================================
-    // Khung bảng danh sách phiếu nhập
-    // =====================================================================
     private JComponent createTablePanel() {
         RoundedPanel box = new RoundedPanel(12, RangBuocGiaoDien.MAU_NEN_THE, RangBuocGiaoDien.MAU_DUONG_VIEN);
         box.setLayout(new BorderLayout());
 
-        // Thanh lọc
         txtSearch = new JTextField();
         txtSearch.putClientProperty("JTextField.placeholderText", "Tìm theo mã phiếu, nhân viên, NCC...");
         txtSearch.setPreferredSize(new Dimension(260, 34));
@@ -207,7 +184,6 @@ public class PhieuNhapKhoGUI extends JPanel {
         filter.add(filterLeft, BorderLayout.WEST);
         filter.add(filterRight, BorderLayout.EAST);
 
-        // Bảng
         String[] cols = { "Mã phiếu nhập", "Ngày lập", "Nhân viên", "Nhà cung cấp",
                 "Số lượng mặt hàng", "Tổng giá trị", "Trạng thái" };
         model = new DefaultTableModel(cols, 0) {
@@ -262,9 +238,6 @@ public class PhieuNhapKhoGUI extends JPanel {
         return box;
     }
 
-    // =====================================================================
-    // Dữ liệu & Lọc
-    // =====================================================================
     private void reload(boolean resetPage) {
         int stIdx = cboTrangThai.getSelectedIndex();
         TrangThai[] stMap = { null, TrangThai.CHO_XAC_NHAN, TrangThai.DA_XAC_NHAN, TrangThai.DA_HUY };
@@ -337,9 +310,6 @@ public class PhieuNhapKhoGUI extends JPanel {
         reload(true);
     }
 
-    // =====================================================================
-    // Chức năng Xem, Sửa, Lập, Xác nhận, Hủy, In/Xuất
-    // =====================================================================
     private void lapPhieu() {
         Phieu p = openEditor(null);
         if (p != null) {
@@ -375,11 +345,9 @@ public class PhieuNhapKhoGUI extends JPanel {
     private void openDetail(Phieu p) {
         JDialog d = new JDialog(SwingUtilities.getWindowAncestor(this),
                 "Chi tiết phiếu nhập: " + p.so, Dialog.ModalityType.APPLICATION_MODAL);
-        d.setSize(720, 520);
-        d.setLocationRelativeTo(this);
 
         JPanel content = new JPanel(new BorderLayout(0, 10));
-        content.setBorder(new EmptyBorder(16, 20, 16, 20));
+        content.setBorder(new EmptyBorder(14, 18, 12, 18));
         content.setBackground(RangBuocGiaoDien.MAU_NEN_THE);
 
         JPanel info = new JPanel(new GridLayout(2, 2, 16, 8));
@@ -401,7 +369,7 @@ public class PhieuNhapKhoGUI extends JPanel {
                     MONEY.format(PhieuNhapKhoService.thanhTien(dItem)) + " đ" });
         }
         JTable tbl = new JTable(m);
-        tbl.setRowHeight(32);
+        tbl.setRowHeight(30);
         tbl.setFont(new Font(FONT, Font.PLAIN, 12));
         JPanel tableArea = new JPanel(new BorderLayout(0, 4));
         tableArea.setOpaque(false);
@@ -483,6 +451,7 @@ public class PhieuNhapKhoGUI extends JPanel {
         d.setLayout(new BorderLayout());
         d.add(content, BorderLayout.CENTER);
         d.add(btnBar, BorderLayout.SOUTH);
+        centerDialogOnScreen(d, 720, 500);
         d.setVisible(true);
     }
 
@@ -508,12 +477,8 @@ public class PhieuNhapKhoGUI extends JPanel {
 
         JDialog d = new JDialog(SwingUtilities.getWindowAncestor(this),
                 src == null ? "Lập phiếu nhập" : "Sửa phiếu nhập", Dialog.ModalityType.APPLICATION_MODAL);
-        d.setSize(940, 800);
-        d.setLocationRelativeTo(this);
 
-        JTextField txtSo = new JTextField(src == null
-                ? service.taoMaPhieuMoi()
-                : src.so);
+        JTextField txtSo = new JTextField(src == null ? service.taoMaPhieuMoi() : src.so);
         txtSo.setEditable(false);
         txtSo.setBackground(RangBuocGiaoDien.MAU_TIEU_DE_BANG);
         JTextField txtNgay = new JTextField((src == null ? LocalDate.now() : src.ngay).format(DF));
@@ -548,14 +513,12 @@ public class PhieuNhapKhoGUI extends JPanel {
 
         JPanel form = new JPanel(new GridBagLayout());
         form.setOpaque(false);
-        form.setBorder(new EmptyBorder(2, 4, 4, 4));
-        addFormRow(form, 0, "Mã phiếu nhập (tự động)", txtSo);
-        addFormRow(form, 1, "Ngày nhập kho * (dd/MM/yyyy)", txtNgay);
-        addFormRow(form, 2, "Người lập phiếu (tài khoản đăng nhập)", txtNV);
-        addFormRow(form, 3, "Nhà cung cấp * (mã / tên)", cboNCC);
-        addFormRow(form, 4, "Ghi chú (không bắt buộc)", txtGhiChu);
+        form.setBorder(new EmptyBorder(0, 2, 0, 2));
+        addFormPair(form, 0, "Mã phiếu nhập", txtSo, "Ngày nhập * (dd/MM/yyyy)", txtNgay);
+        addFormPair(form, 1, "Người lập phiếu", txtNV, "Ghi chú", txtGhiChu);
+        addFormFullRow(form, 2, "Nhà cung cấp *", cboNCC);
         JPanel formCard = createDialogCard("Thông tin phiếu nhập",
-                "Các trường có dấu * là bắt buộc. Người lập được lấy từ tài khoản hiện tại.", form);
+                "Các trường có dấu * là bắt buộc. Người lập lấy từ tài khoản hiện tại.", form);
 
         DefaultTableModel m = new DefaultTableModel(
                 new String[] { "Mã VT", "Tên vật tư", "Đơn vị", "SL", "Đơn giá", "Thành tiền" }, 0) {
@@ -609,6 +572,8 @@ public class PhieuNhapKhoGUI extends JPanel {
                 RangBuocGiaoDien.MAU_CHU_DAO, RangBuocGiaoDien.MAU_NEN_THE);
         RoundButton btnXoa = new RoundButton("Xóa dòng chọn", RangBuocGiaoDien.MAU_NEN_THE,
                 RangBuocGiaoDien.MAU_DUONG_VIEN, RangBuocGiaoDien.MAU_CHU_CHINH);
+        btnThem.setBorder(new EmptyBorder(5, 18, 5, 18));
+        btnXoa.setBorder(new EmptyBorder(5, 18, 5, 18));
         btnThem.addActionListener(e -> {
             CatalogItem item = cboVT.getSelectedValue();
             if (item == null) {
@@ -638,15 +603,15 @@ public class PhieuNhapKhoGUI extends JPanel {
         JLabel lblChonVatTu = new JLabel("Tìm và chọn vật tư");
         lblChonVatTu.setFont(RangBuocGiaoDien.fontDam(12));
         lblChonVatTu.setForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
-        JPanel addControls = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 4));
+        JPanel addControls = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         addControls.setOpaque(false);
         addControls.add(createCompactField("Số lượng nhập *", spSL));
         addControls.add(createCompactField("Đơn giá nhập (₫) *", txtGia));
         addControls.add(createCompactAction(btnThem));
         addControls.add(createCompactAction(btnXoa));
 
-        JPanel detailBody = new JPanel(new BorderLayout(0, 10));
-        JPanel detailTop = new JPanel(new BorderLayout(0, 8));
+        JPanel detailBody = new JPanel(new BorderLayout(0, 6));
+        JPanel detailTop = new JPanel(new BorderLayout(0, 4));
         detailTop.setOpaque(false);
         detailTop.add(lblChonVatTu, BorderLayout.NORTH);
         detailTop.add(cboVT, BorderLayout.CENTER);
@@ -654,6 +619,7 @@ public class PhieuNhapKhoGUI extends JPanel {
         detailBody.setOpaque(false);
         detailBody.add(detailTop, BorderLayout.NORTH);
         JScrollPane tableScroll = new JScrollPane(t);
+        tableScroll.setPreferredSize(new Dimension(0, 145));
         tableScroll.setBorder(BorderFactory.createLineBorder(RangBuocGiaoDien.MAU_DUONG_VIEN));
         tableScroll.getViewport().setBackground(Color.WHITE);
         detailBody.add(tableScroll, BorderLayout.CENTER);
@@ -662,6 +628,8 @@ public class PhieuNhapKhoGUI extends JPanel {
 
         JButton btnLuu = new RoundButton(src == null ? "Lập phiếu" : "Lưu thay đổi", RangBuocGiaoDien.MAU_CHU_DAO, RangBuocGiaoDien.MAU_CHU_DAO, RangBuocGiaoDien.MAU_NEN_THE);
         JButton btnHuy = new RoundButton("Hủy", RangBuocGiaoDien.MAU_NEN_THE, RangBuocGiaoDien.MAU_DUONG_VIEN, RangBuocGiaoDien.MAU_CHU_CHINH);
+        btnLuu.setBorder(new EmptyBorder(6, 18, 6, 18));
+        btnHuy.setBorder(new EmptyBorder(6, 18, 6, 18));
         btnHuy.addActionListener(e -> d.dispose());
         btnLuu.addActionListener(e -> {
             if (t.isEditing())
@@ -695,15 +663,15 @@ public class PhieuNhapKhoGUI extends JPanel {
             d.dispose();
         });
 
-        JPanel btns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 10));
+        JPanel btns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 7));
         btns.setBackground(Color.WHITE);
         btns.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, RangBuocGiaoDien.MAU_DUONG_VIEN));
         btns.add(btnHuy);
         btns.add(btnLuu);
 
-        JPanel content = new JPanel(new BorderLayout(0, 12));
+        JPanel content = new JPanel(new BorderLayout(0, 8));
         content.setBackground(RangBuocGiaoDien.MAU_NEN_TRANG);
-        content.setBorder(new EmptyBorder(14, 18, 14, 18));
+        content.setBorder(new EmptyBorder(10, 14, 10, 14));
         content.add(formCard, BorderLayout.NORTH);
         content.add(detailCard, BorderLayout.CENTER);
         JPanel header = createDialogHeader("Phiếu nhập kho",
@@ -714,15 +682,68 @@ public class PhieuNhapKhoGUI extends JPanel {
         root.add(content, BorderLayout.CENTER);
         root.add(btns, BorderLayout.SOUTH);
         d.setContentPane(root);
+        centerDialogOnScreen(d, 860, 610);
         d.setVisible(true);
 
         return result[0];
     }
 
-    private static void addFormRow(JPanel form, int row, String label, JComponent comp) {
+    static void centerDialogOnScreen(JDialog d, int preferredWidth, int preferredHeight) {
+        Rectangle bounds = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        int width = Math.min(preferredWidth, Math.max(640, bounds.width - 32));
+        int height = Math.min(preferredHeight, Math.max(460, bounds.height - 32));
+        d.setSize(width, height);
+        d.setMinimumSize(new Dimension(Math.min(720, width), Math.min(480, height)));
+        int x = bounds.x + (bounds.width - width) / 2;
+        int y = bounds.y + (bounds.height - height) / 2;
+        d.setLocation(x, y);
+    }
+
+    private static void addFormPair(JPanel form, int row,
+            String leftLabel, JComponent leftComp,
+            String rightLabel, JComponent rightComp) {
         GridBagConstraints gc = new GridBagConstraints();
         gc.gridy = row;
-        gc.insets = new Insets(6, 0, 6, 12);
+        gc.insets = new Insets(3, 0, 3, 8);
+        gc.anchor = GridBagConstraints.WEST;
+
+        gc.gridx = 0;
+        gc.weightx = 0;
+        JLabel lblLeft = new JLabel(leftLabel);
+        lblLeft.setFont(RangBuocGiaoDien.fontDam(12));
+        lblLeft.setForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
+        form.add(lblLeft, gc);
+
+        gc.gridx = 1;
+        gc.weightx = 0.5;
+        gc.fill = GridBagConstraints.HORIZONTAL;
+        gc.insets = new Insets(3, 0, 3, 14);
+        styleInput(leftComp);
+        leftComp.setPreferredSize(new Dimension(210, 28));
+        form.add(leftComp, gc);
+
+        gc.gridx = 2;
+        gc.weightx = 0;
+        gc.fill = GridBagConstraints.NONE;
+        gc.insets = new Insets(3, 0, 3, 8);
+        JLabel lblRight = new JLabel(rightLabel);
+        lblRight.setFont(RangBuocGiaoDien.fontDam(12));
+        lblRight.setForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
+        form.add(lblRight, gc);
+
+        gc.gridx = 3;
+        gc.weightx = 0.5;
+        gc.fill = GridBagConstraints.HORIZONTAL;
+        gc.insets = new Insets(3, 0, 3, 0);
+        styleInput(rightComp);
+        rightComp.setPreferredSize(new Dimension(210, 28));
+        form.add(rightComp, gc);
+    }
+
+    private static void addFormFullRow(JPanel form, int row, String label, JComponent comp) {
+        GridBagConstraints gc = new GridBagConstraints();
+        gc.gridy = row;
+        gc.insets = new Insets(3, 0, 3, 8);
         gc.anchor = GridBagConstraints.WEST;
         gc.gridx = 0;
         gc.weightx = 0;
@@ -730,24 +751,26 @@ public class PhieuNhapKhoGUI extends JPanel {
         lbl.setFont(RangBuocGiaoDien.fontDam(12));
         lbl.setForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
         form.add(lbl, gc);
+
         gc.gridx = 1;
+        gc.gridwidth = 3;
         gc.weightx = 1;
         gc.fill = GridBagConstraints.HORIZONTAL;
-        gc.insets = new Insets(4, 0, 4, 0);
+        gc.insets = new Insets(3, 0, 3, 0);
         styleInput(comp);
-        comp.setPreferredSize(new Dimension(520, comp instanceof TimKiemComboBox<?> ? 50 : 34));
+        comp.setPreferredSize(new Dimension(520, comp instanceof TimKiemComboBox<?> ? 42 : 28));
         form.add(comp, gc);
     }
 
     private static JPanel createDialogHeader(String title, String subtitle) {
-        JPanel header = new JPanel(new BorderLayout(0, 4));
+        JPanel header = new JPanel(new BorderLayout(0, 2));
         header.setBackground(RangBuocGiaoDien.MAU_CHU_DAO);
-        header.setBorder(new EmptyBorder(16, 22, 16, 22));
+        header.setBorder(new EmptyBorder(10, 18, 10, 18));
         JLabel heading = new JLabel(title);
-        heading.setFont(RangBuocGiaoDien.fontDam(21));
+        heading.setFont(RangBuocGiaoDien.fontDam(17));
         heading.setForeground(Color.WHITE);
         JLabel hint = new JLabel(subtitle);
-        hint.setFont(RangBuocGiaoDien.fontThuong(12));
+        hint.setFont(RangBuocGiaoDien.fontThuong(11));
         hint.setForeground(RangBuocGiaoDien.MAU_CHU_DAO_NHAT);
         header.add(heading, BorderLayout.NORTH);
         header.add(hint, BorderLayout.CENTER);
@@ -757,20 +780,20 @@ public class PhieuNhapKhoGUI extends JPanel {
     private static JPanel createDialogCard(String title, String subtitle, JComponent body) {
         RoundedPanel card = new RoundedPanel(12, Color.WHITE, RangBuocGiaoDien.MAU_DUONG_VIEN);
         card.setLayout(new BorderLayout());
-        JPanel inside = new JPanel(new BorderLayout(0, 8));
+        JPanel inside = new JPanel(new BorderLayout(0, 6));
         inside.setOpaque(false);
-        inside.setBorder(new EmptyBorder(14, 16, 14, 16));
+        inside.setBorder(new EmptyBorder(9, 14, 10, 14));
         JPanel heading = new JPanel();
         heading.setOpaque(false);
         heading.setLayout(new BoxLayout(heading, BoxLayout.Y_AXIS));
         JLabel titleLabel = new JLabel(title);
-        titleLabel.setFont(RangBuocGiaoDien.fontDam(14));
+        titleLabel.setFont(RangBuocGiaoDien.fontDam(13));
         titleLabel.setForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
         JLabel subtitleLabel = new JLabel(subtitle);
         subtitleLabel.setFont(RangBuocGiaoDien.fontThuong(11));
         subtitleLabel.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
         heading.add(titleLabel);
-        heading.add(Box.createVerticalStrut(3));
+        heading.add(Box.createVerticalStrut(2));
         heading.add(subtitleLabel);
         inside.add(heading, BorderLayout.NORTH);
         inside.add(body, BorderLayout.CENTER);
@@ -779,25 +802,25 @@ public class PhieuNhapKhoGUI extends JPanel {
     }
 
     private static JPanel createCompactField(String label, JComponent input) {
-        JPanel field = new JPanel(new BorderLayout(0, 4));
+        JPanel field = new JPanel(new BorderLayout(0, 3));
         field.setOpaque(false);
         JLabel caption = new JLabel(label);
         caption.setFont(RangBuocGiaoDien.fontDam(11));
         caption.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
         styleInput(input);
-        input.setPreferredSize(new Dimension(input instanceof JSpinner ? 100 : 150, 32));
+        input.setPreferredSize(new Dimension(input instanceof JSpinner ? 95 : 140, 28));
         field.add(caption, BorderLayout.NORTH);
         field.add(input, BorderLayout.CENTER);
         return field;
     }
 
     private static JPanel createCompactAction(JButton button) {
-        JPanel field = new JPanel(new BorderLayout(0, 4));
+        JPanel field = new JPanel(new BorderLayout(0, 3));
         field.setOpaque(false);
         JLabel spacer = new JLabel(" ");
         spacer.setFont(RangBuocGiaoDien.fontDam(11));
         Dimension buttonSize = button.getPreferredSize();
-        button.setPreferredSize(new Dimension(buttonSize.width, 32));
+        button.setPreferredSize(new Dimension(Math.max(buttonSize.width + 12, 145), 28));
         field.add(spacer, BorderLayout.NORTH);
         field.add(button, BorderLayout.CENTER);
         return field;
@@ -809,7 +832,7 @@ public class PhieuNhapKhoGUI extends JPanel {
         if (input instanceof JTextField) {
             ((JTextField) input).setBorder(BorderFactory.createCompoundBorder(
                     BorderFactory.createLineBorder(RangBuocGiaoDien.MAU_DUONG_VIEN, 1, true),
-                    new EmptyBorder(0, 10, 0, 10)));
+                    new EmptyBorder(0, 9, 0, 9)));
         } else if (input instanceof JComboBox<?>) {
             input.setBackground(Color.WHITE);
             input.setBorder(BorderFactory.createLineBorder(RangBuocGiaoDien.MAU_DUONG_VIEN, 1, true));
@@ -819,7 +842,7 @@ public class PhieuNhapKhoGUI extends JPanel {
     }
 
     private static void styleDetailTable(JTable table) {
-        table.setRowHeight(34);
+        table.setRowHeight(28);
         table.setFont(RangBuocGiaoDien.fontThuong(12));
         table.setShowVerticalLines(false);
         table.setShowHorizontalLines(true);
@@ -827,7 +850,7 @@ public class PhieuNhapKhoGUI extends JPanel {
         table.setSelectionBackground(RangBuocGiaoDien.MAU_CHU_DAO_NHAT);
         table.setSelectionForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
         table.setFillsViewportHeight(true);
-        table.getTableHeader().setPreferredSize(new Dimension(0, 36));
+        table.getTableHeader().setPreferredSize(new Dimension(0, 30));
         table.getTableHeader().setBackground(RangBuocGiaoDien.MAU_TIEU_DE_BANG);
         table.getTableHeader().setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
         table.getTableHeader().setFont(RangBuocGiaoDien.fontDam(11));
@@ -955,8 +978,7 @@ public class PhieuNhapKhoGUI extends JPanel {
         d.setLayout(new BorderLayout());
         d.add(new JScrollPane(area), BorderLayout.CENTER);
         d.add(bar, BorderLayout.SOUTH);
-        d.setSize(680, 480);
-        d.setLocationRelativeTo(owner);
+        centerDialogOnScreen(d, 680, 460);
         d.setVisible(true);
     }
 
@@ -982,9 +1004,6 @@ public class PhieuNhapKhoGUI extends JPanel {
         }
     }
 
-    // =====================================================================
-    // Renderers & Component phụ
-    // =====================================================================
     private static class HeaderRenderer extends DefaultTableCellRenderer {
         private final java.util.Set<Integer> phai = new java.util.HashSet<>();
 
@@ -1101,7 +1120,13 @@ public class PhieuNhapKhoGUI extends JPanel {
             setFont(new Font(FONT, Font.BOLD, 12));
             setForeground(fg);
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            setBorder(new EmptyBorder(8, 16, 8, 16));
+            setBorder(new EmptyBorder(8, 18, 8, 18));
+        }
+
+        @Override
+        public Dimension getPreferredSize() {
+            Dimension d = super.getPreferredSize();
+            return new Dimension(d.width + 16, d.height);
         }
 
         @Override
@@ -1178,7 +1203,7 @@ public class PhieuNhapKhoGUI extends JPanel {
 
         TimKiemComboBox(List<T> options, Function<T, String> display,
                 Function<T, String> searchText, String placeholder, String itemName) {
-            super(new BorderLayout(0, 3));
+            super(new BorderLayout(0, 2));
             this.itemName = itemName;
             for (T option : options) {
                 entries.add(new Entry<>(option, display.apply(option), searchText.apply(option)));
@@ -1190,17 +1215,17 @@ public class PhieuNhapKhoGUI extends JPanel {
             searchField.setBorder(BorderFactory.createCompoundBorder(
                     BorderFactory.createLineBorder(RangBuocGiaoDien.MAU_DUONG_VIEN, 1, true),
                     new EmptyBorder(0, 9, 0, 9)));
-            searchField.setPreferredSize(new Dimension(175, 30));
+            searchField.setPreferredSize(new Dimension(175, 26));
             combo.setFont(RangBuocGiaoDien.fontThuong(12));
             combo.setForeground(RangBuocGiaoDien.MAU_CHU_CHINH);
             combo.setBackground(Color.WHITE);
             combo.setBorder(BorderFactory.createLineBorder(RangBuocGiaoDien.MAU_DUONG_VIEN, 1, true));
-            combo.setPreferredSize(new Dimension(260, 30));
+            combo.setPreferredSize(new Dimension(260, 26));
             JPanel fields = new JPanel(new BorderLayout(6, 0));
             fields.setOpaque(false);
             fields.add(searchField, BorderLayout.WEST);
             fields.add(combo, BorderLayout.CENTER);
-            resultLabel.setFont(RangBuocGiaoDien.fontThuong(11));
+            resultLabel.setFont(RangBuocGiaoDien.fontThuong(10));
             resultLabel.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
             add(fields, BorderLayout.CENTER);
             add(resultLabel, BorderLayout.SOUTH);
