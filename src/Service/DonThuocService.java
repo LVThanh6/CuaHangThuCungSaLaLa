@@ -2,32 +2,33 @@ package Service;
 
 import connectDB.ConnectDB;
 import dao.BacSi_DAO;
-import dao.ChiTietHoaDon_DAO;
-import dao.HoaDon_Dao;
 import dao.ChiTietDonThuoc_DAO;
+import dao.ChiTietHoaDon_DAO;
 import dao.DonThuoc_DAO;
 import dao.HoSoSucKhoe_DAO;
+import dao.HoaDon_Dao;
 import dao.ThuCung_DAO;
 import dao.VatTu_DAO;
 import entity.BacSi_entity;
-import entity.ChiTietHoaDon_entity;
-import entity.HoaDon_entity;
-import entity.NhanVien_entity;
 import entity.ChiTietDonThuoc_entity;
+import entity.ChiTietHoaDon_entity;
 import entity.DonThuoc_entity;
 import entity.HoSoSucKhoe_entity;
+import entity.HoaDon_entity;
+import entity.NhanVien_entity;
 import entity.ThuCung_entity;
 import entity.Thuoc_entity;
 import entity.VatTu_entity;
 
-import java.math.BigDecimal;
 import java.io.BufferedWriter;
 import java.io.File;
 import java.io.IOException;
-import java.sql.Connection;
-import java.sql.SQLException;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -60,22 +61,19 @@ public class DonThuocService {
         this.bacSiDao = bacSiDao;
     }
 
-    //Lấy toàn bộ danh sách đơn thuốc.
     public List<DonThuoc_entity> taiDanhSach() throws SQLException {
         return donThuocDao.getAllDonThuoc();
     }
 
-    //Lấy dữ liệu mồi (Hồ sơ, Thú cưng, Bác sĩ, Thuốc) để đổ vào form kê đơn.
     public DuLieuForm taiDuLieuForm() throws SQLException {
         return new DuLieuForm(hoSoDao.getAllHoSoSucKhoe(), thuCungDao.getAllThuCung(),
                 bacSiDao.getAll(), chiTietDao.getAllThuoc());
     }
 
-    //Tự động phát sinh mã đơn thuốc mới.
     public String maTiepTheo() throws SQLException {
         return donThuocDao.getMaTiepTheo();
     }
-    
+
     public List<ChiTietDonThuoc_entity> taiChiTiet(String maDonThuoc) throws SQLException {
         return chiTietDao.getChiTietTheoMaDon(maDonThuoc);
     }
@@ -100,7 +98,6 @@ public class DonThuocService {
         return thuoc;
     }
 
-    //Tìm theo mã
     public DonThuoc_entity timTheoMa(String maDonThuoc) throws SQLException {
         return donThuocDao.getDonThuocTheoMa(maDonThuoc);
     }
@@ -109,12 +106,10 @@ public class DonThuocService {
         return donThuocDao.getChiTietDonThuoc(maDonThuoc);
     }
 
-    //Xóa đơn thuốc theo mã
     public boolean xoa(String maDonThuoc) throws SQLException {
         return donThuocDao.deleteDonThuoc(maDonThuoc);
     }
 
-    //Kiểm tra hợp lệ (ngày giờ, phải có ít nhất 1 thuốc) và thực hiện Thêm mới hoặc Cập nhật đơn thuốc.
     public boolean luu(ThongTinDonThuoc thongTin) throws SQLException {
         if (thongTin.hoSo == null) {
             throw new IllegalArgumentException("Vui lòng chọn hồ sơ khám.");
@@ -136,7 +131,6 @@ public class DonThuocService {
                 : donThuocDao.updateDonThuoc(don, thongTin.chiTiet);
     }
 
-    //Tạo chi tiết đơn thuốc mới, kiểm tra hợp lệ (thuốc không trùng, số lượng và liều lượng phải là số dương).
     public ChiTietDonThuoc_entity taoChiTiet(Thuoc_entity thuoc, String soLuong, String lieuLuong,
             String maDonThuoc, List<ChiTietDonThuoc_entity> chiTietHienTai) {
         if (thuoc == null) {
@@ -163,7 +157,6 @@ public class DonThuocService {
                 soLuongValue, lieuLuongValue);
     }
 
-    // Lọc danh sách đơn thuốc theo từ khóa, trạng thái và khoảng ngày.
     public List<DonThuoc_entity> loc(List<DonThuoc_entity> danhSach, String tuKhoa,
             String trangThai, String khoangThoiGian, LocalDate tuNgay, LocalDate denNgay,
             LocalDate homNay) {
@@ -202,7 +195,38 @@ public class DonThuocService {
         return ketQua;
     }
 
-    //Đếm số lượng đơn thuốc theo trạng thái (đã cấp, chờ lấy) và đếm tổng loại thuốc.
+    public List<HoSoSucKhoe_entity> locHoSoTheoThuCung(List<HoSoSucKhoe_entity> danhSach, String tuKhoa) {
+        List<HoSoSucKhoe_entity> ketQua;
+        String keyword;
+
+        ketQua = new ArrayList<>();
+        if (danhSach == null) {
+            return ketQua;
+        }
+
+        keyword = boDau(tuKhoa).trim();
+        for (HoSoSucKhoe_entity hs : danhSach) {
+            String maTC;
+            String tenTC;
+
+            if (hs == null) {
+                continue;
+            }
+            maTC = hs.getMaTC() == null ? "" : value(hs.getMaTC().getMaTC());
+            tenTC = value(hs.getTenThuCung());
+            if (tenTC.isEmpty() && hs.getMaTC() != null) {
+                tenTC = value(hs.getMaTC().getTenTC());
+            }
+
+            if (keyword.isEmpty()
+                    || boDau(maTC).contains(keyword)
+                    || boDau(tenTC).contains(keyword)) {
+                ketQua.add(hs);
+            }
+        }
+        return ketQua;
+    }
+
     public ThongKe thongKe(List<DonThuoc_entity> danhSach) {
         int daCap = 0;
         int choLay = 0;
@@ -215,7 +239,6 @@ public class DonThuocService {
         return new ThongKe(danhSach.size(), daCap, choLay, loaiThuoc);
     }
 
-    //Xuất danh sách đơn thuốc ra file CSV.
     public void xuatDanhSach(File file, List<DonThuoc_entity> danhSach) throws IOException {
         try (BufferedWriter writer = Files.newBufferedWriter(file.toPath(), StandardCharsets.UTF_8)) {
             writer.write('\ufeff');
@@ -234,7 +257,6 @@ public class DonThuocService {
         }
     }
 
-    //Ghi một dòng vào file CSV, tự động thêm dấu ngoặc kép và xử lý dấu phẩy trong dữ liệu.
     private void ghiDong(BufferedWriter writer, String... values) throws IOException {
         for (int i = 0; i < values.length; i++) {
             if (i > 0) writer.write(',');
@@ -243,7 +265,6 @@ public class DonThuocService {
         writer.newLine();
     }
 
-    //Chuyển đổi chuỗi ngày tháng sang đối tượng LocalDate, kiểm tra hợp lệ và trả về khoảng ngày.
     public KhoangNgay khoangNgay(String tuNgayText, String denNgayText) {
         LocalDate tu = parseNgay(tuNgayText);
         LocalDate den = parseNgay(denNgayText);
@@ -262,7 +283,6 @@ public class DonThuocService {
         }
     }
 
-    //Hàm nghiệp vụ liên kết. Đổi trạng thái đơn thuốc thành "Hoàn thành", tự động trừ kho vật tư và sinh ra một Hóa Đơn mới kèm theo chi tiết tiền thuốc.
     public KetQuaXuatThuoc xuatVaTaoHoaDon(String maDon, NhanVien_entity nhanVien) throws SQLException {
         DonThuoc_entity don = donThuocDao.getDonThuocTheoMa(maDon);
         if (don == null) throw new IllegalArgumentException("Không tìm thấy thông tin đơn thuốc " + maDon);
@@ -332,6 +352,16 @@ public class DonThuocService {
 
     private static String value(String text) {
         return text == null ? "" : text;
+    }
+
+    private static String boDau(String text) {
+        String normalized;
+
+        normalized = Normalizer.normalize(value(text), Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .replace('đ', 'd')
+                .replace('Đ', 'D');
+        return normalized.toLowerCase(Locale.ROOT);
     }
 
     public static final class DuLieuForm {
