@@ -388,6 +388,10 @@ public class DonThuocGUI extends JPanel {
             JTextField txtNgay = new JTextField(donHienTai == null
                     ? DINH_DANG_NGAY_GIO.format(LocalDateTime.now().withSecond(0).withNano(0))
                     : DINH_DANG_NGAY_GIO.format(donHienTai.getNgayKeDon()));
+            txtNgay.setEditable(false);
+            txtNgay.setEnabled(false);
+            txtNgay.setToolTipText("Ngày kê đơn được hệ thống khóa và lấy theo thời điểm thao tác.");
+            txtNgay.setDisabledTextColor(RangBuocGiaoDien.MAU_CHU_CHINH);
             JTextField txtGhiChu = new JTextField(donHienTai == null ? "" : value(donHienTai.getGhiChu()));
             JComboBox<String> cboTrangThaiForm = new JComboBox<>(
                     new String[] { "Chờ lấy thuốc", "Đã cấp thuốc", "Chờ thanh toán", "Hoàn thành", "Đã hủy" });
@@ -461,12 +465,6 @@ public class DonThuocGUI extends JPanel {
             JPanel cardThongTin = taoTheDonThuoc("2  THÔNG TIN ĐƠN");
             themTruongDonThuoc(cardThongTin, "Mã đơn thuốc", txtMa);
             themTruongDonThuoc(cardThongTin, "Ngày kê đơn", txtNgay);
-            if (donHienTai != null) {
-                txtNgay.setEditable(false);
-                txtNgay.setEnabled(false);
-                txtNgay.setToolTipText("Thời gian kê đơn không được chỉnh sửa.");
-                txtNgay.setDisabledTextColor(RangBuocGiaoDien.MAU_CHU_CHINH);
-            }
             themTruongDonThuoc(cardThongTin, "Trạng thái", cboTrangThaiForm);
             JTextArea txtGhiChuArea = new JTextArea(
                     donHienTai == null ? "" : value(donHienTai.getGhiChu()), 4, 22);

@@ -135,18 +135,17 @@ public class DonThuocService {
             throw new IllegalArgumentException("Vui lòng chọn hồ sơ khám.");
         }
         LocalDateTime ngayKeDon;
-        try {
-            ngayKeDon = LocalDateTime.parse(thongTin.ngayKeDon.trim(), DATE_TIME_FORMAT);
-        } catch (DateTimeParseException e) {
-            throw new IllegalArgumentException("Ngày kê đơn không hợp lệ (dd/MM/yyyy HH:mm).", e);
-        }
-        if (!thongTin.donMoi) {
+        if (thongTin.donMoi) {
+            ngayKeDon = LocalDateTime.now().withSecond(0).withNano(0);
+        } else {
             DonThuoc_entity donHienTai = donThuocDao.getDonThuocTheoMa(thongTin.maDonThuoc);
             if (donHienTai == null) {
                 throw new IllegalArgumentException("Không tìm thấy đơn thuốc cần cập nhật.");
             }
             if (donHienTai.getNgayKeDon() != null) {
                 ngayKeDon = donHienTai.getNgayKeDon();
+            } else {
+                throw new IllegalArgumentException("Đơn thuốc không có ngày kê đơn hợp lệ.");
             }
         }
         if (thongTin.chiTiet == null || thongTin.chiTiet.isEmpty()) {
