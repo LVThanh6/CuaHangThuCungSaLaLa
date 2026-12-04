@@ -1,6 +1,7 @@
 package Service;
 
 import dao.TaiKhoan_DAO;
+import dao.DangNhap_DAO;
 import entity.TaiKhoan_entity;
 
 import java.util.ArrayList;
@@ -44,13 +45,14 @@ public class ThongTinTaiKhoanService {
         public final String tenDangNhap;
         public final String trangThai;
 
+        public ThongTinHoSo(String chuCaiDau, String tenHienThi, String vaiTro,
+                String maTK, String tenDangNhap, String trangThai) {
             this.chuCaiDau = chuCaiDau;
             this.tenHienThi = tenHienThi;
             this.vaiTro = vaiTro;
             this.maTK = maTK;
             this.tenDangNhap = tenDangNhap;
             this.trangThai = trangThai;
-
         }
     }
 
@@ -62,7 +64,8 @@ public class ThongTinTaiKhoanService {
                 tk != null && tk.getVaiTro() != null ? tk.getVaiTro() : "",
                 tk != null ? tk.getMaTK() : "---",
                 tk != null ? tk.getTenDangNhap() : "---",
-
+                tk != null ? (tk.isTrangThai() ? LOC_HOAT_DONG : LOC_DA_KHOA) : LOC_DA_KHOA
+        );
     }
 
     /** Chữ cái đầu của tên gọi (từ cuối của phần họ tên, bỏ phần trong ngoặc như "(Admin)"). */
@@ -136,8 +139,13 @@ public class ThongTinTaiKhoanService {
     // 3. QUẢN LÝ TÀI KHOẢN
     // ======================================================================
     public static class TaiKhoanItem {
-
+        private final String maTK;
+        private final String tenDangNhap;
+        private final String vaiTro;
         private final boolean trangThai;
+        private final String hoTenNguoiDung;
+        private final String maDoiTuong;
+        private final String sdtNguoiDung;
 
         TaiKhoanItem(TaiKhoan_DAO.TaiKhoanChiTiet ct) {
             this.maTK = ct.getMaTK();
@@ -189,12 +197,15 @@ public class ThongTinTaiKhoanService {
     }
 
     public static class ThongTinTaiKhoanMoi {
-
+        public final String maTK;
+        public final String tenDangNhap;
+        public final String matKhau;
+        public final String vaiTro;
         public final boolean kichHoat;
         public final DoiTuongOption doiTuong;
 
         public ThongTinTaiKhoanMoi(String maTK, String tenDangNhap, String matKhau, String vaiTro,
-
+                boolean kichHoat, DoiTuongOption doiTuong) {
             this.maTK = maTK;
             this.tenDangNhap = tenDangNhap;
             this.matKhau = matKhau;
@@ -300,7 +311,7 @@ public class ThongTinTaiKhoanService {
         for (Map<String, String> m : dao.getBacSiChuaCoTaiKhoan()) {
             bs.add(new DoiTuongOption(m.get("ma"), m.get("ten"), m.get("vaiTro"), m.get("loai")));
         }
-
+        return new DanhMucTaoTaiKhoan(nv, bs);
     }
 
     /** Gợi ý vai trò hệ thống từ đối tượng liên kết (nhân viên/bác sĩ) được chọn. */
@@ -338,15 +349,38 @@ public class ThongTinTaiKhoanService {
 
         String loai = tt.doiTuong != null ? tt.doiTuong.loai : null;
         String maDoiTuong = tt.doiTuong != null ? tt.doiTuong.ma : null;
+        TaiKhoan_entity tk = new TaiKhoan_entity(
+                tt.maTK, tt.tenDangNhap, pass, tt.vaiTro, tt.kichHoat);
         if (!dao.themTaiKhoan(tk, loai, maDoiTuong)) {
             return new KetQuaTaoTaiKhoan(false, "Không thể tạo tài khoản. Vui lòng kiểm tra lại dữ liệu!");
         }
         return new KetQuaTaoTaiKhoan(true, "Tạo tài khoản thành công!");
     }
 
-    public boolean capNhatTaiKhoan(String maTK, String tenDangNhap, String vaiTro,
-
+    public boolean capNhatTaiKhoan(String maTK, String tenDangNhap, String vaiTro, boolean trangThai) {
+        TaiKhoan_entity tk = new TaiKhoan_entity(maTK, tenDangNhap, null, vaiTro, trangThai);
         return dao.capNhatTaiKhoan(tk);
+    }
+
+    public String kiemTraBaoVeTaiKhoanHienTai(String maTK, String vaiTroMoi, boolean trangThaiMoi) {
+        TaiKhoan_entity hienTai = DangNhap_DAO.getTaiKhoanHienTai();
+        if (hienTai == null || maTK == null
+                || !maTK.equals(hienTai.getMaTK())) {
+            return null;
+        }
+        if (!"Admin".equalsIgnoreCase(vaiTroMoi)) {
+            return "Không thể hạ quyền tài khoản Admin đang đăng nhập.";
+        }
+        if (!trangThaiMoi) {
+            return "Không thể khóa tài khoản Admin đang đăng nhập.";
+        }
+        return null;
+    }
+
+    public boolean laTaiKhoanDangNhap(String maTK) {
+        TaiKhoan_entity hienTai = DangNhap_DAO.getTaiKhoanHienTai();
+        return hienTai != null && maTK != null
+                && maTK.equals(hienTai.getMaTK());
     }
 
     public boolean datTrangThai(String maTK, boolean trangThai) {

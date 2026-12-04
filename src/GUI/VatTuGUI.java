@@ -530,10 +530,6 @@ public class VatTuGUI extends JPanel {
                 canhBao(dlg, "Vui lòng nhập tên vật tư.", txtTen);
                 return;
             }
-            if (laThuoc && maThuoc.isEmpty()) {
-                canhBao(dlg, "Danh mục \"Thuốc điều trị\" cần nhập mã thuốc.", txtMaThuoc);
-                return;
-            }
             Long giaNhap = VatTuService.docSoTien(txtGiaNhap.getText());
             if (giaNhap == null) {
                 canhBao(dlg, "Giá nhập không hợp lệ.", txtGiaNhap);

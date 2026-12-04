@@ -36,8 +36,8 @@ public class ChiTietPhieuXuatKho_entity {
     public ChiTietPhieuXuatKho_entity(PhieuXuatKho_entity maPhieu, VatTu_entity maVT, int soLuong, long donGia) {
         this.maPhieu = maPhieu;
         this.maVT = maVT;
-        this.soLuong = soLuong;
-        this.donGia = donGia;
+        setSoLuong(soLuong);
+        setDonGia(donGia);
     }
 
     public ChiTietPhieuXuatKho_entity(String maPhieu, String maVT, int soLuong, long donGia) {
@@ -114,6 +114,7 @@ public class ChiTietPhieuXuatKho_entity {
     }
 
     public void setSoLuong(int soLuong) {
+        if (soLuong <= 0) throw new IllegalArgumentException("Số lượng xuất phải lớn hơn 0.");
         this.soLuong = soLuong;
     }
 
@@ -122,6 +123,7 @@ public class ChiTietPhieuXuatKho_entity {
     }
 
     public void setDonGia(long donGia) {
+        if (donGia < 0) throw new IllegalArgumentException("Đơn giá không được âm.");
         this.donGia = donGia;
     }
 

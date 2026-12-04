@@ -5,6 +5,7 @@ import Service.DatLichMoiService;
 import entity.DichVu_entity;
 import entity.KhachHang;
 import entity.NhanVien_entity;
+import entity.BacSi_entity;
 import entity.ThuCung_entity;
 
 import java.awt.BorderLayout;
@@ -85,6 +86,7 @@ public class DatLichMoiGUI extends JPanel {
     private final DatLichMoiService service = new DatLichMoiService();
     private final Map<String, ThuCung_entity> thuCungTheoNhan = new HashMap<>();
     private final Map<String, NhanVien_entity> nhanVienTheoNhan = new HashMap<>();
+    private final Map<String, BacSi_entity> bacSiTheoNhan = new HashMap<>();
     private final Map<String, DichVu_entity> dichVuTheoNhan = new HashMap<>();
     private final Map<String, String> canNangGanNhatTheoThuCung = new HashMap<>();
     private KhachHang khachHangDuocChon;
@@ -119,6 +121,7 @@ public class DatLichMoiGUI extends JPanel {
 
     private TheBoGoc theLichKham;
     private TruongVanBan txtNgayKham;
+    private ComboHienDai cboLoaiHen;
     private ComboHienDai cboBacSi;
     private ComboHienDai cboNoiDungKham;
     private JPanel panelGioKham;
@@ -146,6 +149,10 @@ public class DatLichMoiGUI extends JPanel {
         txtNgayKham.setText(DINH_DANG_NGAY.format(LocalDate.now()));
         nhanMaLichHen.setText(service.maLichHenMoi());
         capNhatTomTat();
+    }
+
+    public static String[] danhSachGioKham() {
+        return DANH_SACH_GIO_KHAM.clone();
     }
 
     //Hàm gốc định hình toàn bộ màn hình, chia giao diện thành phần đầu trang và thân trang
@@ -286,6 +293,7 @@ public class DatLichMoiGUI extends JPanel {
         lblGoiYNgay.setForeground(RangBuocGiaoDien.MAU_CHU_PHU);
         oNgayKham.add(lblGoiYNgay, BorderLayout.EAST);
 
+        cboLoaiHen = new ComboHienDai(new String[] { "-- Chọn loại hẹn --", "Dịch vụ", "Khám" }, 10, CHIEU_CAO_O);
         cboBacSi = new ComboHienDai(DANH_SACH_NHAN_VIEN, 10, CHIEU_CAO_O);
         cboNoiDungKham = new ComboHienDai(DANH_SACH_NOI_DUNG_KHAM, 10, CHIEU_CAO_O);
 
@@ -310,11 +318,12 @@ public class DatLichMoiGUI extends JPanel {
         vungGhiChu = new VungVanBan("Nhập triệu chứng, yêu cầu đặc biệt hoặc ghi chú cho bác sĩ...");
         TheBoGoc oGhiChu = taoOVungVanBan(vungGhiChu, 86);
 
-        themVaoLuoi(luoi, taoNhomTruong("Ngày khám", true, oNgayKham), 0, 0, 1);
-        themVaoLuoi(luoi, taoNhomTruong("Nhân viên phụ trách", true, cboBacSi), 1, 0, 1);
-        themVaoLuoi(luoi, taoNhomTruong("Nội dung khám", true, cboNoiDungKham), 2, 0, 1);
-        themVaoLuoi(luoi, taoNhomTruong("Giờ khám", true, panelGioKham), 0, 1, 3);
-        themVaoLuoi(luoi, taoNhomTruong("Ghi chú", false, oGhiChu), 0, 2, 3);
+        themVaoLuoi(luoi, taoNhomTruong("Loại hẹn", true, cboLoaiHen), 0, 0, 1);
+        themVaoLuoi(luoi, taoNhomTruong("Ngày hẹn", true, oNgayKham), 1, 0, 1);
+        themVaoLuoi(luoi, taoNhomTruong("Người phụ trách", true, cboBacSi), 2, 0, 1);
+        themVaoLuoi(luoi, taoNhomTruong("Dịch vụ / Gói khám", true, cboNoiDungKham), 0, 1, 3);
+        themVaoLuoi(luoi, taoNhomTruong("Giờ hẹn", true, panelGioKham), 0, 2, 3);
+        themVaoLuoi(luoi, taoNhomTruong("Ghi chú", false, oGhiChu), 0, 3, 3);
 
         theLichKham = taoTheNhapLieu("Thông tin lịch khám",
                 "Chọn ngày, nhân viên phụ trách, nội dung và khung giờ khám.", luoi);
@@ -521,19 +530,14 @@ public class DatLichMoiGUI extends JPanel {
                 cboBacSi.addItem(nhan);
                 nhanVienTheoNhan.put(nhan, nhanVien);
             }
+            bacSiTheoNhan.clear();
+            for (BacSi_entity bacSi : duLieu.bacSi) {
+                String nhan = bacSi.getHoTen() + " (" + bacSi.getMaBacSi() + ")";
+                bacSiTheoNhan.put(nhan, bacSi);
+            }
             cboNoiDungKham.removeAllItems();
             cboNoiDungKham.addItem(DANH_SACH_NOI_DUNG_KHAM[0]);
             dichVuTheoNhan.clear();
-            for (DichVu_entity dichVu : duLieu.dichVu) {
-                String nhan = dichVu.getTenDV() + " (" + dichVu.getMaDV() + ")";
-                cboNoiDungKham.addItem(nhan);
-                dichVuTheoNhan.put(nhan, dichVu);
-            }
-            if (duLieu.dichVu.isEmpty()) {
-                for (int i = 1; i < DANH_SACH_NOI_DUNG_KHAM.length; i++) {
-                    cboNoiDungKham.addItem(DANH_SACH_NOI_DUNG_KHAM[i]);
-                }
-            }
         } catch (SQLException | RuntimeException ex) {
             hienThiLoi("Không thể tải danh sách nhân viên hoặc dịch vụ khám.", ex);
         }
@@ -545,25 +549,95 @@ public class DatLichMoiGUI extends JPanel {
         nutDatLich.addActionListener(e -> datLichKham());
         nutNhapLai.addActionListener(e -> nhapLaiForm());
         cboThuCung.addActionListener(e -> capNhatThongTinThuCung());
+        cboLoaiHen.addActionListener(e -> capNhatTheoLoaiHen());
         cboBacSi.addActionListener(e -> capNhatTomTat());
-        cboNoiDungKham.addActionListener(e -> capNhatTomTat());
+        cboNoiDungKham.addActionListener(e -> {
+            capNhatTomTat();
+        });
         txtNgayKham.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
             @Override
             public void insertUpdate(javax.swing.event.DocumentEvent e) {
+                capNhatNguoiTheoNgayKhiHopLe();
                 capNhatTomTat();
             }
 
             @Override
             public void removeUpdate(javax.swing.event.DocumentEvent e) {
+                capNhatNguoiTheoNgayKhiHopLe();
                 capNhatTomTat();
             }
 
             @Override
             public void changedUpdate(javax.swing.event.DocumentEvent e) {
+                capNhatNguoiTheoNgayKhiHopLe();
                 capNhatTomTat();
             }
         });
         nutXemLich.addActionListener(e -> moManHinhXemLich());
+    }
+
+    private void capNhatNguoiTheoNgayKhiHopLe() {
+        if (cboLoaiHen == null) return;
+        try {
+            LocalDate.parse(txtNgayKham.getText().trim(), DINH_DANG_NGAY);
+            capNhatTheoLoaiHen();
+        } catch (DateTimeParseException ignored) {
+            // Không lọc khi người dùng chưa nhập đủ ngày hợp lệ.
+        }
+    }
+
+    private void capNhatTheoLoaiHen() {
+        String loaiHen = cboLoaiHen == null ? "" : String.valueOf(cboLoaiHen.getSelectedItem());
+        boolean laKham = "Khám".equals(loaiHen);
+        cboBacSi.removeAllItems();
+        bacSiTheoNhan.clear();
+        nhanVienTheoNhan.clear();
+        cboNoiDungKham.removeAllItems();
+        dichVuTheoNhan.clear();
+        cboNoiDungKham.addItem("-- Chọn " + (laKham ? "gói khám" : "dịch vụ") + " --");
+        if (laKham) {
+            cboBacSi.addItem("-- Chọn bác sĩ --");
+            try {
+                LocalDate ngay = LocalDate.parse(txtNgayKham.getText().trim(), DINH_DANG_NGAY);
+                DatLichMoiService.DuLieuTuyChon duLieu =
+                        service.taiNguoiPhuTrachTheoNgay(ngay, "Khám");
+                for (BacSi_entity bacSi : duLieu.bacSi) {
+                    String ten = bacSi.getHoTen() + " (" + bacSi.getMaBacSi() + ")";
+                    cboBacSi.addItem(ten);
+                    bacSiTheoNhan.put(ten, bacSi);
+                }
+                for (DichVu_entity dichVu : duLieu.dichVu) {
+                    if ("Khám".equalsIgnoreCase(dichVu.getLoaiDV())) {
+                        String ten = dichVu.getTenDV() + " (" + dichVu.getMaDV() + ")";
+                        cboNoiDungKham.addItem(ten);
+                        dichVuTheoNhan.put(ten, dichVu);
+                    }
+                }
+            } catch (SQLException | RuntimeException ex) {
+                hienThiLoi("Không thể tải danh sách bác sĩ.", ex);
+            }
+        } else {
+            cboBacSi.addItem("-- Chọn nhân viên --");
+            try {
+                LocalDate ngay = LocalDate.parse(txtNgayKham.getText().trim(), DINH_DANG_NGAY);
+                DatLichMoiService.DuLieuTuyChon duLieu =
+                        service.taiNguoiPhuTrachTheoNgay(ngay, "Dịch vụ");
+                for (NhanVien_entity nhanVien : duLieu.nhanVien) {
+                    String ten = nhanVien.getHoTen() + " (" + nhanVien.getMaNhanVien() + ")";
+                    cboBacSi.addItem(ten);
+                    nhanVienTheoNhan.put(ten, nhanVien);
+                }
+                for (DichVu_entity dichVu : duLieu.dichVu) {
+                    if ("Dịch vụ".equalsIgnoreCase(dichVu.getLoaiDV())) {
+                        String ten = dichVu.getTenDV() + " (" + dichVu.getMaDV() + ")";
+                        cboNoiDungKham.addItem(ten);
+                        dichVuTheoNhan.put(ten, dichVu);
+                    }
+                }
+            } catch (SQLException | RuntimeException ex) {
+                hienThiLoi("Không thể tải danh sách nhân viên.", ex);
+            }
+        }
     }
 
     //Lấy số điện thoại người dùng nhập, gọi database tìm khách. 
@@ -648,12 +722,25 @@ public class DatLichMoiGUI extends JPanel {
         ThuCung_entity thuCung = thuCungTheoNhan.get(nhanThuCung);
         String nhanVienChon = (String) cboBacSi.getSelectedItem();
         NhanVien_entity nhanVien = nhanVienTheoNhan.get(nhanVienChon);
+        BacSi_entity bacSi = bacSiTheoNhan.get(nhanVienChon);
         String noiDung = (String) cboNoiDungKham.getSelectedItem();
         DichVu_entity dichVu = dichVuTheoNhan.get(noiDung);
 
         try {
+            String loaiHen = cboLoaiHen == null ? "" : String.valueOf(cboLoaiHen.getSelectedItem());
+            if (!"Dịch vụ".equals(loaiHen) && !"Khám".equals(loaiHen)) {
+                throw new IllegalArgumentException("Vui lòng chọn loại hẹn là Dịch vụ hoặc Khám.");
+            }
+            if (dichVu != null && !"Khám".equals(loaiHen)
+                    && !"Dịch vụ".equalsIgnoreCase(dichVu.getLoaiDV())) {
+                throw new IllegalArgumentException("Loại hẹn Dịch vụ chỉ được chọn dịch vụ.");
+            }
+            if (dichVu != null && "Khám".equals(loaiHen)
+                    && !"Khám".equalsIgnoreCase(dichVu.getLoaiDV())) {
+                throw new IllegalArgumentException("Loại hẹn Khám chỉ được chọn gói khám.");
+            }
             String maLichHen = service.datLich(new DatLichMoiService.ThongTinDatLich(
-                    khachHangDuocChon, thuCung, nhanVien, dichVu, noiDung,
+                    khachHangDuocChon, thuCung, nhanVien, bacSi, dichVu, noiDung,
                     txtNgayKham.getText(), gioKhamDuocChon, vungGhiChu.getText()));
             JOptionPane.showMessageDialog(this, "Đặt lịch khám thành công. Mã lịch: " + maLichHen,
                     "Thành công", JOptionPane.INFORMATION_MESSAGE);
@@ -677,6 +764,7 @@ public class DatLichMoiGUI extends JPanel {
         lamTrongThongTinKhachHang();
         xoaDanhSachThuCung();
         cboBacSi.setSelectedIndex(0);
+        if (cboLoaiHen != null) cboLoaiHen.setSelectedIndex(0);
         cboNoiDungKham.setSelectedIndex(0);
         txtNgayKham.setText(DINH_DANG_NGAY.format(LocalDate.now()));
         vungGhiChu.setText("");
@@ -724,7 +812,11 @@ public class DatLichMoiGUI extends JPanel {
         NhanVien_entity nhanVien = nhanVienTheoNhan.get(cboBacSi == null
                 ? null
                 : (String) cboBacSi.getSelectedItem());
-        nhanTomTatBacSi.setText(nhanVien == null ? GIA_TRI_TRONG : nhanVien.getHoTen());
+        BacSi_entity bacSi = bacSiTheoNhan.get(cboBacSi == null
+                ? null
+                : (String) cboBacSi.getSelectedItem());
+        nhanTomTatBacSi.setText(nhanVien != null ? nhanVien.getHoTen()
+                : bacSi != null ? bacSi.getHoTen() : GIA_TRI_TRONG);
         nhanTomTatNoiDung.setText(cboNoiDungKham == null || cboNoiDungKham.getSelectedIndex() <= 0
                 ? GIA_TRI_TRONG
                 : dichVuTheoNhan.containsKey((String) cboNoiDungKham.getSelectedItem())

@@ -4,6 +4,7 @@ import entity.DichVu_entity;
 import entity.KhachHang;
 import entity.NhanVien_entity;
 import entity.ThuCung_entity;
+import entity.BacSi_entity;
 
 import java.time.LocalDateTime;
 
@@ -14,6 +15,7 @@ public class LichHen_entity {
     private ThuCung_entity thuCung;
     private KhachHang khachHang;
     private NhanVien_entity nhanVien;
+    private BacSi_entity bacSi;
     private DichVu_entity dichVu; // Có thể null theo thiết kế CSDL
 
     private LocalDateTime ngayGio;
@@ -29,11 +31,19 @@ public class LichHen_entity {
     public LichHen_entity(String maLichHen, ThuCung_entity thuCung, KhachHang khachHang,
             NhanVien_entity nhanVien, DichVu_entity dichVu, LocalDateTime ngayGio,
             String lyDo, String trangThai, String ghiChu, String loaiHen) {
+        this(maLichHen, thuCung, khachHang, nhanVien, null, dichVu, ngayGio,
+                lyDo, trangThai, ghiChu, loaiHen);
+    }
+
+    public LichHen_entity(String maLichHen, ThuCung_entity thuCung, KhachHang khachHang,
+            NhanVien_entity nhanVien, BacSi_entity bacSi, DichVu_entity dichVu, LocalDateTime ngayGio,
+            String lyDo, String trangThai, String ghiChu, String loaiHen) {
         super();
         this.maLichHen = maLichHen;
         this.thuCung = thuCung;
         this.khachHang = khachHang;
         this.nhanVien = nhanVien;
+        this.bacSi = bacSi;
         this.dichVu = dichVu;
         this.ngayGio = ngayGio;
         this.lyDo = lyDo;
@@ -76,6 +86,14 @@ public class LichHen_entity {
 
     public void setNhanVien(NhanVien_entity nhanVien) {
         this.nhanVien = nhanVien;
+    }
+
+    public BacSi_entity getBacSi() {
+        return bacSi;
+    }
+
+    public void setBacSi(BacSi_entity bacSi) {
+        this.bacSi = bacSi;
     }
 
     public DichVu_entity getDichVu() {

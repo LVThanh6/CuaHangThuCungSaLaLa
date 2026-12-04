@@ -1,15 +1,15 @@
 ﻿/* =========================================================
    DATABASE: SALALA
    HỆ THỐNG QUẢN LÝ CỬA HÀNG THÚ CƯNG / PHÒNG KHÁM THÚ Y
-   (Cập nhật: Xóa bảng QuanLyCuaHang, gộp quản lý vào NhanVien, gán lương cơ bản trực tiếp,
-   cập nhật khóa chính ChiTietHoaDon và thay bảng ThanhToan bằng phuongThucThanhToan trong HoaDon)
+   - Dữ liệu mẫu tháng 11 - đầu tháng 12/2026 (mốc 04/12/2026)
+   - Lịch làm việc: 01/11/2026 - 31/12/2026
+   - Mức lương: 30% so với mức lương gốc
+   - Doanh thu: ~725 triệu VNĐ (cao hơn chi phí nhân sự > 30%)
    ========================================================= */
 
 USE master;
 GO
 
--- Thông báo 'Nonqualified transactions are being rolled back' khi xóa DB cũ
--- là thông báo tiến trình của SQL Server, không phải lỗi cú pháp của script.
 IF DB_ID('SALALA') IS NOT NULL
 BEGIN
     ALTER DATABASE SALALA SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
@@ -24,25 +24,25 @@ USE SALALA;
 GO
 
 /* =========================================================
-   PHẦN 1: TẠO BẢNG
+   PHẦN 1: TẠO BẢNG VÀ RÀNG BUỘC
    ========================================================= */
 
--- 1. TÀI KHOẢN 
+-- 1. TÀI KHOẢN
 CREATE TABLE TaiKhoan
 (
-    maTK         VARCHAR(20)  NOT NULL,
-    tenDangNhap  VARCHAR(50)  NOT NULL,
-    matKhau      VARCHAR(255) NOT NULL,
-    vaiTro       NVARCHAR(50) NOT NULL,
-    trangThai    BIT          NOT NULL DEFAULT 1,
-
+    maTK             VARCHAR(20)  NOT NULL,
+    tenDangNhap      VARCHAR(50)  NOT NULL,
+    matKhau          VARCHAR(255) NOT NULL,
+    vaiTro           NVARCHAR(50) NOT NULL,
+    trangThai        BIT          NOT NULL DEFAULT 1,
+    maNhanVienQuanLy VARCHAR(20)  NULL,
 
     CONSTRAINT PK_TaiKhoan PRIMARY KEY (maTK),
     CONSTRAINT UQ_TaiKhoan_TenDangNhap UNIQUE (tenDangNhap)
 );
 GO
 
-
+-- 2. NHÂN VIÊN
 CREATE TABLE NhanVien
 (
     maNhanVien   VARCHAR(20)   NOT NULL,
@@ -53,7 +53,7 @@ CREATE TABLE NhanVien
     diaChi       NVARCHAR(255),
     ngaySinh     DATE,
     gioiTinh     NVARCHAR(20),
-    luongCoBan   DECIMAL(18,2) NOT NULL, -- Lương theo giờ (vài chục ngàn) hoặc lương tháng (mười mấy triệu)
+    luongCoBan   DECIMAL(18,2) NOT NULL,
 
     CONSTRAINT PK_NhanVien PRIMARY KEY (maNhanVien),
     CONSTRAINT FK_NhanVien_TaiKhoan FOREIGN KEY (maTK) REFERENCES TaiKhoan(maTK),
@@ -68,7 +68,7 @@ ADD CONSTRAINT FK_TaiKhoan_NhanVienQuanLy
     FOREIGN KEY (maNhanVienQuanLy) REFERENCES NhanVien(maNhanVien);
 GO
 
--- CHUYÊN NGÀNH BÁC SĨ 
+-- 3. CHUYÊN NGÀNH BÁC SĨ
 CREATE TABLE ChuyenNganh
 (
     maChuyenNganh  VARCHAR(20)   NOT NULL,
@@ -83,13 +83,13 @@ CREATE TABLE BacSyThuY
 (
     maBacSi          VARCHAR(20)   NOT NULL,
     maTK             VARCHAR(20)   NULL,
-    maChuyenNganh    VARCHAR(20)   NOT NULL, 
+    maChuyenNganh    VARCHAR(20)   NOT NULL,
     hoTen            NVARCHAR(100) NOT NULL,
     gioiTinh         NVARCHAR(20),
     sdt              VARCHAR(20)   NOT NULL,
     email            VARCHAR(100)  NOT NULL,
     ngaySinh         DATE,
-    luongThang       DECIMAL(18,2) NOT NULL CONSTRAINT DF_BacSyThuY_LuongThang DEFAULT 0, -- Lương tháng cố định
+    luongThang       DECIMAL(18,2) NOT NULL CONSTRAINT DF_BacSyThuY_LuongThang DEFAULT 0,
 
     CONSTRAINT PK_BacSyThuY PRIMARY KEY (maBacSi),
     CONSTRAINT FK_BacSyThuY_TaiKhoan FOREIGN KEY (maTK) REFERENCES TaiKhoan(maTK),
@@ -228,9 +228,11 @@ CREATE TABLE DichVu
     giaDV      DECIMAL(18,2) NOT NULL,
     thoiGian   TIME          NOT NULL,
     trangThai  NVARCHAR(50)  NOT NULL,
+    loaiDV     NVARCHAR(20)  NOT NULL CONSTRAINT DF_DichVu_LoaiDV DEFAULT N'Dịch vụ',
 
     CONSTRAINT PK_DichVu PRIMARY KEY (maDV),
-    CONSTRAINT CK_DichVu_Gia CHECK (giaDV >= 0)
+    CONSTRAINT CK_DichVu_Gia CHECK (giaDV >= 0),
+    CONSTRAINT CK_DichVu_Loai CHECK (loaiDV IN (N'Khám', N'Dịch vụ'))
 );
 GO
 
@@ -240,7 +242,8 @@ CREATE TABLE LichHen
     maLichHen   VARCHAR(20)   NOT NULL,
     maTC        VARCHAR(20)   NOT NULL,
     maKH        VARCHAR(20)   NOT NULL,
-    maNhanVien  VARCHAR(20)   NOT NULL,
+    maNhanVien  VARCHAR(20)   NULL,
+    maBacSi     VARCHAR(20)   NULL,
     maDV        VARCHAR(20)   NULL,
     ngayGio     DATETIME2     NOT NULL,
     lyDo        NVARCHAR(255) NOT NULL,
@@ -252,8 +255,34 @@ CREATE TABLE LichHen
     CONSTRAINT FK_LichHen_ThuCung FOREIGN KEY (maTC) REFERENCES ThuCung(maTC),
     CONSTRAINT FK_LichHen_KhachHang FOREIGN KEY (maKH) REFERENCES KhachHang(maKH),
     CONSTRAINT FK_LichHen_NhanVien FOREIGN KEY (maNhanVien) REFERENCES NhanVien(maNhanVien),
-    CONSTRAINT FK_LichHen_DichVu FOREIGN KEY (maDV) REFERENCES DichVu(maDV)
+    CONSTRAINT FK_LichHen_BacSi FOREIGN KEY (maBacSi) REFERENCES BacSyThuY(maBacSi),
+    CONSTRAINT FK_LichHen_DichVu FOREIGN KEY (maDV) REFERENCES DichVu(maDV),
+    CONSTRAINT CK_LichHen_Loai CHECK (loaiHen IN (N'Khám', N'Dịch vụ')),
+    CONSTRAINT CK_LichHen_NguoiPhuTrach CHECK (
+        (loaiHen = N'Dịch vụ' AND maNhanVien IS NOT NULL AND maBacSi IS NULL)
+        OR (loaiHen = N'Khám' AND maNhanVien IS NULL AND maBacSi IS NOT NULL)
+    )
 );
+GO
+
+CREATE TRIGGER trg_LichHen_DichVuPhuHopLoai
+ON LichHen
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF EXISTS (
+        SELECT 1
+        FROM inserted i
+        LEFT JOIN DichVu dv ON dv.maDV = i.maDV
+        WHERE i.maDV IS NULL
+           OR dv.maDV IS NULL
+           OR dv.loaiDV <> i.loaiHen
+    )
+    BEGIN
+        THROW 51021, N'Lịch hẹn phải chọn dịch vụ có loại phù hợp: Khám hoặc Dịch vụ.', 1;
+    END;
+END;
 GO
 
 -- 14. KHUYẾN MÃI
@@ -287,14 +316,14 @@ GO
 -- 17. HÓA ĐƠN
 CREATE TABLE HoaDon
 (
-    maHD         VARCHAR(20)  NOT NULL,
-    ngayLap      DATETIME2    NOT NULL,
-    trangThai    NVARCHAR(50) NOT NULL,
-    maKH         VARCHAR(20)  NOT NULL,
-    maTC         VARCHAR(20)  NULL,
-    maNhanVien   VARCHAR(20)  NOT NULL,
-    maKM         VARCHAR(20)  NULL,
-    maThue       VARCHAR(20)  NULL,
+    maHD                 VARCHAR(20)  NOT NULL,
+    ngayLap              DATETIME2    NOT NULL,
+    trangThai            NVARCHAR(50) NOT NULL,
+    maKH                 VARCHAR(20)  NOT NULL,
+    maTC                 VARCHAR(20)  NULL,
+    maNhanVien           VARCHAR(20)  NOT NULL,
+    maKM                 VARCHAR(20)  NULL,
+    maThue               VARCHAR(20)  NULL,
     phuongThucThanhToan  NVARCHAR(50) NULL,
 
     CONSTRAINT PK_HoaDon PRIMARY KEY (maHD),
@@ -359,24 +388,23 @@ BEGIN
     BEGIN
         ;THROW 51000, N'Thuốc kê đơn phải được liên kết với một vật tư trong kho.', 1;
     END;
-
 END;
 GO
 
 -- 20. CHI TIẾT HÓA ĐƠN
 CREATE TABLE ChiTietHoaDon
 (
-    maHD       VARCHAR(20)   NOT NULL,
-    maKH       VARCHAR(20)   NOT NULL, -- Thêm trường mã khách hàng
-    soDong     INT           NOT NULL,
-    maDV       VARCHAR(20)   NULL,
-    maVT       VARCHAR(20)   NULL,
-    maDonThuoc VARCHAR(20)   NULL, -- Cùng soDongDonThuoc tham chiếu tới ChiTietDonThuoc(maDonThuoc, soDong)
-    soDongDonThuoc INT       NULL,
-    maNhanVien VARCHAR(20)   NULL,
-    maBacSi    VARCHAR(20)   NULL,
-    soLuong    DECIMAL(18,2) NOT NULL,
-    donGia     DECIMAL(18,2) NOT NULL,
+    maHD           VARCHAR(20)   NOT NULL,
+    maKH           VARCHAR(20)   NOT NULL,
+    soDong         INT           NOT NULL,
+    maDV           VARCHAR(20)   NULL,
+    maVT           VARCHAR(20)   NULL,
+    maDonThuoc     VARCHAR(20)   NULL,
+    soDongDonThuoc INT           NULL,
+    maNhanVien     VARCHAR(20)   NULL,
+    maBacSi        VARCHAR(20)   NULL,
+    soLuong        DECIMAL(18,2) NOT NULL,
+    donGia         DECIMAL(18,2) NOT NULL,
 
     CONSTRAINT PK_ChiTietHoaDon PRIMARY KEY (maHD, maKH, soDong),
 
@@ -708,26 +736,25 @@ GO
 
 
 /* =========================================================
-   PHẦN 3: DỮ LIỆU MẪU ĐƯỢC CẬP NHẬT 
+   PHẦN 3: DỮ LIỆU MẪU (THÁNG 11 - ĐẦU THÁNG 12/2026)
    ========================================================= */
 
 CREATE FUNCTION dbo.fn_C3(@n INT) RETURNS VARCHAR(3)
 AS BEGIN RETURN RIGHT('000' + CAST(@n AS VARCHAR(3)), 3); END
 GO
 
--- Bảng đếm dùng chung cho dữ liệu mẫu (tối đa 200 bản ghi)
 CREATE TABLE #N (n INT PRIMARY KEY);
 WITH x AS (
     SELECT 1 AS n
     UNION ALL
-    SELECT n + 1 FROM x WHERE n < 200
+    SELECT n + 1 FROM x WHERE n < 300
 )
 INSERT INTO #N(n)
 SELECT n FROM x OPTION (MAXRECURSION 0);
 GO
 
--- 1. TÀI KHOẢN (46 tài khoản: 1 Admin, 15 Quản lý, 15 Nhân viên, 15 Bác sĩ)
-
+-- 1. TÀI KHOẢN (Giữ nguyên: 46 tài khoản)
+INSERT INTO TaiKhoan (maTK, tenDangNhap, matKhau, vaiTro, trangThai)
 SELECT
     'TK' + dbo.fn_C3(n),
     CASE
@@ -749,13 +776,13 @@ SELECT
 FROM #N WHERE n <= 46;
 GO
 
-
+-- 2. QUẢN LÝ (15 quản lý NV016 - NV030; lương còn 30%: 5.475.000 - 6.525.000 VNĐ/tháng)
 INSERT INTO NhanVien (maNhanVien, maTK, hoTen, chucVu, sdt, diaChi, ngaySinh, gioiTinh, luongCoBan)
 SELECT 'NV' + dbo.fn_C3(nums.n + 15), 'TK' + dbo.fn_C3(nums.n + 1), v.hoTen, N'Quản lý',
        '0901000' + dbo.fn_C3(nums.n), N'Quận Gò Vấp, TP.HCM',
        DATEADD(DAY, nums.n * 150, '19850510'),
        CASE WHEN nums.n % 2 = 1 THEN N'Nam' ELSE N'Nữ' END,
-       18000000 + nums.n * 250000
+       CAST((18000000 + nums.n * 250000) * 0.30 AS DECIMAL(18,2))
 FROM #N AS nums
 JOIN (VALUES
  (1,N'Lê Văn Thành'),(2,N'Nguyễn Văn An'),(3,N'Trần Thị Bình'),
@@ -767,8 +794,7 @@ JOIN (VALUES
 WHERE nums.n <= 15;
 GO
 
-
--- 3. NHÂN VIÊN (15 nhân viên: 5 bán hàng, 5 dịch vụ, 5 quản lý kho)
+-- 3. NHÂN VIÊN (15 nhân viên NV001 - NV015; lương còn 30%: 13.500/h, 18.000/h, 4.050.000/tháng)
 WITH NhanVien_Temp AS (
     SELECT n,
            CASE WHEN n <= 5 THEN N'Nhân viên bán hàng'
@@ -781,9 +807,9 @@ SELECT 'NV' + dbo.fn_C3(t.n), 'TK' + dbo.fn_C3(t.n + 16), v.hoTen, t.chucVu,
        '0902000' + dbo.fn_C3(t.n), N'Quận Gò Vấp, TP.HCM',
        DATEADD(DAY, t.n * 263, '19950115'),
        CASE WHEN t.n % 2 = 1 THEN N'Nam' ELSE N'Nữ' END,
-       CASE t.chucVu WHEN N'Nhân viên bán hàng' THEN 45000
-                     WHEN N'Nhân viên dịch vụ' THEN 60000
-                     ELSE 13500000 END
+       CASE t.chucVu WHEN N'Nhân viên bán hàng' THEN 13500
+                     WHEN N'Nhân viên dịch vụ' THEN 18000
+                     ELSE 4050000 END
 FROM NhanVien_Temp t
 JOIN (VALUES
  (1,N'Trần Quốc Bảo'),(2,N'Nguyễn Thị Cẩm'),(3,N'Lê Văn Dũng'),
@@ -794,7 +820,7 @@ JOIN (VALUES
 ) v(n, hoTen) ON v.n = t.n;
 GO
 
--- 4. CHUYÊN NGÀNH BÁC SĨ (15 chuyên ngành mẫu)
+-- 4. CHUYÊN NGÀNH BÁC SĨ (Giữ nguyên: 15 chuyên ngành)
 INSERT INTO ChuyenNganh (maChuyenNganh, tenChuyenNganh)
 VALUES
 ('CN001',N'Nội khoa'),('CN002',N'Ngoại khoa'),('CN003',N'Da liễu thú y'),
@@ -804,13 +830,14 @@ VALUES
 ('CN013',N'Chẩn đoán hình ảnh'),('CN014',N'Hồi sức cấp cứu'),('CN015',N'Tiêm chủng và phòng bệnh');
 GO
 
--- 5. BÁC SĨ THÚ Y (15 bác sĩ)
+-- 5. BÁC SĨ THÚ Y (15 bác sĩ BS001 - BS015; lương còn 30%: 5.100.000 - 9.300.000 VNĐ/tháng)
 INSERT INTO BacSyThuY (maBacSi, maTK, maChuyenNganh, hoTen, gioiTinh, sdt, email, ngaySinh, luongThang)
 SELECT 'BS' + dbo.fn_C3(nums.n), 'TK' + dbo.fn_C3(nums.n + 31),
        'CN' + dbo.fn_C3(nums.n), v.hoTen,
        CASE WHEN nums.n % 2 = 1 THEN N'Nam' ELSE N'Nữ' END,
        '0903000' + dbo.fn_C3(nums.n), 'bacsi' + dbo.fn_C3(nums.n) + '@salala.vn',
-       DATEADD(DAY, nums.n * 301, '19900301'), 16000000 + nums.n * 1000000
+       DATEADD(DAY, nums.n * 301, '19900301'),
+       CAST((16000000 + nums.n * 1000000) * 0.30 AS DECIMAL(18,2))
 FROM #N AS nums
 JOIN (VALUES
  (1,N'Nguyễn Hữu Tài'),(2,N'Trần Thị Uyên'),(3,N'Lê Minh Vinh'),
@@ -822,7 +849,7 @@ JOIN (VALUES
 WHERE nums.n <= 15;
 GO
 
--- 6. KHÁCH HÀNG (15 khách hàng)
+-- 6. KHÁCH HÀNG (Giữ nguyên: 15 khách hàng KH001 - KH015)
 INSERT INTO KhachHang (maKH, hoTen, sdt, email, diaChi)
 SELECT 'KH' + dbo.fn_C3(nums.n), v.hoTen,
        '0904000' + dbo.fn_C3(nums.n), 'khachhang' + dbo.fn_C3(nums.n) + '@gmail.com',
@@ -838,7 +865,7 @@ JOIN (VALUES
 WHERE nums.n <= 15;
 GO
 
--- 7. THÚ CƯNG (15 thú cưng)
+-- 7. THÚ CƯNG (Giữ nguyên: 15 thú cưng TC001 - TC015)
 INSERT INTO ThuCung (maTC, maKH, tenTC, loai, gioiTinh, ngaySinh, chuHo, dacDiemNhanDien)
 SELECT 'TC' + dbo.fn_C3(nums.n), k.maKH, v.tenTC,
        CHOOSE(nums.n % 4 + 1, N'Chó', N'Mèo', N'Thỏ', N'Hamster'),
@@ -854,35 +881,52 @@ JOIN (VALUES
 WHERE nums.n <= 15;
 GO
 
--- 8. LỊCH LÀM VIỆC (450 ca của 15 nhân viên trong 30 ngày)
-INSERT INTO LichLamViec (maLLV, maNhanVien, ngay, gioBatDau, gioKetThuc, trangThai)
-SELECT 'LLV' + RIGHT('0000' + CAST(ROW_NUMBER() OVER (ORDER BY nv.maNhanVien, d.n) AS VARCHAR(4)), 4),
-       nv.maNhanVien, DATEADD(DAY, d.n - 1, '2026-10-01'),
-       CAST('08:00' AS TIME), CAST('17:00' AS TIME), N'Hoàn thành'
-FROM NhanVien nv CROSS JOIN (SELECT n FROM #N WHERE n <= 30) d;
+-- 8. LỊCH LÀM VIỆC (Từ 01/11/2026 đến 31/12/2026 = 61 ngày cho 30 nhân viên và 15 bác sĩ = 2.745 ca)
+WITH NhanSu AS (
+    SELECT 1 AS nhom, maNhanVien AS maNS, maNhanVien, CAST(NULL AS VARCHAR(20)) AS maBacSi
+    FROM NhanVien
+    UNION ALL
+    SELECT 2 AS nhom, maBacSi AS maNS, CAST(NULL AS VARCHAR(20)) AS maNhanVien, maBacSi
+    FROM BacSyThuY
+)
+INSERT INTO LichLamViec (maLLV, maNhanVien, maBacSi, ngay, gioBatDau, gioKetThuc, trangThai)
+SELECT
+    'LLV' + RIGHT('0000' + CAST(ROW_NUMBER() OVER (ORDER BY ns.nhom, ns.maNS, d.n) AS VARCHAR(4)), 4),
+    ns.maNhanVien,
+    ns.maBacSi,
+    DATEADD(DAY, d.n - 1, '2026-11-01'),
+    CAST('08:00:00' AS TIME),
+    CAST('17:00:00' AS TIME),
+    CASE
+        WHEN DATEADD(DAY, d.n - 1, '2026-11-01') < '2026-12-04' THEN N'Hoàn thành'
+        WHEN DATEADD(DAY, d.n - 1, '2026-11-01') = '2026-12-04' THEN N'Đang làm việc'
+        ELSE N'Đã phân công'
+    END
+FROM NhanSu ns
+CROSS JOIN (SELECT n FROM #N WHERE n <= 61) d;
 GO
 
 -- 9. DỊCH VỤ (15 dịch vụ)
-INSERT INTO DichVu (maDV, tenDV, moTa, giaDV, thoiGian, trangThai)
+INSERT INTO DichVu (maDV, tenDV, moTa, giaDV, thoiGian, trangThai, loaiDV)
 SELECT 'DV' + dbo.fn_C3(n), tenDV, N'Dịch vụ chăm sóc thú cưng: ' + tenDV,
-       giaDV, thoiGian, N'Đang áp dụng'
+       giaDV, thoiGian, N'Đang áp dụng', loaiDV
 FROM (VALUES
- (1,N'Khám tổng quát',150000,CAST('00:30:00' AS TIME)),
- (2,N'Tiêm phòng dại',120000,CAST('00:20:00' AS TIME)),
- (3,N'Tắm vệ sinh thú cưng',100000,CAST('01:00:00' AS TIME)),
- (4,N'Cắt tỉa lông',200000,CAST('01:00:00' AS TIME)),
- (5,N'Cạo vôi răng',300000,CAST('00:45:00' AS TIME)),
- (6,N'Khám da liễu',180000,CAST('00:40:00' AS TIME)),
- (7,N'Siêu âm',250000,CAST('00:30:00' AS TIME)),
- (8,N'Xét nghiệm máu',350000,CAST('00:45:00' AS TIME)),
- (9,N'Vệ sinh tai',80000,CAST('00:20:00' AS TIME)),
- (10,N'Cắt móng',50000,CAST('00:15:00' AS TIME)),
- (11,N'Tẩy giun',90000,CAST('00:20:00' AS TIME)),
- (12,N'Lưu chuồng theo ngày',180000,CAST('01:00:00' AS TIME)),
- (13,N'Chăm sóc hậu phẫu',220000,CAST('00:45:00' AS TIME)),
- (14,N'Tư vấn dinh dưỡng',100000,CAST('00:30:00' AS TIME)),
- (15,N'Vệ sinh răng miệng',160000,CAST('00:30:00' AS TIME))
-) v(n,tenDV,giaDV,thoiGian);
+ (1,N'Khám tổng quát',150000,CAST('00:30:00' AS TIME),N'Khám'),
+ (2,N'Tiêm phòng dại',120000,CAST('00:20:00' AS TIME),N'Khám'),
+ (3,N'Tắm vệ sinh thú cưng',100000,CAST('01:00:00' AS TIME),N'Dịch vụ'),
+ (4,N'Cắt tỉa lông',200000,CAST('01:00:00' AS TIME),N'Dịch vụ'),
+ (5,N'Cạo vôi răng',300000,CAST('00:45:00' AS TIME),N'Dịch vụ'),
+ (6,N'Khám da liễu',180000,CAST('00:40:00' AS TIME),N'Khám'),
+ (7,N'Siêu âm',250000,CAST('00:30:00' AS TIME),N'Khám'),
+ (8,N'Xét nghiệm máu',350000,CAST('00:45:00' AS TIME),N'Khám'),
+ (9,N'Vệ sinh tai',80000,CAST('00:20:00' AS TIME),N'Dịch vụ'),
+ (10,N'Cắt móng',50000,CAST('00:15:00' AS TIME),N'Dịch vụ'),
+ (11,N'Tẩy giun',90000,CAST('00:20:00' AS TIME),N'Khám'),
+ (12,N'Lưu chuồng theo ngày',180000,CAST('01:00:00' AS TIME),N'Dịch vụ'),
+ (13,N'Chăm sóc hậu phẫu',220000,CAST('00:45:00' AS TIME),N'Dịch vụ'),
+ (14,N'Tư vấn dinh dưỡng',100000,CAST('00:30:00' AS TIME),N'Khám'),
+ (15,N'Vệ sinh răng miệng',160000,CAST('00:30:00' AS TIME),N'Dịch vụ')
+) v(n,tenDV,giaDV,thoiGian,loaiDV);
 GO
 
 -- 10. NHÀ CUNG CẤP (15 nhà cung cấp)
@@ -926,7 +970,7 @@ GO
 -- 12. VẬT TƯ (15 hàng hóa thông thường + 15 mặt hàng thuốc = 30)
 INSERT INTO VatTu (maVT, maNCC, tenVT, soLuongTon, trangThai, giaBanCoBan, giaNhap, maThuoc)
 SELECT 'VT' + dbo.fn_C3(n), 'NCC' + dbo.fn_C3(((n - 1) % 15) + 1), tenVT,
-       50 + n * 3, N'Còn hàng', giaBan, giaNhap, NULL
+       360 + n * 10, N'Còn hàng', giaBan, giaNhap, NULL
 FROM (VALUES
  (1,N'Thức ăn hạt cho chó 2kg',250000,200000),(2,N'Thức ăn hạt cho mèo 1.5kg',220000,180000),
  (3,N'Sữa tắm thú cưng 500ml',150000,110000),(4,N'Pate mèo 85g',25000,18000),
@@ -940,52 +984,148 @@ FROM (VALUES
 
 INSERT INTO VatTu (maVT, maNCC, tenVT, soLuongTon, trangThai, giaBanCoBan, giaNhap, maThuoc)
 SELECT 'VT' + dbo.fn_C3(nums.n + 15), 'NCC' + dbo.fn_C3(((nums.n - 1) % 15) + 1),
-       t.tenThuoc, 100, N'Còn hàng', 5000 + nums.n * 2500, 3000 + nums.n * 1500,
+       t.tenThuoc, 250, N'Còn hàng', 5000 + nums.n * 2500, 3000 + nums.n * 1500,
        'TH' + dbo.fn_C3(nums.n)
 FROM #N AS nums JOIN Thuoc t ON t.maThuoc = 'TH' + dbo.fn_C3(nums.n)
 WHERE nums.n <= 15;
 GO
 
--- 13. HỒ SƠ SỨC KHỎE (15 hồ sơ)
-INSERT INTO HoSoSucKhoe (maHSSK, maTC, maBacSi, ngayKham, trieuChung, chuanDoan, canNang)
-SELECT 'HS' + dbo.fn_C3(n), 'TC' + dbo.fn_C3(n), 'BS' + dbo.fn_C3(n),
-       DATEADD(DAY, n, '2026-10-01'), N'Mệt mỏi, biếng ăn', N'Cần theo dõi và tái khám', 2.5 + n * 0.7
-FROM #N WHERE n <= 15;
+-- 13. LỊCH HẸN (95 lịch hẹn: 45 lịch khám hoàn tất, 45 lịch dịch vụ hoàn tất, 5 lịch hủy/đang khám/chờ khám)
+-- LH001 - LH045: 45 lịch khám đã hoàn tất (01/11/2026 - 03/12/2026)
+INSERT INTO LichHen (maLichHen, maTC, maKH, maNhanVien, maBacSi, maDV, ngayGio, lyDo, trangThai, ghiChu, loaiHen)
+SELECT
+    'LH' + dbo.fn_C3(n),
+    'TC' + dbo.fn_C3(((n - 1) % 15) + 1),
+    'KH' + dbo.fn_C3(((n - 1) % 15) + 1),
+    NULL,
+    'BS' + dbo.fn_C3(((n - 1) % 15) + 1),
+    CHOOSE(((n - 1) % 7) + 1, 'DV001', 'DV002', 'DV006', 'DV007', 'DV008', 'DV011', 'DV014'),
+    DATEADD(MINUTE, ((n - 1) / 33) * 180, DATEADD(HOUR, 8, DATEADD(DAY, (n - 1) % 33, CAST('2026-11-01' AS DATETIME2)))),
+    CHOOSE(((n - 1) % 7) + 1,
+        N'Khám tổng quát định kỳ',
+        N'Tiêm phòng dại nhắc lại',
+        N'Khám da liễu do ngứa rụng lông',
+        N'Siêu âm kiểm tra ổ bụng',
+        N'Xét nghiệm máu tổng quát',
+        N'Tẩy giun định kỳ',
+        N'Tư vấn dinh dưỡng phục hồi'
+    ),
+    N'Đã khám',
+    CASE WHEN n % 5 = 0 THEN N'Khách đến đúng giờ' ELSE NULL END,
+    N'Khám'
+FROM #N
+WHERE n <= 45;
+
+-- LH046 - LH090: 45 lịch dịch vụ chăm sóc đã hoàn tất (01/11/2026 - 03/12/2026)
+INSERT INTO LichHen (maLichHen, maTC, maKH, maNhanVien, maBacSi, maDV, ngayGio, lyDo, trangThai, ghiChu, loaiHen)
+SELECT
+    'LH' + dbo.fn_C3(n),
+    'TC' + dbo.fn_C3(((n - 46) % 15) + 1),
+    'KH' + dbo.fn_C3(((n - 46) % 15) + 1),
+    'NV' + dbo.fn_C3(((n - 46) % 5) + 6),
+    NULL,
+    CHOOSE(((n - 46) % 8) + 1, 'DV003', 'DV004', 'DV005', 'DV009', 'DV010', 'DV012', 'DV013', 'DV015'),
+    DATEADD(MINUTE, ((n - 46) / 33) * 150, DATEADD(HOUR, 13, DATEADD(DAY, (n - 46) % 33, CAST('2026-11-01' AS DATETIME2)))),
+    CHOOSE(((n - 46) % 8) + 1,
+        N'Tắm vệ sinh thú cưng',
+        N'Cắt tỉa lông tạo kiểu',
+        N'Cạo vôi răng',
+        N'Vệ sinh tai chuyên sâu',
+        N'Cắt móng và dũa móng',
+        N'Lưu chuồng theo ngày',
+        N'Chăm sóc hậu phẫu',
+        N'Vệ sinh răng miệng'
+    ),
+    N'Đã khám',
+    CASE WHEN n % 6 = 0 THEN N'Bé hợp tác tốt' ELSE NULL END,
+    N'Dịch vụ'
+FROM #N
+WHERE n BETWEEN 46 AND 90;
+
+-- LH091 - LH095: 5 lịch hẹn hủy / đang khám sáng 04/12 / chờ khám sắp tới
+INSERT INTO LichHen (maLichHen, maTC, maKH, maNhanVien, maBacSi, maDV, ngayGio, lyDo, trangThai, ghiChu, loaiHen)
+VALUES
+('LH091','TC007','KH007',NULL,'BS007','DV006','2026-11-19 16:00:00',N'Khám da liễu',N'Đã hủy',N'Khách bận đột xuất',N'Khám'),
+('LH092','TC002','KH002',NULL,'BS002','DV001','2026-12-04 08:30:00',N'Khám tổng quát đầu tháng 12',N'Đang khám',NULL,N'Khám'),
+('LH093','TC003','KH003','NV008',NULL,'DV003','2026-12-04 14:00:00',N'Tắm vệ sinh đầu tháng 12',N'Chờ khám',NULL,N'Dịch vụ'),
+('LH094','TC009','KH009',NULL,'BS009','DV002','2026-12-05 09:30:00',N'Tiêm phòng dại định kỳ',N'Chờ khám',NULL,N'Khám'),
+('LH095','TC015','KH015','NV010',NULL,'DV004','2026-12-06 10:00:00',N'Cắt tỉa lông đón Giáng sinh',N'Chờ khám',N'Đặt lịch trước',N'Dịch vụ');
 GO
 
--- 14. ĐƠN THUỐC VÀ CHI TIẾT ĐƠN THUỐC (mỗi bảng 15 bản ghi)
+-- 14. HỒ SƠ SỨC KHỎE (45 hồ sơ khám khớp 1-1 với LH001 - LH045)
+INSERT INTO HoSoSucKhoe (maHSSK, maTC, maBacSi, ngayKham, trieuChung, chuanDoan, canNang)
+SELECT
+    'HS' + dbo.fn_C3(n),
+    lh.maTC,
+    lh.maBacSi,
+    DATEADD(MINUTE, 10, lh.ngayGio),
+    CASE lh.maDV
+        WHEN 'DV001' THEN N'Mệt mỏi nhẹ, ăn ít hơn bình thường'
+        WHEN 'DV002' THEN N'Thể trạng tỉnh táo, đến lịch tiêm phòng'
+        WHEN 'DV006' THEN N'Ngứa nhiều, vùng da sau lưng hơi đỏ'
+        WHEN 'DV007' THEN N'Chướng bụng nhẹ, cần kiểm tra hình ảnh'
+        WHEN 'DV008' THEN N'Kiểm tra chỉ số huyết học trước điều trị'
+        WHEN 'DV011' THEN N'Đến kỳ tẩy giun, phân hơi mềm'
+        ELSE N'Cần điều chỉnh khẩu phần và bổ sung vi chất'
+    END,
+    CASE lh.maDV
+        WHEN 'DV001' THEN N'Suy nhược nhẹ, kê vitamin và theo dõi'
+        WHEN 'DV002' THEN N'Đủ điều kiện sức khỏe tiêm vắc xin phòng dại'
+        WHEN 'DV006' THEN N'Viêm da dị ứng nhẹ, dùng kháng sinh và thuốc bôi'
+        WHEN 'DV007' THEN N'Nhu động ruột chậm nhẹ, ổn định sau điều trị'
+        WHEN 'DV008' THEN N'Chỉ số máu trong giới hạn an toàn'
+        WHEN 'DV011' THEN N'Nhiễm ký sinh trùng đường ruột nhẹ, tẩy giun định kỳ'
+        ELSE N'Cân đối lại đạm và men tiêu hóa hằng ngày'
+    END,
+    CAST(2.8 + (n % 10) * 0.65 AS DECIMAL(10,2))
+FROM #N
+JOIN LichHen lh ON lh.maLichHen = 'LH' + dbo.fn_C3(n)
+WHERE n <= 45;
+GO
+
+-- 15. ĐƠN THUỐC VÀ CHI TIẾT ĐƠN THUỐC (45 đơn thuốc DT001-DT045, 75 dòng chi tiết)
 INSERT INTO DonThuoc (maDonThuoc, maTC, maBacSi, maHSSK, ngayKeDon, ghiChu, trangThai)
-SELECT 'DT' + dbo.fn_C3(n), 'TC' + dbo.fn_C3(n), 'BS' + dbo.fn_C3(n),
-       'HS' + dbo.fn_C3(n), DATEADD(DAY, n, '2026-10-02'), N'Uống đủ liều theo chỉ định', N'Hoàn thành'
-FROM #N WHERE n <= 15;
+SELECT
+    'DT' + dbo.fn_C3(n),
+    hs.maTC,
+    hs.maBacSi,
+    hs.maHSSK,
+    DATEADD(MINUTE, 20, hs.ngayKham),
+    N'Uống đúng liều sau ăn theo hướng dẫn của bác sĩ',
+    N'Hoàn thành'
+FROM #N
+JOIN HoSoSucKhoe hs ON hs.maHSSK = 'HS' + dbo.fn_C3(n)
+WHERE n <= 45;
 
 INSERT INTO ChiTietDonThuoc (maDonThuoc, soDong, maThuoc, soLuong, lieuLuong)
-SELECT 'DT' + dbo.fn_C3(n), 1, 'TH' + dbo.fn_C3(n), 10, 2
-FROM #N WHERE n <= 15;
+SELECT 'DT' + dbo.fn_C3(n), 1, 'TH' + dbo.fn_C3(((n - 1) % 15) + 1), 12, 2
+FROM #N WHERE n <= 45
+UNION ALL
+SELECT 'DT' + dbo.fn_C3(n), 2, 'TH' + dbo.fn_C3(((n + 4) % 15) + 1), 10, 1
+FROM #N WHERE n <= 30;
 GO
 
--- 15. KHUYẾN MÃI (15 chương trình mẫu; thời gian áp dụng trong năm 2026)
+-- 16. KHUYẾN MÃI (15 chương trình áp dụng trong tháng 11 - 12/2026)
 INSERT INTO KhuyenMai (maKM, tenKM, mucKM, ngayBatDau, ngayKetThuc, dieuKien)
 VALUES
-('KM001',N'Ưu đãi khách mới',5,'2026-01-01','2026-12-31',N'Áp dụng cho khách hàng lần đầu'),
-('KM002',N'Ưu đãi hóa đơn từ 200 nghìn',10,'2026-01-01','2026-12-31',N'Áp dụng cho hóa đơn từ 200.000 đồng'),
-('KM003',N'Tri ân hóa đơn từ 500 nghìn',15,'2026-01-01','2026-12-31',N'Áp dụng cho hóa đơn từ 500.000 đồng'),
-('KM004',N'Ưu đãi khách hàng thành viên',8,'2026-02-01','2026-12-31',N'Áp dụng cho khách hàng thành viên'),
-('KM005',N'Ưu đãi thức ăn thú cưng',7,'2026-03-01','2026-12-31',N'Áp dụng cho nhóm thức ăn'),
-('KM006',N'Ưu đãi phụ kiện',10,'2026-04-01','2026-12-31',N'Áp dụng cho nhóm phụ kiện'),
-('KM007',N'Ưu đãi dịch vụ tắm',12,'2026-05-01','2026-12-31',N'Áp dụng cho dịch vụ tắm vệ sinh'),
-('KM008',N'Ưu đãi tiêm phòng',5,'2026-06-01','2026-12-31',N'Áp dụng cho dịch vụ tiêm phòng'),
-('KM009',N'Ưu đãi khám tổng quát',10,'2026-07-01','2026-12-31',N'Áp dụng cho dịch vụ khám tổng quát'),
-('KM010',N'Ưu đãi sinh nhật thú cưng',15,'2026-08-01','2026-12-31',N'Áp dụng trong tháng sinh nhật thú cưng'),
-('KM011',N'Ưu đãi khách hàng thân thiết',18,'2026-09-01','2026-12-31',N'Áp dụng cho khách hàng thân thiết'),
-('KM012',N'Ưu đãi cuối tuần',6,'2026-09-01','2026-12-31',N'Áp dụng vào thứ Bảy và Chủ nhật'),
-('KM013',N'Ưu đãi combo chăm sóc',20,'2026-10-01','2026-12-31',N'Áp dụng cho combo dịch vụ'),
-('KM014',N'Ưu đãi mua hàng số lượng lớn',10,'2026-10-01','2026-12-31',N'Áp dụng cho đơn hàng số lượng lớn'),
-('KM015',N'Khuyến mãi chào năm mới',25,'2026-11-01','2027-01-15',N'Chương trình ưu đãi cuối năm');
+('KM001',N'Ưu đãi khách mới',5,'2026-11-01','2026-12-31',N'Áp dụng cho khách hàng lần đầu'),
+('KM002',N'Ưu đãi hóa đơn từ 200 nghìn',10,'2026-11-01','2026-12-31',N'Áp dụng cho hóa đơn từ 200.000 đồng'),
+('KM003',N'Tri ân hóa đơn từ 500 nghìn',15,'2026-11-01','2026-12-31',N'Áp dụng cho hóa đơn từ 500.000 đồng'),
+('KM004',N'Ưu đãi khách hàng thành viên',8,'2026-11-01','2026-12-31',N'Áp dụng cho khách hàng thành viên'),
+('KM005',N'Ưu đãi thức ăn thú cưng',7,'2026-11-01','2026-12-31',N'Áp dụng cho nhóm thức ăn'),
+('KM006',N'Ưu đãi phụ kiện',10,'2026-11-01','2026-12-31',N'Áp dụng cho nhóm phụ kiện'),
+('KM007',N'Ưu đãi dịch vụ tắm',12,'2026-11-01','2026-12-31',N'Áp dụng cho dịch vụ tắm vệ sinh'),
+('KM008',N'Ưu đãi tiêm phòng',5,'2026-11-01','2026-12-31',N'Áp dụng cho dịch vụ tiêm phòng'),
+('KM009',N'Ưu đãi khám tổng quát',10,'2026-11-01','2026-12-31',N'Áp dụng cho dịch vụ khám tổng quát'),
+('KM010',N'Ưu đãi sinh nhật thú cưng',15,'2026-11-01','2026-12-31',N'Áp dụng trong tháng sinh nhật thú cưng'),
+('KM011',N'Ưu đãi khách hàng thân thiết',18,'2026-11-01','2026-12-31',N'Áp dụng cho khách hàng thân thiết'),
+('KM012',N'Ưu đãi cuối tuần',6,'2026-11-01','2026-12-31',N'Áp dụng vào thứ Bảy và Chủ nhật'),
+('KM013',N'Ưu đãi combo chăm sóc',20,'2026-11-01','2026-12-31',N'Áp dụng cho combo dịch vụ'),
+('KM014',N'Ưu đãi mua hàng số lượng lớn',10,'2026-11-01','2026-12-31',N'Áp dụng cho đơn hàng số lượng lớn'),
+('KM015',N'Khuyến mãi cuối năm & chào năm mới',25,'2026-11-01','2027-01-15',N'Chương trình ưu đãi tháng 11 - 12/2026');
 GO
 
--- 16. THUẾ (15 hồ sơ thuế mẫu để kiểm thử nhiều cấu hình mức thuế)
--- Lưu ý: đây là dữ liệu giả lập phục vụ kiểm thử phần mềm, không phải bảng tư vấn thuế/phân loại thuế pháp lý.
+-- 17. THUẾ (15 cấu hình thuế mẫu)
 INSERT INTO Thue (maThue, tenThue, mucThue)
 VALUES
 ('TX001',N'Mẫu thuế 01 - 0%',0.00),('TX002',N'Mẫu thuế 02 - 5%',5.00),
@@ -998,72 +1138,191 @@ VALUES
 ('TX015',N'Mẫu thuế 15 - 8%',8.00);
 GO
 
--- 17. HÓA ĐƠN (75 bản ghi)
-INSERT INTO HoaDon (maHD, ngayLap, trangThai, maKH, maTC, maNhanVien, maKM, maThue,
-                    phuongThucThanhToan)
-SELECT 'HD' + dbo.fn_C3(n),
-       DATEADD(HOUR, 8 + (n % 10), DATEADD(DAY, n % 31, '2026-10-01')),
-       N'Đã thanh toán',
-       'KH' + dbo.fn_C3(((n - 1) % 15) + 1),
-       'TC' + dbo.fn_C3(((n - 1) % 15) + 1),
-       'NV' + dbo.fn_C3(((n - 1) % 15) + 1),
-       'KM' + dbo.fn_C3(((n - 1) % 15) + 1),
-       'TX' + dbo.fn_C3(((n - 1) % 15) + 1),
-       CHOOSE((n % 3) + 1, N'Tiền mặt', N'Chuyển khoản', N'Ví điện tử')
-FROM #N WHERE n <= 75;
+-- 18. HÓA ĐƠN VÀ CHI TIẾT HÓA ĐƠN (210 hóa đơn, 525 dòng chi tiết; doanh thu ~725 triệu VNĐ)
+-- HD001 - HD045: 45 hóa đơn từ 45 ca khám + cấp thuốc theo đơn DT001 - DT045
+INSERT INTO HoaDon (maHD, ngayLap, trangThai, maKH, maTC, maNhanVien, maKM, maThue, phuongThucThanhToan)
+SELECT
+    'HD' + dbo.fn_C3(n),
+    DATEADD(MINUTE, 30, hs.ngayKham),
+    N'Đã thanh toán',
+    lh.maKH,
+    lh.maTC,
+    'NV' + dbo.fn_C3(((n - 1) % 5) + 1),
+    'KM' + dbo.fn_C3(((n - 1) % 15) + 1),
+    'TX' + dbo.fn_C3(((n - 1) % 15) + 1),
+    CHOOSE((n % 3) + 1, N'Tiền mặt', N'Chuyển khoản', N'Ví điện tử')
+FROM #N
+JOIN LichHen lh ON lh.maLichHen = 'LH' + dbo.fn_C3(n)
+JOIN HoSoSucKhoe hs ON hs.maHSSK = 'HS' + dbo.fn_C3(n)
+WHERE n <= 45;
 
--- Chi tiết dịch vụ: 75 dòng
-INSERT INTO ChiTietHoaDon (maHD, maKH, soDong, maDV, maVT, maNhanVien, maBacSi, soLuong, donGia)
-SELECT 'HD' + dbo.fn_C3(n),
-       'KH' + dbo.fn_C3(((n - 1) % 15) + 1), 1,
-       'DV' + dbo.fn_C3(((n - 1) % 15) + 1), NULL,
-       'NV' + dbo.fn_C3(((n - 1) % 15) + 1),
-       'BS' + dbo.fn_C3(((n - 1) % 15) + 1), 1,
-       100000 + (n % 5) * 50000
-FROM #N WHERE n <= 75;
+-- HD046 - HD090: 45 hóa đơn từ 45 lịch dịch vụ chăm sóc LH046 - LH090
+INSERT INTO HoaDon (maHD, ngayLap, trangThai, maKH, maTC, maNhanVien, maKM, maThue, phuongThucThanhToan)
+SELECT
+    'HD' + dbo.fn_C3(n),
+    DATEADD(MINUTE, DATEDIFF(MINUTE, 0, dv.thoiGian) + 10, lh.ngayGio),
+    N'Đã thanh toán',
+    lh.maKH,
+    lh.maTC,
+    'NV' + dbo.fn_C3(((n - 1) % 5) + 1),
+    'KM' + dbo.fn_C3(((n - 1) % 15) + 1),
+    'TX' + dbo.fn_C3(((n - 1) % 15) + 1),
+    CHOOSE((n % 3) + 1, N'Tiền mặt', N'Chuyển khoản', N'Ví điện tử')
+FROM #N
+JOIN LichHen lh ON lh.maLichHen = 'LH' + dbo.fn_C3(n)
+JOIN DichVu dv ON dv.maDV = lh.maDV
+WHERE n BETWEEN 46 AND 90;
 
--- Chi tiết hàng hóa: 37 dòng, dùng VT001-VT015 (nhóm hàng không phải thuốc)
-INSERT INTO ChiTietHoaDon (maHD, maKH, soDong, maDV, maVT, maNhanVien, maBacSi, soLuong, donGia)
-SELECT 'HD' + dbo.fn_C3(n),
-       'KH' + dbo.fn_C3(((n - 1) % 15) + 1), 2, NULL,
-       'VT' + dbo.fn_C3(((n - 1) % 15) + 1),
-       'NV' + dbo.fn_C3(((n - 1) % 15) + 1), NULL,
-       (n % 3) + 1, 50000 + (n % 4) * 25000
-FROM #N WHERE n <= 37;
+-- HD091 - HD210: 120 hóa đơn bán lẻ thức ăn, phụ kiện, chuồng & balo (01/11/2026 - 04/12/2026)
+INSERT INTO HoaDon (maHD, ngayLap, trangThai, maKH, maTC, maNhanVien, maKM, maThue, phuongThucThanhToan)
+SELECT
+    'HD' + dbo.fn_C3(n),
+    CASE
+        WHEN ((n - 91) % 34) = 33 THEN DATEADD(MINUTE, ((n - 91) / 34) * 10, CAST('2026-12-04 08:00:00' AS DATETIME2))
+        ELSE DATEADD(HOUR, 9 + ((n - 91) % 8), DATEADD(DAY, (n - 91) % 34, CAST('2026-11-01' AS DATETIME2)))
+    END,
+    N'Đã thanh toán',
+    'KH' + dbo.fn_C3(((n - 91) % 15) + 1),
+    'TC' + dbo.fn_C3(((n - 91) % 15) + 1),
+    'NV' + dbo.fn_C3(((n - 91) % 5) + 1),
+    'KM' + dbo.fn_C3(((n - 91) % 15) + 1),
+    'TX' + dbo.fn_C3(((n - 91) % 15) + 1),
+    CHOOSE((n % 3) + 1, N'Tiền mặt', N'Chuyển khoản', N'Ví điện tử')
+FROM #N
+WHERE n BETWEEN 91 AND 210;
 GO
 
--- 18. PHIẾU XUẤT KHO VÀ CHI TIẾT (15 phiếu, 30 dòng chi tiết)
-INSERT INTO PhieuXuatKho (maPXK, ngayXuat, ghiChu, trangThai, maNhanVien)
-SELECT 'PXK' + dbo.fn_C3(n), DATEADD(DAY,n,'2026-10-01'),
-       N'Xuất kho phục vụ bán hàng và hoạt động phòng khám', N'Hoàn thành',
-       'NV' + dbo.fn_C3(n)
-FROM #N WHERE n <= 15;
+-- Chi tiết hóa đơn dòng 1 cho HD001 - HD045 (Dịch vụ khám)
+INSERT INTO ChiTietHoaDon (maHD, maKH, soDong, maDV, maVT, maDonThuoc, soDongDonThuoc, maNhanVien, maBacSi, soLuong, donGia)
+SELECT
+    hd.maHD, hd.maKH, 1, lh.maDV, NULL, NULL, NULL, NULL, lh.maBacSi, 1, dv.giaDV
+FROM #N
+JOIN HoaDon hd ON hd.maHD = 'HD' + dbo.fn_C3(n)
+JOIN LichHen lh ON lh.maLichHen = 'LH' + dbo.fn_C3(n)
+JOIN DichVu dv ON dv.maDV = lh.maDV
+WHERE n <= 45;
 
-INSERT INTO ChiTietPhieuXuatKho (maPXK, soDong, maVT, soLuong)
-SELECT 'PXK' + dbo.fn_C3(p.n),
-       d.stt,
-       'VT' + dbo.fn_C3(((p.n + d.stt - 2) % 30) + 1), 1 + d.stt
-FROM #N p CROSS JOIN (VALUES (1),(2)) d(stt)
-WHERE p.n <= 15;
+-- Chi tiết hóa đơn dòng 2 cho HD001 - HD045 (Thuốc 1 khớp đơn thuốc DT001 - DT045)
+INSERT INTO ChiTietHoaDon (maHD, maKH, soDong, maDV, maVT, maDonThuoc, soDongDonThuoc, maNhanVien, maBacSi, soLuong, donGia)
+SELECT
+    hd.maHD, hd.maKH, 2, NULL, vt.maVT, dt.maDonThuoc, ctdt.soDong, hd.maNhanVien, dt.maBacSi, ctdt.soLuong, vt.giaBanCoBan
+FROM #N
+JOIN HoaDon hd ON hd.maHD = 'HD' + dbo.fn_C3(n)
+JOIN DonThuoc dt ON dt.maDonThuoc = 'DT' + dbo.fn_C3(n)
+JOIN ChiTietDonThuoc ctdt ON ctdt.maDonThuoc = dt.maDonThuoc AND ctdt.soDong = 1
+JOIN VatTu vt ON vt.maThuoc = ctdt.maThuoc
+WHERE n <= 45;
+
+-- Chi tiết hóa đơn dòng 3 cho HD001 - HD030 (Thuốc 2 khớp đơn thuốc DT001 - DT030)
+INSERT INTO ChiTietHoaDon (maHD, maKH, soDong, maDV, maVT, maDonThuoc, soDongDonThuoc, maNhanVien, maBacSi, soLuong, donGia)
+SELECT
+    hd.maHD, hd.maKH, 3, NULL, vt.maVT, dt.maDonThuoc, ctdt.soDong, hd.maNhanVien, dt.maBacSi, ctdt.soLuong, vt.giaBanCoBan
+FROM #N
+JOIN HoaDon hd ON hd.maHD = 'HD' + dbo.fn_C3(n)
+JOIN DonThuoc dt ON dt.maDonThuoc = 'DT' + dbo.fn_C3(n)
+JOIN ChiTietDonThuoc ctdt ON ctdt.maDonThuoc = dt.maDonThuoc AND ctdt.soDong = 2
+JOIN VatTu vt ON vt.maThuoc = ctdt.maThuoc
+WHERE n <= 30;
+
+-- Chi tiết hóa đơn dòng 1 cho HD046 - HD090 (Dịch vụ chăm sóc)
+INSERT INTO ChiTietHoaDon (maHD, maKH, soDong, maDV, maVT, maDonThuoc, soDongDonThuoc, maNhanVien, maBacSi, soLuong, donGia)
+SELECT
+    hd.maHD, hd.maKH, 1, lh.maDV, NULL, NULL, NULL, lh.maNhanVien, NULL, 1, dv.giaDV
+FROM #N
+JOIN HoaDon hd ON hd.maHD = 'HD' + dbo.fn_C3(n)
+JOIN LichHen lh ON lh.maLichHen = 'LH' + dbo.fn_C3(n)
+JOIN DichVu dv ON dv.maDV = lh.maDV
+WHERE n BETWEEN 46 AND 90;
+
+-- Chi tiết hóa đơn dòng 2 cho HD046 - HD090 (Mua kèm thức ăn/phụ kiện sau dịch vụ)
+INSERT INTO ChiTietHoaDon (maHD, maKH, soDong, maDV, maVT, maDonThuoc, soDongDonThuoc, maNhanVien, maBacSi, soLuong, donGia)
+SELECT
+    hd.maHD, hd.maKH, 2, NULL, vt.maVT, NULL, NULL, hd.maNhanVien, NULL, 6, vt.giaBanCoBan
+FROM #N
+JOIN HoaDon hd ON hd.maHD = 'HD' + dbo.fn_C3(n)
+JOIN VatTu vt ON vt.maVT = 'VT' + dbo.fn_C3(((n - 46) % 15) + 1)
+WHERE n BETWEEN 46 AND 90;
+
+-- Chi tiết hóa đơn dòng 1 cho HD091 - HD210 (Bán lẻ mặt hàng chính)
+INSERT INTO ChiTietHoaDon (maHD, maKH, soDong, maDV, maVT, maDonThuoc, soDongDonThuoc, maNhanVien, maBacSi, soLuong, donGia)
+SELECT
+    hd.maHD, hd.maKH, 1, NULL, vt.maVT, NULL, NULL, hd.maNhanVien, NULL, 12, vt.giaBanCoBan
+FROM #N
+JOIN HoaDon hd ON hd.maHD = 'HD' + dbo.fn_C3(n)
+JOIN VatTu vt ON vt.maVT = 'VT' + dbo.fn_C3(((n - 91) % 15) + 1)
+WHERE n BETWEEN 91 AND 210;
+
+-- Chi tiết hóa đơn dòng 2 cho HD091 - HD210 (Bán lẻ mặt hàng thứ 2)
+INSERT INTO ChiTietHoaDon (maHD, maKH, soDong, maDV, maVT, maDonThuoc, soDongDonThuoc, maNhanVien, maBacSi, soLuong, donGia)
+SELECT
+    hd.maHD, hd.maKH, 2, NULL, vt.maVT, NULL, NULL, hd.maNhanVien, NULL, 10, vt.giaBanCoBan
+FROM #N
+JOIN HoaDon hd ON hd.maHD = 'HD' + dbo.fn_C3(n)
+JOIN VatTu vt ON vt.maVT = 'VT' + dbo.fn_C3(((n - 84) % 15) + 1)
+WHERE n BETWEEN 91 AND 210;
+
+-- Chi tiết hóa đơn dòng 3 cho HD091 - HD180 (Combo thức ăn bao lớn / balo / chuồng vận chuyển)
+INSERT INTO ChiTietHoaDon (maHD, maKH, soDong, maDV, maVT, maDonThuoc, soDongDonThuoc, maNhanVien, maBacSi, soLuong, donGia)
+SELECT
+    hd.maHD, hd.maKH, 3, NULL, vt.maVT, NULL, NULL, hd.maNhanVien, NULL, 8, vt.giaBanCoBan
+FROM #N
+JOIN HoaDon hd ON hd.maHD = 'HD' + dbo.fn_C3(n)
+JOIN VatTu vt ON vt.maVT = CHOOSE(((n - 91) % 5) + 1, 'VT001', 'VT002', 'VT008', 'VT010', 'VT015')
+WHERE n BETWEEN 91 AND 180;
 GO
 
--- 19. PHIẾU NHẬP KHO VÀ CHI TIẾT (15 phiếu, 30 dòng chi tiết)
+-- 19. PHIẾU NHẬP KHO VÀ CHI TIẾT (18 phiếu từ 01/11/2026 đến 03/12/2026, 36 dòng chi tiết)
 INSERT INTO PhieuNhapKho (maPNK, ngayNhap, ghiChu, trangThai, maNhanVien, maNCC)
-SELECT 'PNK' + dbo.fn_C3(n), DATEADD(DAY,n,'2026-10-01'),
-       N'Nhập hàng bổ sung định kỳ', N'Hoàn thành',
-       'NV' + dbo.fn_C3(n), 'NCC' + dbo.fn_C3(n)
-FROM #N WHERE n <= 15;
+SELECT
+    'PNK' + dbo.fn_C3(n),
+    CASE
+        WHEN n <= 15 THEN DATEADD(HOUR, 8, DATEADD(DAY, (n - 1) * 2, CAST('2026-11-01' AS DATETIME2)))
+        ELSE DATEADD(HOUR, 8, DATEADD(DAY, n - 16, CAST('2026-12-01' AS DATETIME2)))
+    END,
+    N'Nhập hàng bổ sung định kỳ tháng 11 - 12/2026',
+    N'Hoàn thành',
+    'NV' + dbo.fn_C3(((n - 1) % 5) + 11),
+    'NCC' + dbo.fn_C3(((n - 1) % 15) + 1)
+FROM #N WHERE n <= 18;
 
 INSERT INTO ChiTietPhieuNhapKho (maPNK, soDong, maVT, donGia, soLuong)
-SELECT 'PNK' + dbo.fn_C3(p.n),
-       d.stt,
-       'VT' + dbo.fn_C3(((p.n + d.stt - 2) % 30) + 1),
-       30000 + p.n * 5000, 10 + d.stt
-FROM #N p CROSS JOIN (VALUES (1),(2)) d(stt)
-WHERE p.n <= 15;
+SELECT
+    'PNK' + dbo.fn_C3(p.n),
+    d.stt,
+    vt.maVT,
+    vt.giaNhap,
+    20 + d.stt * 10
+FROM #N p
+CROSS JOIN (VALUES (1),(2)) d(stt)
+JOIN VatTu vt ON vt.maVT = 'VT' + dbo.fn_C3(((p.n + d.stt - 2) % 30) + 1)
+WHERE p.n <= 18;
 GO
 
--- 20. QUẢN LÝ HẠNG THÀNH VIÊN (15 khách hàng; 4 hạng được phân bổ theo chi tiêu)
+-- 20. PHIẾU XUẤT KHO VÀ CHI TIẾT (18 phiếu từ 01/11/2026 đến 03/12/2026, 36 dòng chi tiết)
+INSERT INTO PhieuXuatKho (maPXK, ngayXuat, ghiChu, trangThai, maNhanVien)
+SELECT
+    'PXK' + dbo.fn_C3(n),
+    CASE
+        WHEN n <= 15 THEN DATEADD(HOUR, 16, DATEADD(DAY, (n - 1) * 2, CAST('2026-11-01' AS DATETIME2)))
+        ELSE DATEADD(HOUR, 16, DATEADD(DAY, n - 16, CAST('2026-12-01' AS DATETIME2)))
+    END,
+    N'Xuất kho phục vụ bán hàng và hoạt động phòng khám',
+    N'Hoàn thành',
+    'NV' + dbo.fn_C3(((n - 1) % 5) + 11)
+FROM #N WHERE n <= 18;
+
+INSERT INTO ChiTietPhieuXuatKho (maPXK, soDong, maVT, soLuong)
+SELECT
+    'PXK' + dbo.fn_C3(p.n),
+    d.stt,
+    'VT' + dbo.fn_C3(((p.n + d.stt - 2) % 30) + 1),
+    2 + d.stt
+FROM #N p
+CROSS JOIN (VALUES (1),(2)) d(stt)
+WHERE p.n <= 18;
+GO
+
+-- 21. QUẢN LÝ HẠNG THÀNH VIÊN (15 khách hàng; tổng hợp từ các hóa đơn tháng 11 - đầu tháng 12/2026)
 INSERT INTO QuanLyHangThanhVien
        (maHang, maKH, tenHang, chiTieuToiThieu, chiTieuToiDa, mucGiamGia, diemTichLuy1Van,
         quyenLoi, tongChiTieu, diemTichLuy, ngayCapNhatHang, trangThai)
@@ -1071,14 +1330,14 @@ SELECT 'HTV' + dbo.fn_C3(n), k.maKH,
        t.tenHang, t.chiTieuToiThieu, t.chiTieuToiDa, t.mucGiamGia, t.diemTichLuy1Van,
        t.quyenLoi, c.tongChiTieu,
        CAST(FLOOR(c.tongChiTieu / 10000.0 * t.diemTichLuy1Van) AS INT),
-       ISNULL(c.ngayGanNhat, CAST('2026-10-01' AS DATETIME2)), N'Đang áp dụng'
+       ISNULL(c.ngayGanNhat, CAST('2026-11-01' AS DATETIME2)), N'Đang áp dụng'
 FROM #N
 JOIN KhachHang k ON k.maKH = 'KH' + dbo.fn_C3(n)
 OUTER APPLY (
     SELECT ISNULL(SUM(v.tongThanhToan), 0) AS tongChiTieu,
            MAX(h.ngayLap) AS ngayGanNhat
     FROM HoaDon h JOIN vw_TongTienHoaDon v ON v.maHD = h.maHD
-    WHERE h.maKH = k.maKH
+    WHERE h.maKH = k.maKH AND h.trangThai = N'Đã thanh toán'
 ) c
 JOIN (VALUES
     (N'Đồng',CAST(0 AS DECIMAL(18,2)),CAST(5000000 AS DECIMAL(18,2)),2.00,1.0,N'Giảm 2%, tích điểm và nhắc lịch tiêm'),
@@ -1095,28 +1354,8 @@ DROP TABLE #N;
 DROP FUNCTION dbo.fn_C3;
 GO
 
--- 21. DỮ LIỆU MẪU LỊCH HẸN (15 lịch hẹn)
-INSERT INTO LichHen (maLichHen, maTC, maKH, maNhanVien, maDV, ngayGio, lyDo, trangThai, ghiChu, loaiHen)
-VALUES
-('LH001','TC001','KH001','NV001','DV001','2026-11-01 08:30:00',N'Khám tổng quát',N'Đã khám',NULL,N'Khám bệnh'),
-('LH002','TC002','KH002','NV002','DV002','2026-11-01 10:00:00',N'Tiêm phòng dại',N'Đã khám',NULL,N'Khám bệnh'),
-('LH003','TC003','KH003','NV003','DV003','2026-11-02 09:00:00',N'Tắm vệ sinh',N'Đã khám',N'Khách đến sớm',N'Dịch vụ'),
-('LH004','TC004','KH004','NV004','DV004','2026-11-02 10:30:00',N'Cắt tỉa lông',N'Đang khám',NULL,N'Dịch vụ'),
-('LH005','TC005','KH005','NV005','DV005','2026-11-02 14:00:00',N'Cạo vôi răng',N'Chờ khám',N'Bé hơi nhát',N'Khám bệnh'),
-('LH006','TC006','KH006','NV006','DV006','2026-11-02 15:30:00',N'Khám tiêu hóa',N'Chờ khám',NULL,N'Khám bệnh'),
-('LH007','TC007','KH007','NV007',NULL,'2026-11-02 16:30:00',N'Tái khám',N'Đã hủy',N'Khách bận đột xuất',N'Khám bệnh'),
-('LH008','TC008','KH008','NV008','DV008','2026-11-03 08:30:00',N'Tiêm vắc xin',N'Chờ khám',NULL,N'Khám bệnh'),
-('LH009','TC009','KH009','NV009','DV009','2026-11-04 09:30:00',N'Vệ sinh tai',N'Chờ khám',NULL,N'Dịch vụ'),
-('LH010','TC010','KH010','NV010','DV010','2026-11-05 10:00:00',N'Cắt móng',N'Chờ khám',N'Bé cần làm quen',N'Dịch vụ'),
-('LH011','TC011','KH011','NV011','DV011','2026-11-06 14:30:00',N'Tẩy giun',N'Chờ khám',NULL,N'Khám bệnh'),
-('LH012','TC012','KH012','NV012','DV012','2026-11-08 15:00:00',N'Lưu chuồng',N'Chờ khám',NULL,N'Dịch vụ'),
-('LH013','TC013','KH013','NV013','DV013','2026-11-09 09:00:00',N'Chăm sóc hậu phẫu',N'Chờ khám',NULL,N'Dịch vụ'),
-('LH014','TC014','KH014','NV014','DV014','2026-11-10 10:00:00',N'Tư vấn dinh dưỡng',N'Chờ khám',NULL,N'Dịch vụ'),
-('LH015','TC015','KH015','NV015','DV015','2026-11-11 14:00:00',N'Vệ sinh răng miệng',N'Chờ khám',NULL,N'Dịch vụ');
-GO
-
 /* =========================================================
-   KIỂM TRA DỮ LIỆU CÁC BẢNG
+   PHẦN 4: KIỂM TRA SỐ DÒNG & ĐỐI SOÁNH DOANH THU - QUỸ LƯƠNG
    ========================================================= */
 ;WITH DemDong AS (
     SELECT t.name AS TenBang, SUM(p.rows) AS SoDong
@@ -1143,8 +1382,8 @@ BEGIN
 END;
 GO
 
-PRINT '========================================================';
-PRINT 'ĐÃ XÓA HOÀN TOÀN BẢNG LUONGCHUCVU VÀ GÁN DỮ LIỆU THÀNH CÔNG!';
-PRINT 'CẬP NHẬT: CHI TIẾT HÓA ĐƠN SỬ DỤNG KHÓA (maHD, maKH)';
-PRINT '========================================================';
+SELECT
+    (SELECT SUM(tongThanhToan) FROM vw_TongTienHoaDon) AS TongDoanhThuThuan,
+    (SELECT SUM(CASE WHEN chucVu IN (N'Quản lý', N'Nhân viên quản lý kho') THEN luongCoBan ELSE luongCoBan * 9 * 30 END) FROM NhanVien)
+    + (SELECT SUM(luongThang) FROM BacSyThuY) AS ChiPhiNhanSu1Thang;
 GO

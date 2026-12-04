@@ -274,11 +274,19 @@ public class PhieuNhapKhoService {
     // Nghiệp vụ dòng vật tư & kiểm tra hợp lệ
     // =====================================================================
     public Dong taoDong(CatalogItem item, int sl, long donGia) {
+        if (sl <= 0) throw new IllegalArgumentException("Số lượng nhập phải lớn hơn 0.");
+        if (donGia < 0) throw new IllegalArgumentException("Đơn giá nhập không được âm.");
         return new Dong(item.getMa(), item.getTen(), item.getDonVi(), sl, donGia);
     }
 
     /** Thêm dòng vào danh sách; nếu vật tư đã có thì cộng dồn số lượng và lấy đơn giá mới. */
     public void mergeLine(List<Dong> lines, Dong add) {
+        if (add == null || add.sl <= 0) {
+            throw new IllegalArgumentException("Số lượng nhập phải lớn hơn 0.");
+        }
+        if (add.donGia < 0) {
+            throw new IllegalArgumentException("Đơn giá nhập không được âm.");
+        }
         for (Dong d : lines) {
             if (d.ma != null && d.ma.equals(add.ma)) {
                 d.sl += add.sl;

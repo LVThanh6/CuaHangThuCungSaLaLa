@@ -84,8 +84,8 @@ public class TaiKhoan_DAO {
         if (con == null) {
             return new KetQuaDangNhap(false, "Không thể kết nối đến Cơ sở dữ liệu SALALA!", null, null, null);
         }
-
-
+        String sql = "SELECT maTK, tenDangNhap, matKhau, vaiTro, trangThai "
+                + "FROM TaiKhoan WHERE tenDangNhap = ?";
         try (PreparedStatement pstmt = con.prepareStatement(sql)) {
             pstmt.setString(1, tenDangNhap.trim());
             try (ResultSet rs = pstmt.executeQuery()) {
@@ -110,7 +110,7 @@ public class TaiKhoan_DAO {
                             rs.getString("tenDangNhap"),
                             dbMatKhau,
                             rs.getString("vaiTro"),
-
+                            trangThai
                     );
 
                     // Truy vấn họ tên thực tế của chủ sở hữu tài khoản
@@ -176,7 +176,7 @@ public class TaiKhoan_DAO {
         private String sdtNguoiDung;
 
         public TaiKhoanChiTiet(String maTK, String tenDangNhap, String vaiTro, boolean trangThai,
-
+                String hoTenNguoiDung, String maDoiTuong, String sdtNguoiDung) {
             this.maTK = maTK;
             this.tenDangNhap = tenDangNhap;
             this.vaiTro = vaiTro;
@@ -205,7 +205,7 @@ public class TaiKhoan_DAO {
         Connection con = ConnectDB.getInstance().getConnection();
         if (con == null) return list;
 
-
+        String sql = "SELECT tk.maTK, tk.tenDangNhap, tk.vaiTro, tk.trangThai, " +
                 "COALESCE(nv.hoTen, bs.hoTen, N'Chưa liên kết') AS hoTenNguoiDung, " +
                 "COALESCE(nv.maNhanVien, bs.maBacSi, '') AS maDoiTuong, " +
                 "COALESCE(nv.sdt, bs.sdt, '') AS sdtNguoiDung " +
@@ -246,8 +246,8 @@ public class TaiKhoan_DAO {
         if (con == null) return false;
 
         String hashed = hashPassword(tk.getMatKhau());
-
-
+        String sql = "INSERT INTO TaiKhoan (maTK, tenDangNhap, matKhau, vaiTro, trangThai) "
+                + "VALUES (?, ?, ?, ?, ?)";
         try {
             con.setAutoCommit(false);
             try (PreparedStatement pstmt = con.prepareStatement(sql)) {
@@ -300,7 +300,12 @@ public class TaiKhoan_DAO {
         Connection con = ConnectDB.getInstance().getConnection();
         if (con == null) return false;
 
-
+        String sql = "UPDATE TaiKhoan SET vaiTro = ?, trangThai = ? WHERE maTK = ?";
+        try (PreparedStatement pstmt = con.prepareStatement(sql)) {
+            pstmt.setString(1, tk.getVaiTro());
+            pstmt.setBoolean(2, tk.isTrangThai());
+            pstmt.setString(3, tk.getMaTK());
+            return pstmt.executeUpdate() > 0;
         } catch (SQLException e) {
             System.err.println("Lỗi cập nhật tài khoản: " + e.getMessage());
             try { con.rollback(); con.setAutoCommit(true); } catch (SQLException ignored) {}

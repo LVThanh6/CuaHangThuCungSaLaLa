@@ -129,13 +129,13 @@ public class ThongKe_DAO {
 
     private ChiSoThongKe doanhThuTheoThoiGian(Connection con, LocalDate tu, LocalDate den) throws SQLException {
         ChiSoThongKe chiSo = new ChiSoThongKe(MA_DOANH_THU_TONG, "Doanh thu theo thời gian",
-                "VNĐ", "đ", "Tổng giá trị các dòng hàng hóa và dịch vụ trên hóa đơn trong kỳ.");
+                "VNĐ", "đ", "Tổng giá trị các dòng hàng hóa và dịch vụ trên hóa đơn đã thanh toán trong kỳ.");
         chiSo.chuoi.add("Doanh thu");
 
         String moc = bieuThucMoc("h.ngayLap");
         String sql = "SELECT " + moc + " AS Moc, ISNULL(SUM(c.soLuong * c.donGia), 0) AS GiaTri "
                 + "FROM ChiTietHoaDon c JOIN HoaDon h ON h.maHD = c.maHD "
-                + "WHERE h.ngayLap >= ? AND h.ngayLap < ? "
+                + "WHERE h.trangThai = N'Đã thanh toán' AND h.ngayLap >= ? AND h.ngayLap < ? "
                 + "GROUP BY " + moc + " ORDER BY Moc";
 
         themDuLieuTheoNgay(chiSo, docTheoMoc(con, sql, tu, den), tu, den);
@@ -148,8 +148,8 @@ public class ThongKe_DAO {
         ChiSoThongKe chiSo = new ChiSoThongKe(ma,
                 hangHoa ? "Doanh thu hàng hóa theo thời gian" : "Doanh thu dịch vụ theo thời gian",
                 "VNĐ", "đ",
-                hangHoa ? "Doanh thu từ các dòng vật tư bán ra trong kỳ."
-                        : "Doanh thu từ các dòng dịch vụ đã thực hiện trong kỳ.");
+                hangHoa ? "Doanh thu từ vật tư trên các hóa đơn đã thanh toán trong kỳ."
+                        : "Doanh thu từ dịch vụ trên các hóa đơn đã thanh toán trong kỳ.");
         chiSo.chuoi.add(hangHoa ? "Hàng hóa" : "Dịch vụ");
         chiSo.giaTri.add(new ArrayList<>());
 
@@ -157,7 +157,8 @@ public class ThongKe_DAO {
         String moc = bieuThucMoc("h.ngayLap");
         String sql = "SELECT " + moc + " AS Moc, ISNULL(SUM(c.soLuong * c.donGia), 0) AS GiaTri "
                 + "FROM ChiTietHoaDon c JOIN HoaDon h ON h.maHD = c.maHD "
-                + "WHERE " + cotLoc + " IS NOT NULL AND h.ngayLap >= ? AND h.ngayLap < ? "
+                + "WHERE " + cotLoc + " IS NOT NULL AND h.trangThai = N'Đã thanh toán' "
+                + "AND h.ngayLap >= ? AND h.ngayLap < ? "
                 + "GROUP BY " + moc + " ORDER BY Moc";
 
         themDuLieuTheoNgay(chiSo, docTheoMoc(con, sql, tu, den), tu, den);
@@ -219,7 +220,7 @@ public class ThongKe_DAO {
         String sql = "SELECT d.tenDV AS Nhan, ISNULL(SUM(c.soLuong * c.donGia), 0) AS GiaTri "
                 + "FROM ChiTietHoaDon c JOIN HoaDon h ON h.maHD = c.maHD "
                 + "JOIN DichVu d ON d.maDV = c.maDV "
-                + "WHERE h.ngayLap >= ? AND h.ngayLap < ? "
+                + "WHERE h.trangThai = N'Đã thanh toán' AND h.ngayLap >= ? AND h.ngayLap < ? "
                 + "GROUP BY d.tenDV ORDER BY GiaTri DESC, d.tenDV";
 
         for (Map.Entry<String, Double> entry : docTheoNhan(con, sql, tu, den).entrySet()) {
@@ -392,6 +393,7 @@ public class ThongKe_DAO {
         String sql = "SELECT ISNULL(SUM(c.soLuong * c.donGia), 0) "
                 + "FROM ChiTietHoaDon c JOIN HoaDon h ON h.maHD = c.maHD "
                 + "WHERE c.maDV IS NOT NULL AND c.maNhanVien = ? "
+                + "AND h.trangThai = N'Đã thanh toán' "
                 + "AND h.ngayLap >= ? AND h.ngayLap < ?";
         try (PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, maNhanVien);
@@ -408,6 +410,7 @@ public class ThongKe_DAO {
         String sql = "SELECT ISNULL(SUM(c.soLuong * c.donGia), 0) "
                 + "FROM ChiTietHoaDon c JOIN HoaDon h ON h.maHD = c.maHD "
                 + "WHERE c.maDV IS NOT NULL AND c.maBacSi = ? "
+                + "AND h.trangThai = N'Đã thanh toán' "
                 + "AND h.ngayLap >= ? AND h.ngayLap < ?";
         try (PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, maBacSi);

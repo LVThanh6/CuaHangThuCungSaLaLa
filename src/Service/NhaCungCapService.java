@@ -85,6 +85,17 @@ public class NhaCungCapService {
     public static String validate(SupplierInput input) {
         if (input == null || input.ma == null || input.ma.isBlank()) return "Mã nhà cung cấp không được để trống.";
         if (input.ten == null || input.ten.isBlank()) return "Tên nhà cung cấp không được để trống.";
+        if (input.sdt != null && !input.sdt.isBlank()) {
+            String phone = input.sdt.trim();
+            if (!phone.matches("[0-9+() .-]{8,20}")
+                    || phone.replaceAll("[^0-9]", "").length() < 8) {
+                return "Số điện thoại nhà cung cấp không hợp lệ.";
+            }
+        }
+        if (input.email != null && !input.email.isBlank()
+                && !input.email.trim().matches("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")) {
+            return "Email nhà cung cấp không hợp lệ.";
+        }
         return null;
     }
 
