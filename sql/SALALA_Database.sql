@@ -820,6 +820,11 @@ JOIN (VALUES
 ) v(n, hoTen) ON v.n = t.n;
 GO
 
+-- Hồ sơ nhân viên riêng cho tài khoản Admin để ghi nhận người lập phiếu kho.
+INSERT INTO NhanVien (maNhanVien, maTK, hoTen, chucVu, sdt, diaChi, ngaySinh, gioiTinh, luongCoBan)
+VALUES ('NV031', 'TK001', N'Quản trị hệ thống', N'Quản lý', '0900000000', N'SALALA', NULL, NULL, 0);
+GO
+
 -- 4. CHUYÊN NGÀNH BÁC SĨ (Giữ nguyên: 15 chuyên ngành)
 INSERT INTO ChuyenNganh (maChuyenNganh, tenChuyenNganh)
 VALUES
