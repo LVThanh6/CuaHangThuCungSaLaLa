@@ -422,6 +422,7 @@ public class QuanLyHangThanhVienGUI extends JPanel {
         JButton btnXemDanhSach = new JButton("Xem danh sách khách hàng");
         btnXemDanhSach.setFont(RangBuocGiaoDien.fontVua(12));
         btnXemDanhSach.setBackground(Color.WHITE);
+        btnXemDanhSach.setUI(new javax.swing.plaf.basic.BasicButtonUI());
         btnXemDanhSach.setForeground(RangBuocGiaoDien.MAU_CHU_DAO);
         btnXemDanhSach.setUI(new BasicButtonUI());
         btnXemDanhSach.setRolloverEnabled(false);
