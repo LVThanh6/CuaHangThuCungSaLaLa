@@ -146,8 +146,11 @@ public class DanhSachKhachHangGUI extends JPanel {
         btnThemKhachHang.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
         btnXemKhachHang = taoNutThaoTac("Xem chi tiết", false);
+        btnXemKhachHang.setUI(new javax.swing.plaf.basic.BasicButtonUI());
         btnSuaKhachHang = taoNutThaoTac("Chỉnh sửa", false);
+        btnSuaKhachHang.setUI(new javax.swing.plaf.basic.BasicButtonUI());
         btnXoaKhachHang = taoNutThaoTac("Xóa", false);
+        btnXoaKhachHang.setUI(new javax.swing.plaf.basic.BasicButtonUI());
         btnXoaKhachHang.setForeground(new Color(220, 38, 38));
 
         JPanel panelPhai = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
@@ -371,6 +374,7 @@ public class DanhSachKhachHangGUI extends JPanel {
         btn.setFont(RangBuocGiaoDien.fontDam(12));
         btn.setForeground(new Color(30, 41, 59));
         btn.setBackground(Color.WHITE);
+        btn.setUI(new javax.swing.plaf.basic.BasicButtonUI());
         btn.setFocusPainted(false);
         btn.setBorder(BorderFactory.createLineBorder(RangBuocGiaoDien.MAU_DUONG_VIEN, 1));
         btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
@@ -783,7 +787,6 @@ public class DanhSachKhachHangGUI extends JPanel {
         btnCapNhat.setPreferredSize(new Dimension(130, 36));
         btnCapNhat.setFont(RangBuocGiaoDien.fontDam(13));
         btnCapNhat.setBackground(RangBuocGiaoDien.MAU_CHU_DAO);
-        btnCapNhat.setForeground(Color.WHITE);
 
         btnCapNhat.addActionListener(e -> {
             KetQuaXuLyKhachHang ketQua = service.xuLyCapNhatKhachHang(
