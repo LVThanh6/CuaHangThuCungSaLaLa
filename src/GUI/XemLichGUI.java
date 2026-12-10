@@ -424,6 +424,7 @@ public class XemLichGUI extends JPanel {
                 thongKe.dangKham, thongKe.daKham, thongKe.daHuy);
     }
 
+    //Cập nhật các con số thống kê trên 4 thẻ hiển thị.
     private void apDungThangHienTai() {
         LocalDate homNay = LocalDate.now();
         tuNgay = homNay.withDayOfMonth(1);
@@ -432,6 +433,7 @@ public class XemLichGUI extends JPanel {
         locDuLieu();
     }
 
+    //Áp dụng bộ lọc thời gian dựa trên lựa chọn của người dùng trong combobox. Nếu người dùng chọn "Tùy chỉnh...", sẽ hiển thị hộp thoại để chọn ngày bắt đầu và ngày kết thúc.
     private void apDungBoLocThoiGian() {
         String luaChon = String.valueOf(cboKhoangThoiGian.getSelectedItem());
         LocalDate homNay = LocalDate.now();
@@ -457,6 +459,7 @@ public class XemLichGUI extends JPanel {
         locDuLieu();
     }
 
+    //Hộp thoại chọn ngày bắt đầu và ngày kết thúc cho bộ lọc "Tùy chỉnh...".
     private boolean chonKhoangNgayTuyChon() {
         LocalDate ngayBatDau = tuNgay == null ? LocalDate.now() : tuNgay;
         LocalDate ngayKetThuc = denNgay == null ? ngayBatDau : denNgay;
@@ -485,6 +488,7 @@ public class XemLichGUI extends JPanel {
         return true;
     }
 
+    //Tạo một JSpinner để chọn ngày, với định dạng hiển thị là "dd/MM/yyyy".
     private JSpinner taoSpinnerNgay(LocalDate ngay) {
         Date giaTri = Date.from(ngay.atStartOfDay(ZoneId.systemDefault()).toInstant());
         JSpinner spinner = new JSpinner(new SpinnerDateModel(
@@ -495,17 +499,20 @@ public class XemLichGUI extends JPanel {
         return spinner;
     }
 
+    //Chuyển đổi giá trị từ JSpinner sang LocalDate.
     private LocalDate layNgay(JSpinner spinner) {
         Date giaTri = (Date) spinner.getValue();
         return giaTri.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
     }
 
+    //Hàm tiện ích để thêm một trường (label + input) vào form chỉnh sửa lịch hẹn.
     private static void themTruongSuaLich(JPanel form, GridBagConstraints gbc, int hang,
             String nhan, JComponent truong) {
         JLabel label = new JLabel(nhan);
         themTruongSuaLich(form, gbc, hang, label, truong);
     }
 
+    //Hàm tiện ích để thêm một trường (label + input) vào form chỉnh sửa lịch hẹn, với label đã được tạo sẵn.
     private static void themTruongSuaLich(JPanel form, GridBagConstraints gbc, int hang,
             JLabel label, JComponent truong) {
         gbc.gridy = hang;
@@ -524,6 +531,7 @@ public class XemLichGUI extends JPanel {
         form.add(truong, gbc);
     }
 
+    //mô tả về khoảng ngày đang được lọc, ví dụ: "Ngày: 01/06/2024 – 30/06/2024" hoặc "Ngày: Tất cả" nếu không có bộ lọc ngày nào được áp dụng.
     private String moTaKhoangNgay() {
         if (tuNgay == null && denNgay == null) return "Ngày: Tất cả";
         return "Ngày: " + (tuNgay == null ? "…" : DINH_DANG_NGAY.format(tuNgay))

@@ -85,6 +85,7 @@ public class DonThuocService {
                 bacSiDao.getAll(), chiTietDao.getAllThuoc());
     }
 
+    
     public String maTiepTheo() throws SQLException {
         return donThuocDao.getMaTiepTheo();
     }

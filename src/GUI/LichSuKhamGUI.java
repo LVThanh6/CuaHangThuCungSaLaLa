@@ -36,10 +36,6 @@ import javax.swing.table.DefaultTableModel;
  */
 public class LichSuKhamGUI extends JPanel {
 
-    // =========================================================================
-    // KHAI BÁO TOÀN BỘ BIẾN
-    // =========================================================================
-
     // --- Hằng số kích thước ---
     private static final int KHOANG_CACH_LE = 20;
     private static final int KHOANG_CACH_THE = 16;
@@ -87,10 +83,6 @@ public class LichSuKhamGUI extends JPanel {
     private JScrollPane thanhCuonBang;
 
     // --- Danh sách đang hiển thị ---
-
-    // =========================================================================
-    // CONSTRUCTOR
-    // =========================================================================
     public LichSuKhamGUI() {
         khoiTaoGiaoDien();
         caiDatSuKien();
@@ -744,7 +736,7 @@ public class LichSuKhamGUI extends JPanel {
         return dong < 0 ? -1 : bangLichSuKham.convertRowIndexToModel(dong);
     }
 
-    //Xem chi tiết hồ sơ sức khỏe của dòng được chọn, hiển thị thông tin trong một hộp thoại JOptionPane.
+    //Xem 
     private void xemDongDaChon() {
         String maHoSo = layMaHoSoDaChon();
         if (maHoSo == null) {
@@ -773,7 +765,7 @@ public class LichSuKhamGUI extends JPanel {
         }
     }
 
-    //Chỉnh sửa hồ sơ sức khỏe của dòng được chọn, hiển thị thông tin trong một hộp thoại JOptionPane để người dùng có thể cập nhật.
+    //sửa 
     private void chinhSuaDongDaChon() {
         String maHoSo = layMaHoSoDaChon();
         if (maHoSo == null) {
@@ -793,7 +785,7 @@ public class LichSuKhamGUI extends JPanel {
         }
     }
     
-    //Xóa hồ sơ sức khỏe của dòng được chọn, hiển thị hộp thoại xác nhận trước khi xóa. Nếu xóa thành công, nạp lại danh sách hồ sơ.
+    //Xóa 
     private void xoaDongDaChon() {
         String maHoSo = layMaHoSoDaChon();
         if (maHoSo == null) {
@@ -819,7 +811,7 @@ public class LichSuKhamGUI extends JPanel {
         }
     }
 
-    //Xuất danh sách hồ sơ sức khỏe hiện tại ra tệp CSV, hiển thị hộp thoại chọn tệp và cảnh báo nếu tệp đã tồn tại.
+    //Xuất danh sách hồ sơ sức khỏe hiện tại ra tệp CSV
     private void xuatDanhSach() {
         JFileChooser chooser = new JFileChooser();
         chooser.setSelectedFile(new java.io.File("lich-su-kham.csv"));
@@ -840,9 +832,7 @@ public class LichSuKhamGUI extends JPanel {
         }
     }
 
-    // =========================================================================
-    // CÁC HÀM TIỆN ÍCH TẠO THÀNH PHẦN
-    // =========================================================================
+
     private JPanel taoTheFormHoSo(String tieuDe) {
         JPanel card = new JPanel();
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));

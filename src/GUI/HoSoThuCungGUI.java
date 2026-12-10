@@ -273,7 +273,7 @@ public class HoSoThuCungGUI extends JPanel {
         });
     }
 
-    // Tải và Lọc dữ liệu: locDuLieu(), capNhatBang(), capNhatThongKe().
+    // Gọi server để tải danh sách thú cưng từ database, lọc dữ liệu và cập nhật thống kê.
     // (lấy từ database lên)
     public void loadDataToTable() {
         try {

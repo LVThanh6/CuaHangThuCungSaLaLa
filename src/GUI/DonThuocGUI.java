@@ -70,6 +70,7 @@ public class DonThuocGUI extends JPanel {
         loadDataToTable();
     }
 
+    //Khởi tạo giao diện
     private void khoiTaoGiaoDien() {
         setLayout(new BorderLayout());
         setBackground(RangBuocGiaoDien.MAU_NEN_TRANG);
@@ -87,7 +88,8 @@ public class DonThuocGUI extends JPanel {
         panelThan.add(panelTheBang, BorderLayout.CENTER);
         add(panelThan, BorderLayout.CENTER);
     }
-
+    
+    //Khởi tạo tiêu đề Đơn thuốc, Kê đơn thuốc
     private void khoiTaoTieuDe() {
         panelTieuDe = new JPanel(new BorderLayout());
         panelTieuDe.setOpaque(false);
@@ -104,7 +106,9 @@ public class DonThuocGUI extends JPanel {
 
         panelTieuDe.add(panelChu, BorderLayout.WEST); panelTieuDe.add(panelNut, BorderLayout.EAST);
     }
+    
 
+    //Khởi tạo các thẻ thống kê số lượng đơn thuốc, đơn đã cấp thuốc, đơn chờ lấy thuốc, tổng số loại thuốc
     private void khoiTaoThongKe() {
         panelThongKe = new JPanel(new GridLayout(1, 4, KHOANG_CACH_THE, 0));
         panelThongKe.setOpaque(false); panelThongKe.setPreferredSize(new Dimension(0, CHIEU_CAO_THE_THONG_KE));
@@ -118,6 +122,7 @@ public class DonThuocGUI extends JPanel {
         panelThongKe.add(taoTheThongKe("TH", "Tổng loại thuốc", nhanTongSoThuoc, "Trong các đơn thuốc"));
     }
 
+    //Tạo thẻ thống kê với biểu tượng, tiêu đề, nhãn số và mô tả
     private PanelBoTron taoTheThongKe(String bieuTuong, String tieuDe, JLabel nhanSo, String moTa) {
         PanelBoTron the = new PanelBoTron(new BorderLayout(14, 0), BAN_KINH_THE, RangBuocGiaoDien.MAU_NEN_THE, RangBuocGiaoDien.MAU_DUONG_VIEN);
         the.setBorder(new EmptyBorder(0, 18, 0, 12));
@@ -140,6 +145,7 @@ public class DonThuocGUI extends JPanel {
         return the;
     }
 
+    //Khởi tạo thẻ bảng danh sách đơn thuốc với các công cụ tìm kiếm, lọc và thao tác
     private void khoiTaoTheBang() {
         panelTheBang = new PanelBoTron(new BorderLayout(), BAN_KINH_THE, RangBuocGiaoDien.MAU_NEN_THE, RangBuocGiaoDien.MAU_DUONG_VIEN);
         panelTheBang.setBorder(new EmptyBorder(1, 1, 1, 1));
@@ -149,6 +155,7 @@ public class DonThuocGUI extends JPanel {
         panelTheBang.add(thanhCuonBang, BorderLayout.CENTER);
     }
 
+    //Khởi tạo thanh công cụ với ô tìm kiếm, bộ lọc trạng thái và thời gian, nút thao tác
     private void khoiTaoThanhCongCu() {
         panelCongCu = new JPanel(); panelCongCu.setOpaque(false); panelCongCu.setLayout(new BoxLayout(panelCongCu, BoxLayout.X_AXIS)); panelCongCu.setBorder(new EmptyBorder(16, 20, 16, 20));
 
@@ -179,6 +186,7 @@ public class DonThuocGUI extends JPanel {
         panelCongCu.add(nutXuatDanhSach);
     }
 
+    //Tạo ô chọn với danh sách tùy chọn và chiều rộng cụ thể
     private void khoiTaoBang() {
         bangDonThuoc = new TableMau(tieuDeCot, new Object[0][tieuDeCot.length]);
         bangDonThuoc.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
@@ -216,6 +224,7 @@ public class DonThuocGUI extends JPanel {
         });
     }
 
+    //Tải dữ liệu từ cơ sở dữ liệu và hiển thị lên bảng, bảng thống kê
     public void loadDataToTable() {
         try {
             danhSachDonThuoc = service.taiDanhSach();
@@ -266,6 +275,7 @@ public class DonThuocGUI extends JPanel {
         return text == null ? "" : text;
     }
 
+    //Lọc theo khoảng ngày
     private void chonKhoangNgay() {
         JTextField tu = new JTextField(tuNgay == null ? "" : DINH_DANG_NGAY.format(tuNgay));
         JTextField den = new JTextField(denNgay == null ? "" : DINH_DANG_NGAY.format(denNgay));
@@ -282,12 +292,14 @@ public class DonThuocGUI extends JPanel {
         }
     }
 
+    //Lấy mã đơn thuốc của dòng đang được chọn trong bảng, nếu không có hoặc chọn nhiều dòng thì trả về null
     private String layMaDonDaChon() {
         if (bangDonThuoc.getSelectedRowCount() != 1) return null;
         int row = bangDonThuoc.getSelectedRow();
         return row < 0 ? null : String.valueOf(bangDonThuoc.getModel().getValueAt(bangDonThuoc.convertRowIndexToModel(row), 0));
     }
 
+    //Mở form kê đơn thuốc
     private void moFormDonThuoc(DonThuoc_entity donHienTai) {
         try {
             DonThuocService.DuLieuForm duLieu = service.taiDuLieuForm();
@@ -613,6 +625,7 @@ public class DonThuocGUI extends JPanel {
         }
     }
 
+    //Tạo thẻ (card) cho từng phần trong form kê đơn thuốc
     private JPanel taoTheDonThuoc(String tieuDe) {
         JPanel card = new JPanel();
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
@@ -629,6 +642,8 @@ public class DonThuocGUI extends JPanel {
         return card;
     }
 
+    
+    //Thêm một trường nhập liệu vào thẻ (card) trong form kê đơn thuốc
     private void themTruongDonThuoc(JPanel card, String nhan, JComponent truong) {
         JLabel lbl = new JLabel(nhan);
         lbl.setFont(RangBuocGiaoDien.fontDam(12));
@@ -812,6 +827,8 @@ public class DonThuocGUI extends JPanel {
         }
     }
 
+    
+    //Xem
     private void xemDongDaChon() {
         String ma = layMaDonDaChon(); if (ma == null) return;
         try {
@@ -823,6 +840,7 @@ public class DonThuocGUI extends JPanel {
         } catch (SQLException | RuntimeException e) { JOptionPane.showMessageDialog(this, "Lỗi: " + e.getMessage(), "Lỗi", JOptionPane.ERROR_MESSAGE); }
     }
 
+    //Sửa
     private void chinhSuaDongDaChon() {
         String ma = layMaDonDaChon(); if (ma == null) return;
         try {
@@ -830,6 +848,7 @@ public class DonThuocGUI extends JPanel {
         } catch (SQLException | RuntimeException e) { JOptionPane.showMessageDialog(this, "Lỗi: " + e.getMessage(), "Lỗi", JOptionPane.ERROR_MESSAGE); }
     }
 
+    //Xóa
     private void xoaDongDaChon() {
         String ma = layMaDonDaChon(); if (ma == null) return;
         if (JOptionPane.showConfirmDialog(this, "Xóa đơn thuốc \"" + ma + "\"?", "Xác nhận", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE) == JOptionPane.YES_OPTION) {
@@ -840,6 +859,7 @@ public class DonThuocGUI extends JPanel {
         }
     }
 
+    //Xuất đơn thuốc và tạo hóa đơn
     private void xuatThuocVaTaoHoaDon() {
         String maDon = layMaDonDaChon();
         if (maDon == null) return;
@@ -863,7 +883,8 @@ public class DonThuocGUI extends JPanel {
             JOptionPane.showMessageDialog(this, "Lỗi quá trình xuất thuốc: " + e.getMessage(), "Lỗi", JOptionPane.ERROR_MESSAGE);
         }
     }
-
+    
+    //Xuất danh	sách đơn thuốc ra file CSV
     private void xuatDanhSach() {
         JFileChooser chooser = new JFileChooser(); chooser.setSelectedFile(new java.io.File("don-thuoc.csv"));
         if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) return;
