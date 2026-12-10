@@ -380,7 +380,7 @@ public class DatLichMoiGUI extends JPanel {
     }
 
     //taoTheNhapLieu(), taoNhomTruong(), taoOVanBan(), taoOVungVanBan(), taoNhanGiaTri(), taoDongTomTat(): 
-    //Đây là nhóm các hàm tiện ích nhỏ dùng để vẽ nhanh các ô nhập, nhãn (label) và nhóm chúng lại cho đều đẹp.
+    //nhóm các hàm tiện ích nhỏ dùng để vẽ nhanh các ô nhập, nhãn (label) và nhóm lại đều đẹp
     private TheBoGoc taoTheNhapLieu(String tieuDe, String moTa, JComponent noiDung) {
         TheBoGoc the = new TheBoGoc(BAN_KINH_THE, RangBuocGiaoDien.MAU_NEN_THE, RangBuocGiaoDien.MAU_DUONG_VIEN);
         the.setLayout(new BorderLayout(0, 16));
@@ -629,7 +629,7 @@ public class DatLichMoiGUI extends JPanel {
         }
     }
 
-    //Lấy số điện thoại người dùng nhập, gọi database tìm khách. 
+    //TÌm theo số điện thoại 
     //Nếu có sẽ tự điền tên, địa chỉ và gọi tiếp hàm tải thú cưng.
     private void timKhachHangTheoSoDienThoai() {
         try {
